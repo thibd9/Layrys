@@ -69,7 +69,7 @@
   const curCard = () => project.cards[project.cardIndex] || project.cards[0];
   const allDocs = () => project.cards.flatMap(c => [c.front, c.back]);
   const params = new URLSearchParams(location.search);
-  const ui = { page: "atelier", face: "front", cat: "pick", seeAll: false, fmtGroup: "all", view: 0, selDoc: "front", selId: null, zoom: 1, panX: 0, panY: 0, panMode: false, space: false, picking: 0, brush: false, brushErase: false, brushSize: 8, light: "studio", angle: 0, tilt: 16, intensity: 1, seed: Math.random() * 10, flipping: 0, baseScale: 1, quality: params.get("perf") === "low" ? 0.45 : 1.5, dirty: true, marks: false, drag: null, packDirty: false, compare: false, cmpWith: "art", proof: false, busy: false };
+  const ui = { page: "atelier", face: "front", cat: "pick", seeAll: false, fmtGroup: "all", view: 0, selDoc: "front", selId: null, zoom: 1, panX: 0, panY: 0, panMode: false, space: false, picking: 0, brush: false, brushErase: false, brushSize: 8, light: "studio", angle: 0, tilt: 16, intensity: 1, seed: Math.random() * 10, flipping: 0, baseScale: 1, quality: params.get("perf") === "low" ? 0.45 : ((window.devicePixelRatio || 1) > 1.25 ? 1 : 1.5), /* a dense screen is already sharp: no oversampling there */ dirty: true, marks: false, drag: null, packDirty: false, compare: false, cmpWith: "art", proof: false, busy: false };
 
   const fmt = () => FORMATS.find(f => f.id === project.formatId) || FORMATS[0];
   const fmtDims = () => project.formatId === "custom" ? project.custom : fmt();
@@ -106,14 +106,23 @@
   function setSrc(layer, src) { layer.src = src; layer.w = src.naturalWidth || src.width; layer.h = src.naturalHeight || src.height; layer.analysis = analysisFor(src, layer.fx.blur); layer.version++; }
   /* very light print grain: each pixel moves by a little over one percent at most, always the same way for a given card */
   function printGrain(c) { try { const x = c.getContext("2d"), im = x.getImageData(0, 0, c.width, c.height), d = im.data; let s = 1234567; for (let i = 0; i < d.length; i += 4) { s = (s * 1103515245 + 12345) & 0x7fffffff; const k = (((s >> 16) & 255) / 255 - 0.5) * 10; d[i] += k; d[i + 1] += k; d[i + 2] += k; } x.putImageData(im, 0, 0); } catch (e) {} return c; }
+  /* A generated layer (card back, text, frame, background, badge) is the same picture whenever its parameters are the same. It is built and analysed once, then shared:
+     the eight backs of an eight-card series are one picture, not eight, and asking for it again (a project opening does so three times) costs nothing.
+     Analysing a picture is heavy (several blurs, contours, subject), so this is what kept a saved series frozen for many seconds when the app opened. */
+  const genCache = new Map(); let genEpoch = 0;
+  function setGen(layer, key, make) {
+    key += "|" + aspect().toFixed(4); let c = genCache.get(key);
+    if (c) { genCache.delete(key); genCache.set(key, c); } else { c = make(); genCache.set(key, c); if (genCache.size > 48) genCache.delete(genCache.keys().next().value); }
+    if (layer.src === c && layer.analysis) return; setSrc(layer, c);
+  }
   function regen(layer) {
-    const ca = aspect();
-    if (layer.kind === "text") setSrc(layer, textCanvas({ ...layer.text, text: resolveTokens(layer.text.text, layer) }, ca));
-    else if (layer.kind === "frame") setSrc(layer, frameCanvas(layer.frame, ca));
-    else if (layer.kind === "bg") setSrc(layer, bgCanvas(layer.bg, ca));
-    else if (layer.kind === "badge") setSrc(layer, badgeCanvas(layer.badge, ca));
-    else if (layer.kind === "back") setSrc(layer, printGrain(backCanvas(project.backStyle.style, project.backStyle.c1, project.backStyle.c2, project.backStyle.text, ca)));
-    else if (layer.kind === "image" && layer.src) { layer.analysis = analysisFor(layer.src, layer.fx.blur); layer.version++; }
+    const ca = aspect(), J = JSON.stringify;
+    if (layer.kind === "text") { const t = { ...layer.text, text: resolveTokens(layer.text.text, layer) }; setGen(layer, "text|" + genEpoch + "|" + J(t), () => textCanvas(t, ca)); }
+    else if (layer.kind === "frame") setGen(layer, "frame|" + J(layer.frame), () => frameCanvas(layer.frame, ca));
+    else if (layer.kind === "bg") setGen(layer, "bg|" + J(layer.bg), () => bgCanvas(layer.bg, ca));
+    else if (layer.kind === "badge") setGen(layer, "badge|" + genEpoch + "|" + J(layer.badge), () => badgeCanvas(layer.badge, ca));
+    else if (layer.kind === "back") { const b = project.backStyle, off = b.style === "official"; setGen(layer, "back|" + (off ? "official|" + (backCanvas.img ? 1 : 0) : genEpoch + "|" + J([b.style, b.c1, b.c2, b.text])), () => printGrain(backCanvas(b.style, b.c1, b.c2, b.text, ca))); }
+    else if (layer.kind === "image" && layer.src) { const a = analysisFor(layer.src, layer.fx.blur); if (a !== layer.analysis) { layer.analysis = a; layer.version++; } }
   }
   let regenTimer = null;
   function regenSoon(layer) { clearTimeout(regenTimer); regenTimer = setTimeout(() => { regen(layer); refreshLayers(); invalidateThumbs(); ui.dirty = true; }, 50); }
@@ -201,7 +210,9 @@
     updateCardNav();
   }
   const artImages = new Map();
-  function loadArt(art) { return new Promise((res, rej) => { if (artImages.has(art.id)) return res(artImages.get(art.id)); const im = new Image(); im.onload = () => { artImages.set(art.id, im); res(im); }; im.onerror = rej; im.src = art.src; }); }
+  /* one load per illustration: eight cards asking for the same picture at once get the same image, so it is decoded and analysed once */
+  const artLoads = new Map();
+  function loadArt(art) { let p = artLoads.get(art.id); if (!p) { p = new Promise((res, rej) => { if (artImages.has(art.id)) return res(artImages.get(art.id)); const im = new Image(); im.onload = () => { artImages.set(art.id, im); res(im); }; im.onerror = e => { artLoads.delete(art.id); rej(e); }; im.src = art.src; }); artLoads.set(art.id, p); } return p; }
   function useArt(art) { loadArt(art).then(im => { const doc = curDoc(); const l = sel(); if (l && l.kind === "image" && ui.selDoc === doc.id) { setSrc(l, im); l.assetId = art.id; l.name = art.name; fitLayer(l, "cover"); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); } else { const nl = addImageLayer(doc, im, art.name, "f-gold"); nl.assetId = art.id; nl.fx.mask = 10; nl.fx.maskThr = 0.4; refreshLayers(); syncInspector(); commit(); } toast("Illustration : " + art.name); }).catch(() => toast("Illustration indisponible")); }
   function addArtLayer(art) { loadArt(art).then(im => { const nl = addImageLayer(curDoc(), im, art.name, "h-rainbow"); nl.assetId = art.id; refreshLayers(); syncInspector(); commit(); toast("Nouveau calque : " + art.name + ". Choisis sa finition et sa zone."); }).catch(() => toast("Illustration indisponible")); }
   function selectLayer(docId, id) { ui.selDoc = docId; ui.selId = id; refreshLayers(); syncInspector(); invalidateThumbs(); }
@@ -254,7 +265,7 @@
   }
   function resize() {
     if (ui.page === "studio") return; /* the Studio drives the card canvases itself */
-    if (!R) return; applyCardWidth(); const dpr = Math.min((window.devicePixelRatio || 1) * ui.quality, 3);
+    if (!R) return; applyCardWidth(); const dpr = Math.min((window.devicePixelRatio || 1) * ui.quality, 2);
     const w = Math.max(1, Math.round(card.clientWidth * dpr)), h = Math.max(1, Math.round(card.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     if (RB && (canvasBack.width !== w || canvasBack.height !== h)) { canvasBack.width = w; canvasBack.height = h; }
@@ -319,10 +330,11 @@
   }
   function applyRecipe(l, r, label, desc) { applyPreset(l, r.preset); l.fx.mask = r.mask; l.fx.maskInvert = 0; l.fx.zoneUser = 1; if (r.thr) l.fx.maskThr = r.thr; if (r.accent) { l.fx.accent = 1; l.fx.accentType = r.accent[0]; l.fx.accentMask = r.accent[1]; l.fx.accentColor = ""; } else l.fx.accent = 0; toast(label + " · " + desc); }
   function pumpThumbs() {
-    if (thumbRunning) return; thumbRunning = true;
+    if (thumbRunning || ui.page !== "atelier") return; thumbRunning = true;
     const step = () => {
       const a = aspect(); let n = 0;
-      while (thumbQueue.length && n < (ui.quality < 1 ? 1 : 3)) {
+      if (ui.page !== "atelier") { thumbRunning = false; return; }
+      while (thumbQueue.length && n < 1) {
         const { it, im, key, l } = thumbQueue.shift(); if (!l.src || !l.analysis) continue;
         thumbCanvas.width = 220; thumbCanvas.height = Math.round(220 / a);
         let fx; if (it.recipe) { const p = PRESET_BY_ID[it.recipe.preset]; fx = { ...presetFx(p), mask: it.recipe.mask, maskInvert: 0 }; if (it.recipe.thr) fx.maskThr = it.recipe.thr; if (it.recipe.accent) { fx.accent = 1; fx.accentType = it.recipe.accent[0]; fx.accentMask = it.recipe.accent[1]; } } else { const z = zoneAfter(l, it.preset); fx = { ...presetFx(it.preset), mask: z[0], maskInvert: z[1] }; } /* each thumbnail shows the finish on the zone it would take */
@@ -427,7 +439,7 @@
   bindKind("bdShape", "badge", "shape"); bindKind("bdText", "badge", "text"); bindKind("bdColor", "badge", "color"); bindKind("bdTextColor", "badge", "textColor");
   $("#intensity").addEventListener("input", e => { ui.intensity = e.target.value / 100; $("#o-intensity").value = e.target.value + "%"; });
   $("#tilt").addEventListener("input", e => { ui.tilt = +e.target.value; $("#o-tilt").value = e.target.value + "°"; });
-  $("#quality").value = String(ui.quality); $("#quality").addEventListener("change", e => { ui.quality = +e.target.value; resize(); });
+  $("#quality").value = String(ui.quality); $("#quality").addEventListener("change", e => { ui.quality = +e.target.value; ui.paceLock = true; resize(); }); /* a quality chosen by hand is not stepped down */
   $("#stock").addEventListener("change", e => { for (const doc of allDocs()) doc.stock = e.target.value; invalidateThumbs(); commit(); });
   $("#core").addEventListener("change", e => { project.print.core = e.target.value; applyCore(); commit(); });
   function applyCore() { card.style.setProperty("--core-color", CORE_COLORS[project.print.core] || "#26262b"); }
@@ -471,7 +483,7 @@
     $("#pageTitle").textContent = PAGE_TEXT[p][0]; $("#pageSub").textContent = PAGE_TEXT[p][1];
     { const i = STEPS.indexOf(p), h = $("#pageTitle"), nx = $("#pageNext"); if (i >= 0) h.dataset.step = String(i + 1); else delete h.dataset.step; nx.hidden = i < 0 || i === STEPS.length - 1; if (!nx.hidden) { nx.dataset.to = STEPS[i + 1]; $("#pageNextT").textContent = "Étape suivante : " + PAGE_TEXT[STEPS[i + 1]][0]; } } /* the five steps, in the order of the work */
     if (p === "maquettes") mockEnter(); else mockLeave();
-    if (p === "atelier") { renderCardList(); renderSheet(); }
+    if (p === "atelier") { renderCardList(); renderSheet(); pumpThumbs(); }
     if (p === "plans") { renderDieline(); renderPreflight(); }
     if (p === "serie") renderSeries(true);
     resize(); ui.dirty = true; window.scrollTo({ top: 0, behavior: "smooth" });
@@ -628,14 +640,21 @@
     set("mlX", ML.x, Math.round(ML.x) + " %"); set("mlY", ML.y, Math.round(ML.y) + " %"); set("mlS", Math.round(ML.soft * 100), ML.soft < 0.12 ? "nette" : ML.soft < 0.5 ? "douce" : "très diffuse"); set("mlZ", Math.round(ML.z * 100), ML.z < 0.6 ? "rasante" : ML.z > 1.6 ? "haute" : "moyenne"); set("mlP", Math.round(ML.power * 100), Math.round(ML.power * 100) + " %"); set("mlW", Math.round(ML.warm * 100), ML.warm > 0.15 ? "chaude" : ML.warm < -0.15 ? "froide" : "neutre");
   }
   function mlApply() { try { localStorage.setItem("layrys-lamp", JSON.stringify(ML)); } catch (e) {} mlSync(); if (ui.light === "manual") { setSprings(0.12, 0.45); sPointer.set({ x: ML.x, y: ML.y, o: 1 }); } ui.dirty = true; }
+  /* a machine that cannot keep up gets a lighter picture by itself: if the card takes more than 50 ms per frame while it moves, the quality steps down once, then once more */
+  const pace = { last: 0, sum: 0, n: 0 };
+  function paceCheck(now) {
+    const dt = now - pace.last; pace.last = now; if (dt > 400 || document.hidden) { pace.sum = 0; pace.n = 0; return; } pace.sum += dt; pace.n++;
+    if (pace.n < 36) return; const avg = pace.sum / pace.n; pace.sum = 0; pace.n = 0; if (avg < 50 || ui.quality <= 0.45 || ui.paceLock) return;
+    ui.quality = ui.quality > 1 ? 1 : ui.quality > 0.6 ? 0.6 : 0.45; const q = $("#quality"); if (q) q.value = String(ui.quality); resize(); toast("Qualité du rendu réduite pour rester fluide. Tu peux la remonter dans Réglages.");
+  }
   function frame(now) {
     if (ui.shim) { const t = (now - ui.shim) / 1900, a = ANGLES[ui.angle]; if (t >= 1 || interacting) { ui.shim = 0; if (!interacting) sRotate.set({ x: a[1], y: a[2] }); } else { const k = Math.sin(Math.PI * t); sRotate.set({ x: a[1] + 18 * Math.sin(t * Math.PI * 2) * k, y: a[2] + 7 * Math.sin(t * Math.PI * 4) * k }); } }
     const dt = Math.min(3, (now - lastT) * 60 / 1000); lastT = now; showcase(); sRotate.tick(dt); sPointer.tick(dt);
     const r = sRotate.v, p = sPointer.v; tiltEl.style.setProperty("--rotate-x", r.x.toFixed(3) + "deg"); tiltEl.style.setProperty("--rotate-y", r.y.toFixed(3) + "deg");
     const L = lightDef(); const o = { pointer: [p.x / 100, 1 - p.y / 100], tilt: [r.x * Math.PI / 180, -r.y * Math.PI / 180], aspect: aspect(), intensity: ui.intensity * (0.35 + 0.65 * p.o) * (L.power || 1), seed: ui.seed, selectedId: ui.selId, view: ui.view, light: { warm: L.warm, z: L.z, soft: L.soft || 0 }, proof: ui.proof, env: L.env || 0 , only: ((ui.view === 9 || ui.view === 7 || ui.view === 4) && ui.selId) ? [ui.selId] : undefined };
     const moving = interacting || (L.kind === "anim" && !reduceMotion) || now < ui.flipping || ui.dirty || !sRotate.settled() || !sPointer.settled();
-    if (R && ui.page !== "maquettes" && ui.page !== "studio" && !ui.busy && moving) {
-      ui.dirty = false; const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); resize();
+    if (R && (ui.page === "atelier" || ui.page === "image" || ui.page === "creation") && !ui.busy && moving) {
+      ui.dirty = false; paceCheck(now); const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); resize();
       if (!back || both) R.renderDoc(project.front, { ...o, selectedId: ui.selDoc === "front" ? ui.selId : null });
       if (back || both) { const g = ensureBack(); if (g) g.renderDoc(project.back, { ...o, tilt: [-o.tilt[0], o.tilt[1]], pointer: [1 - o.pointer[0], o.pointer[1]], selectedId: ui.selDoc === "back" ? ui.selId : null }); }
     }
@@ -726,7 +745,7 @@
     if (!restored) defaultProject();
   })();
   applyZoom(); updateUndo(); requestAnimationFrame(frame);
-  if (document.fonts && document.fonts.load) Promise.all(["700 40px Unbounded", "800 40px Cinzel", "700 40px Manrope"].map(f => document.fonts.load(f).catch(() => null))).then(() => { for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "text" || l.kind === "badge" || l.kind === "back") regen(l); for (const c of project.cards) c.thumb = ""; renderBacks(); ui.dirty = true; });
+  if (document.fonts && document.fonts.load) Promise.all(["700 40px Unbounded", "800 40px Cinzel", "700 40px Manrope"].map(f => document.fonts.load(f).catch(() => null))).then(() => { genEpoch++; for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "text" || l.kind === "badge" || l.kind === "back") regen(l); for (const c of project.cards) c.thumb = ""; renderBacks(); ui.dirty = true; });
   $("#shimBtn").addEventListener("click", () => shimmer());
   { /* the lamp can be dragged over the card, or set with the sliders */
     const hd = document.createElement("button"); hd.type = "button"; hd.id = "lightHandle"; hd.className = "lighthandle"; hd.hidden = true; hd.setAttribute("aria-label", "Lampe : glisser pour la déplacer, flèches pour ajuster"); hd.title = "Glisser pour déplacer la lampe"; $("#protect").append(hd); let drag = false;

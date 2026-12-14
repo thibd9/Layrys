@@ -46,11 +46,19 @@ node tools/check.js
 - `build.py` assemble `src/head.html`, `src/body.html` et les modules JavaScript en `index.html` (autonome) et `page.html` (fragment).
 - `tools/check.js` vérifie la syntaxe de l'ensemble et les identifiants utilisés.
 
+## Tester
+
+```bash
+node tools/smoke.js
+```
+
+Ouvre `index.html` dans Chromium sans écran (Playwright requis) et vérifie les pages, les finitions, les exports, la réouverture d'une série enregistrée, et trois garde-fous sur le coût de l'ouverture : pas de gel de plus de 4 s, moins de 150 Mo de mémoire, aucun rendu quand l'app est au repos.
+
 ## Organisation des sources
 
 | Fichier | Rôle |
 | --- | --- |
-| `shader.js`, `engine.js` | rendu WebGL de la carte, analyse de l'image, masques |
+| `shader.js`, `engine.js` | rendu WebGL de la carte (un petit programme compilé par type de calque), analyse de l'image, masques |
 | `data.js`, `assets.js` | finitions, formats, illustrations d'exemple, dos officiel |
 | `app.js`, `extras.js` | logique de l'application, calques, éditeur de zone, série |
 | `mock3d.js`, `mock_ui.js`, `mockups.js` | moteur et interface des maquettes 3D |

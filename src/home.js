@@ -31,15 +31,17 @@
     $("#homeGo").dataset.go = st; $("#homeGoT").textContent = st === "format" ? "Commencer : choisir le format" : "Reprendre : " + PAGE_TEXT[st][0];
     for (const b of $$(".jstep")) { const here = b.dataset.go === st && st !== "format"; b.classList.toggle("is-here", here); if (here) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }
     const home = $(".home"); home.style.setProperty("--car", a.toFixed(4)); home.style.setProperty("--crad", `${(r / d.w * 100).toFixed(2)}% / ${(r / d.h * 100).toFixed(2)}%`);
-    H.back = ""; H.sig = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 900); heroIntro();
+    H.back = ""; H.sig = ""; H.drawn = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 900); heroIntro();
   }
   /* fills what needs the renderer, a little at a time: the images may still be loading when the home opens */
   function homeFill() {
     const H = homeSt(); if (ui.page !== "accueil") { clearInterval(H.timer); H.timer = 0; return; } if (document.hidden) return;
     const cards = project.cards, c = curCard(); if (!c) return; let made = 0;
-    for (const k of cards) if (T && !k.thumb && made < 2) { k.thumb = homeSnap(k.front); made++; }
-    if (T && !H.back) H.back = homeSnap(c.back);
-    heroDraw();
+    const ready = d => d.layers.every(l => !l.visible || l.kind !== "image" || (l.src && l.analysis));
+    for (const k of cards) if (T && !k.thumb && made < 1 && ready(k.front)) { k.thumb = homeSnap(k.front); made++; }
+    if (T && !H.back && !made && ready(c.back)) H.back = homeSnap(c.back);
+    /* the large card is drawn again only when it has changed: an idle home draws nothing */
+    { const key = c.id + "|" + aspect().toFixed(3) + "|" + c.front.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0) + ":" + l.presetId).join(","); if (key !== H.drawn && ready(c.front)) { H.drawn = key; heroDraw(); } }
     const sig = cards.map(k => k.id + ":" + (k.thumb ? k.thumb.length : 0) + ":" + k.name).join("|") + "#" + project.cardIndex + "#" + H.back.length; if (sig === H.sig) { railSync(); return; } H.sig = sig;
     const i0 = project.cardIndex, at = j => cards[(i0 + j) % cards.length], bg = (el, u) => { el.style.backgroundImage = u ? `url(${u})` : ""; };
     const mid = $("#heroMid"); mid.hidden = cards.length < 2; if (cards.length > 1) bg(mid, at(1).thumb); bg($("#heroBack"), H.back);

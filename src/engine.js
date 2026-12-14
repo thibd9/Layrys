@@ -5,18 +5,31 @@
   function hexA(h, a) { const n = parseInt(h.replace("#", ""), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
   const UNIFORMS = ["uMaskGrow","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
+  /* the switches that become constants, in the order of the key of a program */
+  const SPEC = ["uPattern", "uBlend", "uCoat", "uMaskMode", "uAccentMask", "uReliefSrc", "uDepthSrc", "uView", "uReliefZone", "uAccentType", "uEnv"];
+  function specialise(vals) {
+    const src = FRAG.split("\n").map(l => { if (l.indexOf("uniform int ") !== 0) return l; const names = l.slice(12).replace(/;.*$/, "").split(",").map(x => x.trim()).filter(x => SPEC.indexOf(x) < 0); return names.length ? "uniform int " + names.join(", ") + ";" : ""; }).join("\n");
+    const at = src.indexOf("precision highp float;"); return src.slice(0, at) + SPEC.map((n, i) => "#define " + n + " (" + (vals[i] | 0) + ")").join("\n") + "\n" + src.slice(at);
+  }
   function makeGL(canvas) {
     const gl = canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: true, alpha: true });
     if (!gl) throw new Error("WebGL indisponible"); gl.getExtension("OES_standard_derivatives");
     if (!gl) return null;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-    const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-    gl.useProgram(prog);
+    /* One program per kind of layer. The card shader holds seventy patterns, every blend, every zone and every view behind integer switches. Compiled whole, it is a very large
+       program that some drivers take many seconds to prepare, freezing the page when it opens. Here the switches of a layer become constants: the compiler drops everything
+       that layer does not use, and the program is about ten times quicker to prepare. Programs are built when first needed and the least recently used are released. */
+    const VS = sh(gl.VERTEX_SHADER, VERT), progs = new Map(); let U = {}, cur = null, tick = 0, whole = false;
+    const link = src => { const fs = sh(gl.FRAGMENT_SHADER, src), prog = gl.createProgram(); gl.attachShader(prog, VS); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog); const u = {}; for (const n of UNIFORMS) u[n] = gl.getUniformLocation(prog, n); gl.uniform1i(u.uImage, 0); gl.uniform1i(u.uMask, 1); gl.uniform1i(u.uAux, 2); gl.uniform1i(u.uAux2, 3); gl.uniform1i(u.uDepthTex, 4); gl.uniform1i(u.uReliefTex, 5); gl.deleteShader(fs); return { prog, U: u, t: 0 }; };
+    function use(vals) {
+      const key = whole ? "*" : vals.join(","); let p = progs.get(key);
+      if (!p) { try { p = link(whole ? FRAG : specialise(vals)); } catch (e) { if (whole) throw e; whole = true; console.warn("Layrys : programme de carte complet utilisé", e); return use(vals); } /* a driver that refuses a specialised program gets the whole one */
+        progs.set(key, p); if (progs.size > 64) { let old = null, ok = null; for (const [k, q] of progs) if (q !== cur && (!old || q.t < old.t)) { old = q; ok = k; } if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } cur = null; }
+      p.t = ++tick; if (cur !== p) { gl.useProgram(p.prog); cur = p; U = p.U; }
+    }
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, "aPos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; for (const n of UNIFORMS) U[n] = gl.getUniformLocation(prog, n);
-    gl.uniform1i(U.uImage, 0); gl.uniform1i(U.uMask, 1); gl.uniform1i(U.uAux, 2); gl.uniform1i(U.uAux2, 3); gl.uniform1i(U.uDepthTex, 4); gl.uniform1i(U.uReliefTex, 5);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255])); return t; };
     const cache = new Map();
     const aniso = gl.getExtension("EXT_texture_filter_anisotropic") || gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic"); const maxAniso = aniso ? gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
@@ -60,15 +73,16 @@
       const w = canvas.width, h = canvas.height; gl.viewport(0, 0, w, h);
       let st = o.clearColor || hexRgb(doc.stock || "#f6f3ec"); if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
       gl.disable(gl.BLEND); gl.clearColor(st[0], st[1], st[2], o.clearAlpha === undefined ? 1 : o.clearAlpha); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]);
-      f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", o.env || 0);
+      const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); };
       for (const layer of doc.layers) {
         if (!layer.visible || !layer.src || !layer.analysis) continue;
         if (o.only && !o.only.includes(layer.id)) continue;
-        ensure(layer); setLayer(layer, o, (o.viewAll || layer.id === o.selectedId) ? o.view : 0, o.aspect); setBlend(o.blendOverride || layer.blend);
+        const m = layer.fx, view = (o.viewAll || layer.id === o.selectedId) ? o.view : 0, acc = m.accent > 0.5;
+        use([m.pattern | 0, m.blend | 0, 0, m.mask | 0, acc ? m.accentMask | 0 : 0, m.reliefSrc | 0, m.depthSrc | 0, view | 0, (m.reliefZone === 3 && !layer.reliefImg) ? 0 : (m.reliefZone | 0), acc ? m.accentType | 0 : 0, env]); scene();
+        ensure(layer); setLayer(layer, o, view, o.aspect); setBlend(o.blendOverride || layer.blend);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      if ((doc.coat || 0) > 0 && o.view === 0 && !o.noCoat) { i1("uCoat", 1); f1("uGlare", doc.coat); f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); i1("uCoat", 0); }
+      if ((doc.coat || 0) > 0 && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat); f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
     return { gl, canvas, renderDoc, drop, cache };
   }
@@ -173,14 +187,18 @@
   }
   /* a subject corrected by hand replaces the detection: white is the subject */
   function subjOf(im, W, H) { const [c, x] = cv(W, H); x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, o = new Float32Array(W * H); for (let i = 0; i < o.length; i++) o[i] = d[i * 4] / 255; return boxBlur(o, W, H, 1); }
-  function analyze(src, blurPx, subjImg) {
+  /* What an analysis keeps for the shader: two card-sized pictures. Their heavy part (contours, subject, wide blurs, about nine tenths of the work) depends on the picture only;
+     the blur chosen by the finish changes one channel. The heavy part is kept for the last few pictures: cards that share an illustration, and a card whose finish changes,
+     only redo the light part. */
+  const baseKeep = new Map();
+  function analyzeBase(src, subjImg) {
     const sw = src.naturalWidth || src.width, shh = src.naturalHeight || src.height;
     const W = sw >= 900 ? 1024 : 768, H = Math.max(48, Math.min(2048, Math.round(W * shh / sw)));
     const [c0, x0] = cv(W, H); x0.drawImage(src, 0, 0, W, H); const d0 = x0.getImageData(0, 0, W, H).data;
     const n = W * H, A = new Float32Array(n), S = new Float32Array(n); let hasAlpha = false;
     for (let i = 0; i < n; i++) { const j = i * 4; A[i] = d0[j+3] / 255; if (A[i] < 0.98) hasAlpha = true; const mx = Math.max(d0[j], d0[j+1], d0[j+2]), mn = Math.min(d0[j], d0[j+1], d0[j+2]); S[i] = mx < 6 ? 0 : (mx - mn) / mx * A[i]; }
-    const dF = flatten(src, W, H, 0); const L = lumOf(dF, n);
-    const Lb = lumOf(flatten(src, W, H, blurPx), n), Ls = lumOf(flatten(src, W, H, 0.8), n), Lm = lumOf(flatten(src, W, H, 4), n), Lc = lumOf(flatten(src, W, H, 12), n);
+    const dF = flatten(src, W, H, 0);
+    const Ls = lumOf(flatten(src, W, H, 0.8), n), Lm = lumOf(flatten(src, W, H, 4), n), Lc = lumOf(flatten(src, W, H, 12), n);
     /* contours: fine and broad gradients together, scaled on the 99th percentile (one stray pixel no longer flattens the rest), noise floor removed */
     const E1 = sobel(Ls, W, H), E2 = sobel(Lm, W, H), E0 = new Float32Array(n); for (let i = 0; i < n; i++) E0[i] = Math.max(E1[i], 0.7 * E2[i]);
     const smp = new Float32Array(Math.ceil(n / 7)); for (let i = 0, k = 0; i < n; i += 7) smp[k++] = E0[i]; smp.sort(); const p99 = Math.max(1e-4, smp[Math.floor(smp.length * 0.992)]);
@@ -188,12 +206,20 @@
     const subj = subjImg ? subjOf(subjImg, W, H) : hasAlpha ? boxBlur(A, W, H, 1) : (subjectSaliency(dF, W, H, Ls) || subjectFromColor(dF, W, H, Ls));
     /* relief: the blurred luminance, slightly lifted where the subject stands, so its outline gets a soft bevel */
     const sculpt = boxBlur(subj, W, H, Math.max(3, Math.round(W / 60))); const norm = 1;
-    const [c, x] = cv(W, H); const out = x.createImageData(W, H); const o = out.data;
+    const Eb = new Uint8Array(n), Lsb = new Uint8Array(n); for (let i = 0; i < n; i++) { Eb[i] = Math.round(Math.min(1, E[i] * norm) * 255); Lsb[i] = Math.round(Ls[i] * 255); }
     const [c2, x2] = cv(W, H); const out2 = x2.createImageData(W, H); const o2 = out2.data;
-    for (let i = 0; i < n; i++) { const j = i * 4; o[j] = Math.round(Math.min(1, Lb[i] * 0.86 + sculpt[i] * 0.14) * 255); o[j+1] = Math.round(Math.min(1, E[i] * norm) * 255); o[j+2] = Math.round(Ls[i] * 255); o[j+3] = 255;
-      o2[j] = Math.round(subj[i] * 255); o2[j+1] = Math.round(Lc[i] * 255); o2[j+2] = Math.round(Math.max(0, Math.min(1, (Lm[i] - Ls[i] - 0.015) * 3.3)) * 255); o2[j+3] = 255; }
-    x.putImageData(out, 0, 0); x2.putImageData(out2, 0, 0);
-    return { canvas: c, canvas2: c2, w: W, h: H, data: d0, hasAlpha };
+    for (let i = 0; i < n; i++) { const j = i * 4; o2[j] = Math.round(subj[i] * 255); o2[j+1] = Math.round(Lc[i] * 255); o2[j+2] = Math.round(Math.max(0, Math.min(1, (Lm[i] - Ls[i] - 0.015) * 3.3)) * 255); o2[j+3] = 255; }
+    x2.putImageData(out2, 0, 0);
+    return { W, H, n, d0, hasAlpha, sculpt, Eb, Lsb, canvas2: c2, subjImg };
+  }
+  function analyze(src, blurPx, subjImg) {
+    let B = baseKeep.get(src); if (B && B.subjImg !== subjImg) B = null;
+    if (B) { baseKeep.delete(src); baseKeep.set(src, B); } else { B = analyzeBase(src, subjImg); baseKeep.set(src, B); if (baseKeep.size > 6) baseKeep.delete(baseKeep.keys().next().value); }
+    const { W, H, n, sculpt, Eb, Lsb } = B, Lb = lumOf(flatten(src, W, H, blurPx), n);
+    const [c, x] = cv(W, H); const out = x.createImageData(W, H); const o = out.data;
+    for (let i = 0; i < n; i++) { const j = i * 4; o[j] = Math.round(Math.min(1, Lb[i] * 0.86 + sculpt[i] * 0.14) * 255); o[j+1] = Eb[i]; o[j+2] = Lsb[i]; o[j+3] = 255; }
+    x.putImageData(out, 0, 0);
+    return { canvas: c, canvas2: B.canvas2, w: W, h: H, data: B.d0, hasAlpha: B.hasAlpha };
   }
 
   /* ---- procedural layer sources (card-sized canvases with alpha) ---- */
