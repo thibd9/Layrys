@@ -428,7 +428,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
         <div id="atelierStageHost">
           <div class="panel" id="stagePanel">
             <div class="stagebar">
-              <div class="seg"><button type="button" data-face="front" aria-pressed="true">Recto</button><button type="button" data-face="back" aria-pressed="false">Verso</button></div>
+              <div class="seg seg--keep"><button type="button" data-face="front" aria-pressed="true">Recto</button><button type="button" data-face="back" aria-pressed="false">Verso</button></div>
               <div class="cardnav" id="cardNav"><button type="button" id="cardPrev" aria-label="Carte précédente">[[left.s]]</button><button type="button" id="cardNavName" title="Ouvrir la série">Carte 1</button><button type="button" id="cardNext" aria-label="Carte suivante">[[right.s]]</button></div>
               <span class="spacer"></span>
               <div class="seg" id="viewsRow" aria-label="Vue">

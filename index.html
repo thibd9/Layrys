@@ -886,6 +886,10 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .stage[data-dark="1"] { --stage: #07070a; --stage-2: #1c1a26; --stage-ink: #ecebe6; --stage-muted: #9a978e; --stage-chip: rgba(255,255,255,.09); --stage-line: rgba(255,255,255,.14); --stage-dot: rgba(255,255,255,.05);
   background-image: radial-gradient(var(--stage-dot) 1px, transparent 1.3px), radial-gradient(42% 46% at 50% 46%, rgba(126,96,255,.2), transparent 70%), radial-gradient(circle at 50% 38%, var(--stage-2), var(--stage) 72%); background-size: 22px 22px, 100% 100%, 100% 100%; }
 .stage__zoom #stageDark[aria-pressed="true"] { color: #ffb061; }
+/* ---- v49: the Recto / Verso switch keeps its full width; when the bar is short of room, the views (Rendu, Image, Masque…) scroll instead ---- */
+.seg--keep { flex: none; overflow: visible; }
+.stagebar > #viewsRow { flex: 0 1 auto; min-width: 0; }
+.stagebar > .cardnav { flex: 0 1 auto; min-width: 0; }
 </style>
 </head>
 <body>
@@ -1259,7 +1263,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
         <div id="atelierStageHost">
           <div class="panel" id="stagePanel">
             <div class="stagebar">
-              <div class="seg"><button type="button" data-face="front" aria-pressed="true">Recto</button><button type="button" data-face="back" aria-pressed="false">Verso</button></div>
+              <div class="seg seg--keep"><button type="button" data-face="front" aria-pressed="true">Recto</button><button type="button" data-face="back" aria-pressed="false">Verso</button></div>
               <div class="cardnav" id="cardNav"><button type="button" id="cardPrev" aria-label="Carte précédente"><svg class="ic s" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" id="cardNavName" title="Ouvrir la série">Carte 1</button><button type="button" id="cardNext" aria-label="Carte suivante"><svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
               <span class="spacer"></span>
               <div class="seg" id="viewsRow" aria-label="Vue">
