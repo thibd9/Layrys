@@ -449,6 +449,10 @@
   $("#coat").addEventListener("input", e => { project.coat = +e.target.value; $("#o-coat").value = e.target.value + "%"; applyCoat(); }); $("#coat").addEventListener("change", commit);
   function applyCoat() { const k = project.coatKind; const v = project.coat / 100; const f = k === "none" ? 0 : k === "matte" ? 0.15 : k === "satin" ? 0.5 : 1; for (const doc of allDocs()) doc.coat = v * (doc.id === "back" ? Math.min(f, 0.12) : f); /* the back of a card is matte whatever the front */ $("#stockBtn").innerHTML = `Carton <small>0,33 mm · ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis" })[k]}</small>`; }
   $("#marks").addEventListener("change", e => { ui.marks = e.target.checked; card.classList.toggle("show-marks", ui.marks); resize(); });
+  { const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === "1"; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v ? "1" : "0"); } catch (e) {} };
+    ui.hoverTilt = get("layrys-tilt", true); ui.autoRot = get("layrys-auto", false); $("#hoverTilt").checked = ui.hoverTilt; $("#autoRot").checked = ui.autoRot;
+    $("#hoverTilt").addEventListener("change", e => { ui.hoverTilt = e.target.checked; put("layrys-tilt", ui.hoverTilt); if (!ui.hoverTilt) interactEnd(true); });
+    $("#autoRot").addEventListener("change", e => { ui.autoRot = e.target.checked; put("layrys-auto", ui.autoRot); if (!ui.autoRot) interactEnd(true); ui.dirty = true; }); }
   function syncGlobalsToUI() { $("#stock").value = project.front.stock; $("#edge").value = project.edge; $("#coatKind").value = project.coatKind; $("#core").value = project.print.core; $("#coat").value = project.coat; $("#o-coat").value = project.coat + "%"; $("#bleed").value = project.print.bleed; $("#safe").value = project.print.safe; $("#dpi").value = project.print.dpi; $("#backC1").value = project.backStyle.c1; $("#backC2").value = project.backStyle.c2; $("#backText").value = project.backStyle.text || ""; applyCoat(); applyCore(); applyEdge(); renderBacks(); }
 
   /* ---- back of card ---- */
@@ -606,23 +610,24 @@
     if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomTo(pinch.z * d / pinch.d, 0, 0); return; }
     if (panDrag) { ui.panX = panDrag.px + (e.clientX - panDrag.x); ui.panY = panDrag.py + (e.clientY - panDrag.y); applyZoom(); return; }
     if (ui.drag) { interact(e, true); return; }
-    if (lightDef().kind !== "follow") return;
-    if (card.contains(e.target)) interact(e, false); else if (interacting) interactEnd();
+    /* hovering: the lamp follows the pointer (when the light is set to follow) and, unless switched off, the card leans towards it */
+    const lean = ui.hoverTilt && !ui.imgMove && !ui.brush && !ui.picking; if (lightDef().kind !== "follow" && !lean) return;
+    if (card.contains(e.target)) interact(e, lean, 0.8); else if (interacting) interactEnd();
   });
   const endPtr = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; panDrag = null; if (painting) { painting = false; commit(); } if (ui.drag) { ui.drag = null; interactEnd(); } else if (e.pointerType !== "mouse" && interacting) interactEnd(); };
   bench.addEventListener("pointerup", endPtr); bench.addEventListener("pointercancel", endPtr);
-  bench.addEventListener("pointerleave", () => { if (!ui.drag && !panDrag && lightDef().kind === "follow") interactEnd(); });
+  bench.addEventListener("pointerleave", () => { if (!ui.drag && !panDrag && (lightDef().kind === "follow" || ui.hoverTilt)) interactEnd(); });
 
   /* ---- springs and render loop ---- */
   class Spring { constructor(v, k, d) { this.v = { ...v }; this.last = { ...v }; this.target = { ...v }; this.stiffness = k; this.damping = d; } set(t) { Object.assign(this.target, t); } tick(dt) { for (const k in this.v) { const delta = this.target[k] - this.v[k]; const vel = (this.v[k] - this.last[k]) / (dt || 1); const d = (vel + (this.stiffness * delta - this.damping * vel)) * dt; this.last[k] = this.v[k]; if (Math.abs(d) < 0.0005 && Math.abs(delta) < 0.0005) { this.v[k] = this.target[k]; } else this.v[k] += d; } } settled() { for (const k in this.v) if (this.v[k] !== this.target[k]) return false; return true; } }
   const sRotate = new Spring({ x: 0, y: 0 }, 0.066, 0.25), sPointer = new Spring({ x: 30, y: 22, o: 1 }, 0.066, 0.25);
   const setSprings = (k, d) => { for (const s of [sRotate, sPointer]) { s.stiffness = k; s.damping = d; } };
   let interacting = false, idle = true, idleTimer = null, lastT = performance.now(), showcaseR = 0;
-  function interact(e, tilt) {
+  function interact(e, tilt, amount = 1) {
     interacting = true; idle = false; clearTimeout(idleTimer); const rect = card.getBoundingClientRect();
     const px = clamp(round((100 / rect.width) * (e.clientX - rect.left)), -40, 140), py = clamp(round((100 / rect.height) * (e.clientY - rect.top)), -40, 140);
     setSprings(0.066, 0.25); if (lightDef().kind === "follow") sPointer.set({ x: clamp(px), y: clamp(py), o: 1 });
-    if (tilt) sRotate.set({ x: round(((clamp(px) - 50) / 50) * ui.tilt), y: round(-((clamp(py) - 50) / 50) * ui.tilt) });
+    if (tilt) sRotate.set({ x: round(((clamp(px) - 50) / 50) * ui.tilt * amount), y: round(-((clamp(py) - 50) / 50) * ui.tilt * amount) });
   }
   function interactEnd(hard) { interacting = false; setSprings(hard ? 0.09 : 0.045, hard ? 0.35 : 0.32); const a = ANGLES[ui.angle]; sRotate.set({ x: a[1], y: a[2] }); const L = lightDef(); if (L.kind === "fixed") sPointer.set({ x: L.x, y: L.y, o: 1 }); else if (L.kind === "follow") sPointer.set({ x: 30, y: 22, o: 1 }); /* at rest the lamp is parked up left: the finish stays fully visible */ clearTimeout(idleTimer); idleTimer = setTimeout(() => { idle = true; }, 2500); }
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -649,6 +654,8 @@
   }
   function frame(now) {
     if (ui.shim) { const t = (now - ui.shim) / 1900, a = ANGLES[ui.angle]; if (t >= 1 || interacting) { ui.shim = 0; if (!interacting) sRotate.set({ x: a[1], y: a[2] }); } else { const k = Math.sin(Math.PI * t); sRotate.set({ x: a[1] + 18 * Math.sin(t * Math.PI * 2) * k, y: a[2] + 7 * Math.sin(t * Math.PI * 4) * k }); } }
+    /* automatic rotation: the card sways on a slow loop and the lamp goes with it, until the pointer takes over */
+    if (ui.autoRot && !interacting && !ui.shim && !ui.drag && !reduceMotion && ui.page === "atelier" && !ui.brush && !ui.picking && !document.hidden) { const t = now / 1000 * 2 * Math.PI * 0.3, ax = 50 - 42 * Math.sin(t), ay = 50 + 19 * Math.cos(t); setSprings(0.066, 0.25); if (lightDef().kind === "follow") sPointer.set({ x: ax, y: ay, o: 1 }); sRotate.set({ x: (ax - 50) / 50 * ui.tilt * 0.8, y: -(ay - 50) / 50 * ui.tilt * 0.8 }); }
     const dt = Math.min(3, (now - lastT) * 60 / 1000); lastT = now; showcase(); sRotate.tick(dt); sPointer.tick(dt);
     const r = sRotate.v, p = sPointer.v; tiltEl.style.setProperty("--rotate-x", r.x.toFixed(3) + "deg"); tiltEl.style.setProperty("--rotate-y", r.y.toFixed(3) + "deg");
     const L = lightDef(); const o = { pointer: [p.x / 100, 1 - p.y / 100], tilt: [r.x * Math.PI / 180, -r.y * Math.PI / 180], aspect: aspect(), intensity: ui.intensity * (0.35 + 0.65 * p.o) * (L.power || 1), seed: ui.seed, selectedId: ui.selId, view: ui.view, light: { warm: L.warm, z: L.z, soft: L.soft || 0 }, proof: ui.proof, env: L.env || 0 , only: ((ui.view === 9 || ui.view === 7 || ui.view === 4) && ui.selId) ? [ui.selId] : undefined };

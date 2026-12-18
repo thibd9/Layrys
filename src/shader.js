@@ -284,41 +284,60 @@ void main(){
   vec3 foil=(rainbow*(0.18+0.82*spec)*pedge*(0.55+0.45*broad) + sp*mix(vec3(1.),rainbow,0.5*uSat))*inkVis*edgeF*lightCol;
   vec3 col=img;
   if(uBlend==0){
-    /* holographic film under the ink. Where it shows, the white of the paper becomes silver: a little darker than paper at rest, brighter than paper where it sends the lamp back.
-       The artwork keeps its own colours: the film does not tint it. Its light comes as bars of pure spectral colour that slide across the card when the eye or the lamp moves;
-       the colours run through the bars because both do not move at the same speed, and the bars are strongest in a pillar that passes through the lamp.
-       Each cell of a pattern has its own groove direction: its bars are out of step with its neighbours, so cells light up one after another.
-       Dark inks hide the film, light inks let it through */
-    vec2 dl=Lp.xy-pc; vec2 vw=vec2(sin(uTilt.x), sin(uTilt.y))*1.6+Lp.xy*0.6;
+    /* holographic film under the ink.
+       1. The white of an illustration is paper without ink: where the film lies, that white becomes brushed silver, and the inks keep their own colour over it.
+       2. The light of the film: thin bright bars on dark, slanted, carrying a soft spectrum that runs down the card; a second, finer set moves the other way, so the two cross
+          and shimmer as the card turns. Fine vertical streaks give the grain of the film. The whole is pushed in contrast: black between the bars, pure light in them.
+       3. That light is laid on the card by colour dodge: it burns the light inks into colour and leaves the blacks alone.
+       4. A glare under the lamp lights the centre and dims the far edges.
+       Each cell of a pattern shifts its bars and its hue a little, so the cells of a mosaic or a starfoil light up one after another. */
+    vec2 sl=(uPointer-0.5)+vec2(sin(uTilt.y), sin(uTilt.x))*0.55;
     float th=(uPattern==1?uAngle:phase*3.14159)+0.6; vec2 gd=vec2(cos(th),sin(th));
-    vec2 gm=vec2(cos(uAngle+0.6), sin(uAngle+0.6));
     float cell=uPattern==1?0.:1.;
-    float u=dot(pc,gm), mv=dot(vw,gm);
-    float co=(dot(vw,gd)-mv)*cell+dot(N.xy,gd)*0.5;
-    float hue=u*(0.7+0.5*uBands)+mv*1.1+co*0.35+phase*0.25*cell+uHueShift;
-    vec3 rb=uPalette==0?hueRGB(hue):palette(hue); rb=mix(vec3(lum(rb)),rb,min(uSat*1.15,1.6));
-    float bars=pow(0.5+0.5*cos(6.2831*(u*(1.3+0.5*uBands)+mv*2.0+co*0.9)),2.2);
-    float pil=exp(-pow((u-dot(Lp.xy,gm))*1.6,2.));
-    float fine=pow(0.5+0.5*cos(6.2831*(u*(5.2+1.2*uBands)+mv*3.4+co*1.6)),3.);
-    float I=(bars*(0.3+0.9*pil)+fine*(0.07+0.2*pil))*(0.85+0.3/(1.+2.*dot(dl,dl)));
+    float co=(dot(sl,gd)*0.9+dot(N.xy,gd)*0.45+phase*0.35)*cell;
+    vec2 bd=vec2(0.731,-0.682);
+    float fq=0.6+0.25*uBands;
+    /* bars: a narrow bright core with a wider soft foot */
+    float f1=fract(dot(pc,bd)*2.2*fq+dot(sl,vec2(1.3,-0.8))+co);
+    float b1=0.72*exp(-pow((f1-0.5)/0.1,2.))+0.42*exp(-pow((f1-0.5)/0.24,2.));
+    float f2=fract(dot(pc,bd)*3.4*fq-dot(sl,vec2(1.7,-1.1))+0.37+co*0.6);
+    float b2=0.8*exp(-pow((f2-0.5)/0.13,2.));
+    /* the spectrum runs down the card and slides with the lamp */
+    float h1=pc.y*1.1*fq+(f1-0.5)*0.42+sl.y*2.2+sl.x*0.5+co*0.3+uHueShift;
+    float h2=pc.y*1.8*fq-(f2-0.5)*0.3-sl.y*2.8+0.33+co*0.2+uHueShift;
+    vec3 r1=uPalette==0?hueRGB(h1):palette(h1), r2=uPalette==0?hueRGB(h2):palette(h2);
+    float sat=clamp(0.5*uSat,0.,0.85); r1=mix(vec3(1.),r1,sat); r2=mix(vec3(1.),r2,sat);
+    /* fine streaks along the height of the card, as on a film drawn in one direction */
 #ifdef HAS_DERIV
-    float cpx=1./max(fwidth(pc.y),1e-5); float ml=1.-0.12*smoothstep(300.,640.,cpx)*(0.5+0.5*sin(u*470.));
+    float cpx=1./max(fwidth(pc.y),1e-5); float fine=smoothstep(170.,420.,cpx);
 #else
-    float ml=1.;
+    float fine=1.;
 #endif
+    float stz=vnoise(vec2(pc.x*380.,pc.y*1.6+3.))*0.55+vnoise(vec2(pc.x*900.,pc.y*3.+9.))*0.45; stz=mix(0.5,stz,fine);
+    vec3 s1=r1*(0.07+0.93*b1)*(0.8+0.4*stz)+vec3(0.07*stz*stz);
+    vec3 s2=r2*(0.04+0.96*b2)*(0.85+0.3*stz);
+    /* the lamp: stronger near it, the bars keep some light everywhere */
+    vec2 dl=Lp.xy-pc; float near=1./(1.+1.5*mix(1.,0.3,uLightSoft)*dot(dl,dl));
+    s1*=0.55+0.6*near; s2*=0.5+0.6*near;
+    s1=clamp((s1-0.42)*1.55+0.42,0.,1.); s2=clamp((s2-0.45)*1.7+0.45,0.,1.);
+    /* the second set is laid softly over the first */
+    vec3 shine=mix(s1, s1+(2.*s2-1.)*(s1-s1*s1)*1.6+s2*0.22, 0.85);
     vec3 spk=(glitter(cuv,H,150.,0.)+glitter(cuv,H,95.,2.)+glitter(cuv,H,46.,5.)*1.3)*uSparkle;
+    shine=clamp(shine*pedge+spk*(0.6+0.5*r1),0.,1.)*edgeF;
     float k=clamp(uFoilAmt,0.,1.);
-    vec3 em=env(reflect(-V,N));
-    vec3 silver=vec3(0.62,0.64,0.69)*(0.84+0.26*clamp(lum(em),0.,1.2));
-    vec3 base=pow(max(img,0.),vec3(1.06))*silver;
-    vec3 light=(rb*I*pedge*ml+spk*(0.6+0.5*rb))*edgeF*lightCol;
-    /* the ink filters the light of the film: a light ink lets it through, a mid-tone gives it its own colour, a dark one stops it. A face keeps its colour */
-    vec3 thru=mix(img,vec3(1.),0.06+0.12*uInk)*mix(0.42,1.,smoothstep(0.3,0.92,lum(img)));
-    vec3 film=base+light*thru*0.62;
-    film=mix(film,min(base/max(1.-light*0.7,vec3(0.2)),vec3(1.45)),0.3);
-    film+=lightCol*exp(-dot(dl,dl)*7.)*0.08+vec3(spec)*0.08*lightCol;
-    foil=light;
-    col=mix(img,film,k)+light*max(uFoilAmt-1.,0.)*0.6;
+    /* silver under the ink */
+    float wh=min(img.r,min(img.g,img.b));
+    float fa=dot(pc,vec2(0.82,0.57))*3.3+(uPointer.x-0.5)*2.2;
+    vec3 silver=vec3(0.76,0.78,0.82)+vec3(0.13,0.13,0.12)*sin(fa)*(0.6+0.4*sin(fa*2.3+1.));
+    vec3 base=img-wh*(1.-silver);
+    /* colour dodge */
+    vec3 film=min(base/max(1.-shine*0.64*lightCol,vec3(0.12)),vec3(1.4));
+    /* glare: hard light, white at the lamp, grey further, dark at the far corners */
+    float gdst=length(dl)/1.35; vec3 gc=mix(vec3(1.),vec3(0.54),smoothstep(0.,0.45,gdst)); gc=mix(gc,vec3(0.2),smoothstep(0.45,1.3,gdst)); float ga=mix(1.,0.33,smoothstep(0.,0.45,gdst)); ga=mix(ga,0.9,smoothstep(0.45,1.3,gdst));
+    vec3 hl=mix(2.*film*gc, 1.-2.*(1.-film)*(1.-gc), step(0.5,gc));
+    film=mix(film,hl,ga*0.34*min(uGlare*2.,1.));
+    foil=shine*lightCol;
+    col=mix(img,film,k)+shine*max(uFoilAmt-1.,0.)*0.5;
   }
   else if(uBlend==2){ float Li=lum(img);
     /* metal foil. The drawing is pressed into it: its lines and shading stay readable and catch the light, instead of a flat coloured shape */
