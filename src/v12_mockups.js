@@ -1,4 +1,4 @@
-  /* ================= Layrys v12: card list, card sheet, appearance, manipulable 3D mockups ================= */
+  /* ================= Layris v12: card list, card sheet, appearance, manipulable 3D mockups ================= */
   const CAT_NAME = { foil: "Dorure à chaud", holo: "Film holographique", varnish: "Vernis sélectif", emboss: "Embossage", ink: "Encre spéciale" };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
@@ -125,13 +125,13 @@
     x.fillStyle = "#fbfaf6"; x.fillRect(0, 0, W, H); x.strokeStyle = "#17150f"; x.lineWidth = 6; x.strokeRect(14, 14, W - 28, H - 28);
     x.fillStyle = "#17150f"; x.textBaseline = "alphabetic";
     if (back) {
-      logoPaths(x, 90, 110, 300, "#17150f"); x.font = "700 86px Sora, Figtree, sans-serif"; x.fillText("LAYRYS", 400, 220); x.font = "600 44px Figtree, sans-serif"; x.fillText("GRADING · AUTHENTIFICATION", 400, 290);
+      logoPaths(x, 90, 110, 300, "#17150f"); x.font = "700 86px Sora, Figtree, sans-serif"; x.fillText("LAYRIS", 400, 220); x.font = "600 44px Figtree, sans-serif"; x.fillText("GRADING · AUTHENTIFICATION", 400, 290);
       x.font = "500 36px Figtree, sans-serif"; x.fillStyle = "#645e51"; x.fillText("Certificat LY" + String(20260000 + idx * 137 + 4219), 400, 360);
       let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const q = 13, cell = 22, qx = W - 90 - q * cell, qy = 110; x.fillStyle = "#17150f";
       for (let i = 0; i < q; i++) for (let j = 0; j < q; j++) { const corner = (i < 4 && j < 4) || (i > q - 5 && j < 4) || (i < 4 && j > q - 5); if (corner ? ((i % (q - 4) === 0 || i % (q - 4) === 3 || j % (q - 4) === 0 || j % (q - 4) === 3) || (i % (q - 4) > 0 && i % (q - 4) < 3 && j % (q - 4) > 0 && j % (q - 4) < 3 && false)) : rnd() > 0.52) x.fillRect(qx + i * cell, qy + j * cell, cell, cell); }
       return potFrom(c, 1024, 512);
     }
-    x.fillRect(36, 36, 250, H - 72); logoPaths(x, 100, 70, 230, "#fbfaf6"); x.fillStyle = "#fbfaf6"; x.font = "700 46px Sora, Figtree, sans-serif"; x.textAlign = "center"; x.fillText("LAYRYS", 161, 372); x.font = "600 30px Figtree, sans-serif"; x.fillText("GRADING", 161, 414);
+    x.fillRect(36, 36, 250, H - 72); logoPaths(x, 100, 70, 230, "#fbfaf6"); x.fillStyle = "#fbfaf6"; x.font = "700 46px Sora, Figtree, sans-serif"; x.textAlign = "center"; x.fillText("LAYRIS", 161, 372); x.font = "600 30px Figtree, sans-serif"; x.fillText("GRADING", 161, 414);
     x.textAlign = "left"; x.fillStyle = "#17150f"; const tx = 322, tw = W - tx - 330; const fitText = (t, y, font) => { x.font = font; let s = t; while (x.measureText(s).width > tw && s.length > 4) s = s.slice(0, -2); x.fillText(s === t ? t : s.trimEnd() + "…", tx, y); };
     fitText((o.title || card.name || "Carte").toUpperCase(), 104, "700 58px Sora, Figtree, sans-serif"); fitText((project.title || "").toUpperCase(), 164, "600 42px Figtree, sans-serif");
     x.fillStyle = "#645e51"; fitText(`${new Date().getFullYear()} · ${fmt().game} · N° ${pad3(idx + 1)}/${pad3(project.cards.length)}${card.rarity ? " · " + card.rarity.toUpperCase() : ""}`, 218, "500 36px Figtree, sans-serif");
@@ -232,7 +232,7 @@
   function mockSet(id) { project.mock.product = id; MK.slotSel = 0; mockBuild(true); autosave(); }
   async function mockCapture() {
     if (!MK.r || !MK.scene) return; MK.r.draw(MK.scene, MK.view, mkLight()); $("#captureImg").src = MK.r.canvas.toDataURL("image/png"); $("#captureBox").hidden = false;
-    const blob = await toBlob(MK.r.canvas); if (blob) saveFile("layrys-maquette-" + slugify(mkProd()[1]) + ".png", blob);
+    const blob = await toBlob(MK.r.canvas); if (blob) saveFile("layris-maquette-" + slugify(mkProd()[1]) + ".png", blob);
   }
 
   /* ---- mockup interface ---- */

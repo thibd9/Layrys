@@ -1,3 +1,5 @@
+  /* how much the illustration is sharpened on screen and in the print files (0 = as imported). Set by the Image améliorée switch */
+  let IMG_SHARP = 0.7;
   /* ================= Engine: WebGL contexts, image analysis, procedural layers ================= */
   function cv(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true })]; }
   function rr(x, X, Y, w, h, r) { r = Math.min(r, w / 2, h / 2); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -24,7 +26,7 @@
       gl.useProgram(prog); const u = {}; for (const n of UNIFORMS) u[n] = gl.getUniformLocation(prog, n); gl.uniform1i(u.uImage, 0); gl.uniform1i(u.uMask, 1); gl.uniform1i(u.uAux, 2); gl.uniform1i(u.uAux2, 3); gl.uniform1i(u.uDepthTex, 4); gl.uniform1i(u.uReliefTex, 5); gl.deleteShader(fs); return { prog, U: u, t: 0 }; };
     function use(vals) {
       const key = whole ? "*" : vals.join(","); let p = progs.get(key);
-      if (!p) { try { p = link(whole ? FRAG : specialise(vals)); } catch (e) { if (whole) throw e; whole = true; console.warn("Layrys : programme de carte complet utilisé", e); return use(vals); } /* a driver that refuses a specialised program gets the whole one */
+      if (!p) { try { p = link(whole ? FRAG : specialise(vals)); } catch (e) { if (whole) throw e; whole = true; console.warn("Layris : programme de carte complet utilisé", e); return use(vals); } /* a driver that refuses a specialised program gets the whole one */
         progs.set(key, p); if (progs.size > 64) { let old = null, ok = null; for (const [k, q] of progs) if (q !== cur && (!old || q.t < old.t)) { old = q; ok = k; } if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } cur = null; }
       p.t = ++tick; if (cur !== p) { gl.useProgram(p.prog); cur = p; U = p.U; }
     }
@@ -73,7 +75,7 @@
       const w = canvas.width, h = canvas.height; gl.viewport(0, 0, w, h);
       let st = o.clearColor || hexRgb(doc.stock || "#f6f3ec"); if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
       gl.disable(gl.BLEND); gl.clearColor(st[0], st[1], st[2], o.clearAlpha === undefined ? 1 : o.clearAlpha); gl.clear(gl.COLOR_BUFFER_BIT);
-      const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); };
+      const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); f1("uBeams", o.beams || 0); f1("uSharp", o.sharp != null ? o.sharp : IMG_SHARP); };
       for (const layer of doc.layers) {
         if (!layer.visible || !layer.src || !layer.analysis) continue;
         if (o.only && !o.only.includes(layer.id)) continue;

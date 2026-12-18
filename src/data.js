@@ -1,44 +1,15 @@
   /* ================= Reference data ================= */
+  /* the formats the studio prints, and no others */
   const FORMATS = [
     { id:"safir", game:"Safir", pub:"Format standard, à confirmer", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:24, note:"dimensions reprises du format standard 63 × 88 mm, d'après le dos officiel ; composition des boosters et des displays à préciser" }, finishes:[] },
-    { id:"pokemon", game:"Pokémon TCG", pub:"The Pokémon Company", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:36, note:"10 cartes / booster, 36 boosters par display (anglais) ; 5 cartes et 30 boosters au Japon ; coffret dresseur d'élite 9 boosters" }, finishes:["g-pkm-reverse","g-pkm-cosmos","g-pkm-sheen","g-pkm-texture","g-pkm-gold","g-pkm-rainbow","g-pkm-shattered","g-pkm-crosshatch","g-pkm-galaxy"] },
-    { id:"mtg", game:"Magic: The Gathering", pub:"Wizards of the Coast", w:63, h:88, r:3, group:"std", pack:{ cards:14, packs:36, note:"Play Booster 14 cartes ; 36 boosters par display, 30 pour les sets récents ; Collector Booster 12 par display" }, finishes:["g-mtg-trad","g-mtg-etched","g-mtg-textured","g-mtg-surge","g-mtg-galaxy","g-mtg-halo","g-mtg-confetti","g-mtg-neon","g-mtg-gilded","g-mtg-oilslick","g-mtg-fracture","g-mtg-ripple","g-mtg-raised","g-mtg-doublerainbow","g-mtg-silverscreen","g-mtg-step"] },
-    { id:"onepiece", game:"One Piece Card Game", pub:"Bandai", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display (288 cartes)" }, finishes:["g-op-parallel","g-op-sp","g-op-manga","g-op-treasure"] },
-    { id:"lorcana", game:"Disney Lorcana", pub:"Ravensburger", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display" }, finishes:["g-lor-foil","g-lor-enchanted"] },
-    { id:"digimon", game:"Digimon Card Game", pub:"Bandai", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display, souvent une carte box topper" }, finishes:["g-dgm-parallel","g-dgm-sec"] },
-    { id:"dbsfw", game:"Dragon Ball Super · Fusion World", pub:"Bandai", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display (≈)" }, finishes:["g-dbs-scr","g-dbs-god"] },
-    { id:"fab", game:"Flesh and Blood", pub:"Legend Story Studios", w:63, h:88, r:3, group:"std", pack:{ cards:16, packs:24, note:"15 cartes + 1 token / booster, 24 boosters par display ; une rainbow foil par booster" }, finishes:["g-fab-rainbow","g-fab-cold","g-fab-goldcold"] },
-    { id:"swu", game:"Star Wars: Unlimited", pub:"Fantasy Flight Games", w:63, h:88, r:3, group:"std", pack:{ cards:16, packs:24, note:"16 cartes / booster, 24 boosters par display ; hyperspace foil ≈ 1 booster sur 24" }, finishes:["g-swu-hyperspace","g-swu-showcase","g-swu-prestige"] },
-    { id:"unionarena", game:"Union Arena", pub:"Bandai", w:63, h:88, r:3, group:"std", pack:{ cards:8, packs:16, note:"8 cartes / booster, 16 boosters par display (≈)" }, finishes:["g-op-parallel","g-dgm-sec"] },
-    { id:"weiss", game:"Weiss Schwarz", pub:"Bushiroad", w:63, h:88, r:3, group:"std", pack:{ cards:9, packs:16, note:"9 cartes / booster, 16 boosters par display (≈) ; cartes signées SP" }, finishes:["g-lor-foil","g-op-sp"] },
-    { id:"duelmasters", game:"Duel Masters", pub:"Takara Tomy", w:63, h:88, r:3, group:"std", pack:{ cards:5, packs:30, note:"5 cartes / booster au Japon, 30 boosters par display (≈)" }, finishes:["g-ygo-secret","g-pkm-gold"] },
-    { id:"fftcg", game:"Final Fantasy TCG", pub:"Square Enix", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:36, note:"12 cartes / booster, 36 boosters par display" }, finishes:["g-lor-foil","g-pkm-texture"] },
-    { id:"gundam", game:"Gundam Card Game", pub:"Bandai", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display (≈, format Bandai standard)" }, finishes:["g-op-parallel","g-dgm-sec"] },
-    { id:"riftbound", game:"Riftbound · League of Legends", pub:"Riot Games", w:63, h:88, r:3, group:"std", pack:{ cards:14, packs:24, note:"14 cartes / booster, 24 boosters par display (≈)" }, finishes:["g-lor-foil","g-swu-showcase"] },
-    { id:"altered", game:"Altered", pub:"Equinox", w:63, h:88, r:3, group:"std", pack:{ cards:14, packs:36, note:"14 cartes / booster, 36 boosters par display (≈) ; cartes « unique » exemplaires uniques" }, finishes:["g-lor-foil"] },
-    { id:"sorcery", game:"Sorcery: Contested Realm", pub:"Erik's Curiosa", w:63, h:88, r:3, group:"std", pack:{ cards:15, packs:36, note:"15 cartes / booster, 36 boosters par display (≈)" }, finishes:["g-mtg-trad"] },
-    { id:"grandarchive", game:"Grand Archive", pub:"Weebs of the Shore", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display (≈)" }, finishes:["g-lor-foil","g-ygo-collectors"] },
-    { id:"metazoo", game:"MetaZoo", pub:"MetaZoo Games", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:36, note:"10 cartes / booster, 36 boosters par display (≈)" }, finishes:["g-pkm-reverse","g-mtg-trad"] },
-    { id:"shadowverse", game:"Shadowverse: Evolve", pub:"Bushiroad", w:63, h:88, r:3, group:"std", pack:{ cards:8, packs:16, note:"8 cartes / booster, 16 boosters par display (≈)" }, finishes:["g-lor-foil","g-mtg-etched"] },
-    { id:"battlespirits", game:"Battle Spirits Saga", pub:"Bandai", w:63, h:88, r:3, group:"std", pack:{ cards:12, packs:24, note:"12 cartes / booster, 24 boosters par display (≈). La version japonaise historique est au petit format." }, finishes:["g-op-parallel","g-dbs-god"] },
-    { id:"wixoss", game:"WIXOSS", pub:"Takara Tomy", w:63, h:88, r:3, group:"std", pack:{ cards:8, packs:20, note:"8 cartes / booster, 20 boosters par display (≈)" }, finishes:["g-ygo-secret"] },
-    { id:"keyforge", game:"KeyForge", pub:"Ghost Galaxy", w:63, h:88, r:3, group:"std", pack:{ cards:37, packs:12, note:"decks uniques de 37 cartes, 12 decks par display ; pas de foil" }, finishes:[] },
-    { id:"sports", game:"Cartes sportives (Topps, Panini)", pub:"divers", w:63.5, h:88.9, r:3, group:"std", pack:{ cards:8, packs:24, note:"2,5 × 3,5 pouces ; hobby box variable" }, finishes:["g-spt-refractor","g-spt-chrome"] },
-    { id:"yugioh", game:"Yu-Gi-Oh! TCG / OCG", pub:"Konami", w:59, h:86, r:2.5, group:"jp", pack:{ cards:9, packs:24, note:"9 cartes / booster, 24 boosters par display (216 cartes)" }, finishes:["g-ygo-super","g-ygo-ultra","g-ygo-secret","g-ygo-prismatic","g-ygo-ultimate","g-ygo-ghost","g-ygo-gold","g-ygo-platinum","g-ygo-collectors","g-ygo-starlight","g-ygo-qcsr","g-ygo-prismcoll"] },
-    { id:"rushduel", game:"Yu-Gi-Oh! Rush Duel", pub:"Konami", w:59, h:86, r:2.5, group:"jp", pack:{ cards:5, packs:30, note:"5 cartes / booster au Japon, 30 boosters par display (≈)" }, finishes:["g-ygo-super","g-ygo-ultra","g-ygo-secret"] },
-    { id:"vanguard", game:"Cardfight!! Vanguard", pub:"Bushiroad", w:59, h:86, r:2.5, group:"jp", pack:{ cards:7, packs:16, note:"7 cartes / booster, 16 boosters par display (≈)" }, finishes:["g-lor-foil","g-op-sp"] },
-    { id:"buddyfight", game:"Future Card Buddyfight", pub:"Bushiroad", w:59, h:86, r:2.5, group:"jp", pack:{ cards:5, packs:30, note:"5 cartes / booster, 30 boosters par display (≈)" }, finishes:["g-ygo-secret"] },
-    { id:"poker", game:"Cartes à jouer · poker", pub:"—", w:63.5, h:88.9, r:3.2, group:"other", pack:{ cards:54, packs:12, note:"jeu de 52 cartes + jokers" }, finishes:[] },
-    { id:"bridge", game:"Cartes à jouer · bridge", pub:"—", w:57, h:89, r:3, group:"other", pack:{ cards:52, packs:12, note:"format étroit" }, finishes:[] },
-    { id:"tarot", game:"Tarot / oracle", pub:"—", w:70, h:120, r:4, group:"other", pack:{ cards:78, packs:6, note:"tarot 78 cartes ; aussi utilisé par des jeux de société" }, finishes:["g-mtg-gilded"] },
-    { id:"skat", game:"Skat", pub:"—", w:59, h:91, r:3, group:"other", pack:{ cards:32, packs:12, note:"" }, finishes:[] },
-    { id:"minieuro", game:"Mini euro (jeux de société)", pub:"—", w:44, h:68, r:2.5, group:"other", pack:{ cards:100, packs:1, note:"petites cartes de jeux de société" }, finishes:[] },
-    { id:"miniusa", game:"Mini américain", pub:"—", w:41, h:63, r:2.5, group:"other", pack:{ cards:100, packs:1, note:"" }, finishes:[] },
-    { id:"dixit", game:"Grand format (type Dixit)", pub:"—", w:80, h:120, r:4, group:"other", pack:{ cards:84, packs:1, note:"" }, finishes:[] },
-    { id:"jumbo", game:"Jumbo / oversize", pub:"—", w:89, h:127, r:5, group:"other", pack:{ cards:1, packs:1, note:"cartes promotionnelles géantes (3,5 × 5 pouces)" }, finishes:["g-pkm-texture"] },
-    { id:"square", game:"Carré", pub:"—", w:70, h:70, r:5, group:"other", pack:{ cards:1, packs:1, note:"stickers et cartes carrées" }, finishes:[] },
-    { id:"custom", game:"Personnalisé", pub:"—", w:63, h:88, r:3, group:"other", pack:{ cards:10, packs:24, note:"dimensions libres" }, finishes:[] },
+    { id:"tcg", game:"TCG / Poker", pub:"Format standard", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:36, note:"format standard des cartes à collectionner ; la composition des boosters se règle dans Série" }, finishes:[] },
+    { id:"jp", game:"Japonais", pub:"Petit format", w:59, h:86, r:2.5, group:"std", pack:{ cards:5, packs:30, note:"petit format japonais" }, finishes:[] },
+    { id:"bridge", game:"Bridge", pub:"Format étroit", w:56, h:87, r:3, group:"other", pack:{ cards:52, packs:12, note:"format étroit" }, finishes:[] },
+    { id:"tarot", game:"Tarot", pub:"Grand format", w:70, h:120, r:4, group:"other", pack:{ cards:78, packs:6, note:"grand format, tarots et oracles" }, finishes:[] },
+    { id:"square", game:"Carré", pub:"Format carré", w:70, h:70, r:5, group:"other", pack:{ cards:1, packs:1, note:"cartes carrées" }, finishes:[] },
   ];
+  /* a project saved with a format that is no longer offered opens in the nearest one */
+  const FORMAT_OLD = { yugioh:"jp", rushduel:"jp", vanguard:"jp", buddyfight:"jp", skat:"jp", dixit:"tarot", jumbo:"tarot" };
   /* old glossary ids used by FORMATS.finishes → print-process presets */
   const OLD_FINISH = { "g-pkm-reverse":"h-rainbow", "g-pkm-cosmos":"h-cosmic", "g-pkm-sheen":"h-lines", "g-pkm-texture":"h-etched", "g-pkm-gold":"h-goldboard", "g-pkm-rainbow":"h-oil", "g-pkm-shattered":"h-ice", "g-pkm-crosshatch":"h-etched-cross", "g-pkm-galaxy":"h-stars",
     "g-mtg-trad":"h-rainbow", "g-mtg-etched":"i-silver", "g-mtg-textured":"h-etched-cross", "g-mtg-surge":"h-lines", "g-mtg-galaxy":"h-stars", "g-mtg-halo":"h-lens", "g-mtg-confetti":"h-stars", "g-mtg-neon":"i-neon-pink", "g-mtg-gilded":"f-emboss-gold", "g-mtg-oilslick":"h-oil", "g-mtg-fracture":"h-crystal", "g-mtg-ripple":"h-lens", "g-mtg-raised":"e-image", "g-mtg-doublerainbow":"h-rainbow", "g-mtg-silverscreen":"h-silver", "g-mtg-step":"h-diamond",
@@ -46,7 +17,7 @@
     "g-fab-rainbow":"h-rainbow", "g-fab-cold":"f-silver", "g-fab-goldcold":"f-gold", "g-swu-hyperspace":"h-rainbow", "g-swu-showcase":"f-gold", "g-swu-prestige":"f-emboss-gold", "g-spt-refractor":"h-prism", "g-spt-chrome":"h-silver",
     "g-ygo-super":"h-rainbow", "g-ygo-ultra":"f-gold", "g-ygo-secret":"h-secret", "g-ygo-prismatic":"h-prism", "g-ygo-ultimate":"e-image", "g-ygo-ghost":"i-silver", "g-ygo-gold":"f-gold", "g-ygo-platinum":"f-silver", "g-ygo-collectors":"h-etched", "g-ygo-starlight":"h-starlight", "g-ygo-qcsr":"h-crystal", "g-ygo-prismcoll":"h-prism" };
   for (const f of FORMATS) f.finishes = [...new Set(f.finishes.map(id => OLD_FINISH[id] || id))];
-  const FORMAT_GROUPS = [["all","Tous"],["std","Standard 63 × 88"],["jp","Japonais 59 × 86"],["other","Autres formats"]];
+  const FORMAT_GROUPS = [];
 
   const PROTECTIONS = [
     { id:"none", name:"Aucune", sub:"carte nue", dims:"—" },
@@ -331,5 +302,5 @@
     { game:"Yu-Gi-Oh! (parallèles)", items:[["Mosaic rare","Film holographique à blocs cubiques sur toute la carte.","h-mosaic"],["Starfoil rare","Film holographique semé d'étoiles.","h-starfoil"],["Shatterfoil rare","Film holographique façon verre brisé.","h-shatter"],["Duel Terminal parallel","Film holographique en grille de points sur toute la carte.","h-sequin"]] },
     { game:"Encres de sécurité et effets spéciaux", items:[["Encre UV invisible","Marque d'authenticité révélée sous lampe UV.","i-uv"],["Phosphorescente","Zone qui brille dans le noir.","i-glow"],["Thermochromique","Zone qui disparaît à la chaleur du doigt.","i-thermo"],["Couleur changeante (OVI)","Teinte qui bascule selon l'angle.","i-ovi"],["Encre à gratter","Zone opaque à gratter.","i-scratch"]] },
   ];
-  const BACK_STYLES = [["official","Officiel Layrys"],["geo","Géométrique"],["cosmos","Cosmos"],["classic","Classique"],["minimal","Minimal"],["waves","Vagues"],["hex","Hexagones"],["sun","Soleil"],["shield","Blason"]];
+  const BACK_STYLES = [["official","Officiel Layris"],["geo","Géométrique"],["cosmos","Cosmos"],["classic","Classique"],["minimal","Minimal"],["waves","Vagues"],["hex","Hexagones"],["sun","Soleil"],["shield","Blason"]];
   const FRAME_STYLES = { thin:"Bordure fine", classic:"Classique", fullart:"Full art", ornate:"Ornemental", double:"Double filet", window:"Fenêtre" };

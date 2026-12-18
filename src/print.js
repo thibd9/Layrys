@@ -66,7 +66,7 @@
   /* run a function with another card of the series as the active one (the on-screen render is paused by ui.busy) */
   async function withCard(card, fn) { const f = project.front, b = project.back; project.front = card.front; project.back = card.back; try { return await fn(); } finally { project.front = f; project.back = b; } }
   function swapCard(card, fn) { const f = project.front, b = project.back; project.front = card.front; project.back = card.back; try { return fn(); } finally { project.front = f; project.back = b; } }
-  function slugFor(face) { const d = fmtDims(); return `LAYRYS · ${fmt().game} · ${face} · ${d.w} × ${d.h} mm · fond perdu ${project.print.bleed} mm · ${project.print.dpi} dpi · carton 0,33 mm · ${new Date().toLocaleDateString("fr-FR")}`; }
+  function slugFor(face) { const d = fmtDims(); return `LAYRIS · ${fmt().game} · ${face} · ${d.w} × ${d.h} mm · fond perdu ${project.print.bleed} mm · ${project.print.dpi} dpi · carton 0,33 mm · ${new Date().toLocaleDateString("fr-FR")}`; }
   /* everything one card produces: PNG files, PDF pages, fiche lines and the PDF images reused by the imposition */
   async function cardOutputs(card, idx, total, want) {
     const d = fmtDims(); const bleed = project.print.bleed, dpi = project.print.dpi; const out = { files: [], pages: [], lines: [], imgs: {} };
@@ -93,11 +93,11 @@
     const d = fmtDims(); const n = project.cards.length; const pages = [];
     for (const [i, c] of project.cards.entries()) { const out = await withCard(c, () => cardOutputs(c, i, n, { png: false, pdf: true, masks: true })); pages.push(...out.pages); await new Promise(r => setTimeout(r, 0)); }
     if (!pages.length) throw new Error("aucun visuel");
-    return buildPdf(pages, { title: `Layrys · ${n > 1 ? project.title : project.cards[0].name} · ${fmt().game} · ${d.w} × ${d.h} mm` });
+    return buildPdf(pages, { title: `Layris · ${n > 1 ? project.title : project.cards[0].name} · ${fmt().game} · ${d.w} × ${d.h} mm` });
   }
   async function exportPdf() {
     if (!T) { toast("WebGL indisponible"); return; } const n = project.cards.length; toast(n > 1 ? `Préparation du PDF de la série (${n} cartes)…` : "Préparation du PDF…"); ui.busy = true;
-    try { const blob = await buildPrintPdf(); await saveFile(`layrys-${slugify(n > 1 ? project.title : project.cards[0].name)}_pret-a-imprimer.pdf`, blob); toast("PDF prêt : traits de coupe, repères, fond perdu, barres de contrôle"); } finally { ui.busy = false; ui.dirty = true; }
+    try { const blob = await buildPrintPdf(); await saveFile(`layris-${slugify(n > 1 ? project.title : project.cards[0].name)}_pret-a-imprimer.pdf`, blob); toast("PDF prêt : traits de coupe, repères, fond perdu, barres de contrôle"); } finally { ui.busy = false; ui.dirty = true; }
   }
   /* imposition sheet: several cards per press sheet, recto and mirrored verso */
   async function buildImpositionPdf(pre) {
@@ -105,22 +105,22 @@
     const cards = o.what === "card" ? [curCard()] : project.cards; const n = project.cards.length; const slots = [];
     for (const c of cards) { const i = project.cards.indexOf(c); let imgs = pre && pre.get(c.id); if (!imgs) imgs = (await withCard(c, () => cardOutputs(c, i, n, { png: false, pdf: false, masks: false }))).imgs; if (!imgs.recto) continue; for (let k = 0; k < Math.max(1, o.copies); k++) slots.push({ front: imgs.recto, back: imgs.verso || null }); }
     if (!slots.length) throw new Error("aucun visuel");
-    return buildSheetsPdf(buildImposition(L, slots, o.back, `LAYRYS · ${project.title} · ${fmt().game} ${d.w} × ${d.h} mm · fond perdu ${L.b} mm`), { title: `Layrys · imposition ${o.sheet}` });
+    return buildSheetsPdf(buildImposition(L, slots, o.back, `LAYRIS · ${project.title} · ${fmt().game} ${d.w} × ${d.h} mm · fond perdu ${L.b} mm`), { title: `Layris · imposition ${o.sheet}` });
   }
   async function exportImposition() {
     if (!T) { toast("WebGL indisponible"); return; } toast("Préparation de la planche d'imposition…"); ui.busy = true;
-    try { const blob = await buildImpositionPdf(); await saveFile(`layrys-${slugify(project.title)}_imposition-${project.impose.sheet}.pdf`, blob); toast("Planche prête : traits de coupe pour chaque carte"); } finally { ui.busy = false; ui.dirty = true; }
+    try { const blob = await buildImpositionPdf(); await saveFile(`layris-${slugify(project.title)}_imposition-${project.impose.sheet}.pdf`, blob); toast("Planche prête : traits de coupe pour chaque carte"); } finally { ui.busy = false; ui.dirty = true; }
   }
   async function exportPrintFiles() {
     if (!T) { toast("WebGL indisponible"); return; }
     const n = project.cards.length, multi = n > 1; toast(multi ? `Préparation de la série (${n} cartes)…` : "Préparation des fichiers d'impression…");
     const d = fmtDims(); const bleed = project.print.bleed, safe = project.print.safe, dpi = project.print.dpi; const files = [], pages = []; const pre = new Map();
-    const lines = [`LAYRYS · FICHE TECHNIQUE`, multi ? `Série : ${project.title} · ${n} cartes` : `Carte : ${project.cards[0].name}`, ``, `Format : ${fmt().game} · ${d.w} × ${d.h} mm · angles r = ${d.r} mm`, `Fond perdu : ${bleed} mm de chaque côté (fichiers ${d.w + 2 * bleed} × ${d.h + 2 * bleed} mm)`, `Zone de sécurité : ${safe} mm à l'intérieur de la coupe`, `Résolution des visuels : ${dpi} dpi · profil cible CMJN (conversion chez l'imprimeur)`, `Support : carton ${project.print.core} 300 g/m², épaisseur 0,33 mm`, `Laminage : ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis machine" })[project.coatKind]}`, `Tranche : ${project.edge ? ({ gold: "dorée", silver: "argentée", black: "noire", red: "rouge" })[project.edge] : "non teintée"}`, ``];
+    const lines = [`LAYRIS · FICHE TECHNIQUE`, multi ? `Série : ${project.title} · ${n} cartes` : `Carte : ${project.cards[0].name}`, ``, `Format : ${fmt().game} · ${d.w} × ${d.h} mm · angles r = ${d.r} mm`, `Fond perdu : ${bleed} mm de chaque côté (fichiers ${d.w + 2 * bleed} × ${d.h + 2 * bleed} mm)`, `Zone de sécurité : ${safe} mm à l'intérieur de la coupe`, `Résolution des visuels : ${dpi} dpi · profil cible CMJN (conversion chez l'imprimeur)`, `Support : carton ${project.print.core} 300 g/m², épaisseur 0,33 mm`, `Laminage : ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis machine" })[project.coatKind]}`, `Tranche : ${project.edge ? ({ gold: "dorée", silver: "argentée", black: "noire", red: "rouge" })[project.edge] : "non teintée"}`, ``];
     ui.busy = true;
     try {
       for (const [i, c] of project.cards.entries()) { const out = await withCard(c, () => cardOutputs(c, i, n, { png: true, pdf: true, masks: true })); files.push(...out.files); pages.push(...out.pages); { const ol = out.lines.slice(); let k = ol.length; while (k > 0 && !ol[k - 1]) k--; ol.splice(k, 0, ...(c.rarity ? [`  Rareté : ${c.rarity}`] : []), ...(c.notes ? [`  Notes pour l'imprimeur : ${c.notes.replace(/\s+/g, " ")}`] : [])); lines.push(...ol); } pre.set(c.id, out.imgs); if (multi) toast(`Carte ${i + 1} / ${n} prête…`); await new Promise(r => setTimeout(r, 0)); }
       if (!pages.length) throw new Error("aucun visuel à exporter");
-      files.push([multi ? "serie_pret-a-imprimer.pdf" : "carte_pret-a-imprimer.pdf", await bytesOf(buildPdf(pages, { title: `Layrys · ${multi ? project.title : project.cards[0].name}` }))]);
+      files.push([multi ? "serie_pret-a-imprimer.pdf" : "carte_pret-a-imprimer.pdf", await bytesOf(buildPdf(pages, { title: `Layris · ${multi ? project.title : project.cards[0].name}` }))]);
       if (multi) { try { files.push([`planche-imposition_${project.impose.sheet}.pdf`, await bytesOf(await buildImpositionPdf(pre))]); } catch (e) { console.warn(e); } }
       const cardDL = cardDieline(d.w, d.h, d.r, bleed, safe); files.push(["plans/plan-de-decoupe_carte.svg", cardDL.svg]);
       const pk = project.pack; const frontArt = artworkCanvas(project.front, d.w, d.h, 0, 150); const backArt = project.back.layers.some(l => l.visible && l.src) ? artworkCanvas(project.back, d.w, d.h, 0, 150) : null;
@@ -134,5 +134,5 @@
       lines.push(`Fichiers « _reperes.png » : mêmes visuels avec traits de coupe et repères, pour contrôle à l'écran.`, ``, `Note : les rendus holographiques de l'application sont des simulations ; seuls les visuels, masques et PDF de ce dossier sont destinés à l'imprimeur.`);
     } finally { ui.busy = false; ui.dirty = true; }
     files.unshift(["fiche-technique.txt", lines.join("\r\n")]);
-    await saveFile(`layrys-${slugify(multi ? project.title : project.cards[0].name)}-impression.zip`, makeZip(files)); toast(multi ? `Série prête : ${n} cartes` : "Fichiers d'impression prêts");
+    await saveFile(`layris-${slugify(multi ? project.title : project.cards[0].name)}-impression.zip`, makeZip(files)); toast(multi ? `Série prête : ${n} cartes` : "Fichiers d'impression prêts");
   }

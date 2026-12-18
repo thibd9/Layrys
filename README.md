@@ -1,4 +1,4 @@
-# Layrys Studio
+# LAYRIS Studio
 
 Application web d'une seule page pour préparer des cartes à collectionner (TCG) avant impression : choix de l'illustration, finitions d'impression simulées en temps réel (holo, dorure, vernis, relief), série de cartes, maquettes 3D, studio d'animation et fichiers pour l'imprimeur.
 
@@ -6,15 +6,15 @@ Tout tourne dans le navigateur, sans serveur. Le travail est enregistré sur l'a
 
 ## Parcours
 
-1. **Format** : taille de la carte, carton, laminage, tranche ; gabarit à l'échelle.
-2. **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte.
-3. **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques.
+1. **Format** : six formats (Safir, TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
+2. **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte. « Image améliorée » renforce la netteté à l'écran et dans les fichiers d'impression, sans toucher au fichier d'origine.
+3. **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent sous la carte.
 4. **Série** : cartes du set, raretés, taux de tirage, planche d'imposition.
 5. **Impression** : plans de découpe, contrôle avant impression, export.
 
 Pour présenter :
 
-- **Maquettes** : booster, display, slab gradé, cadre, classeur, en 3D.
+- **Maquettes** : booster, display, slab gradé (étiquette LAYRIS par défaut), cadre, classeur, en 3D.
 
 En dehors du parcours :
 

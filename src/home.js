@@ -5,12 +5,22 @@
      State lives on the function (renderHome may be called while the page starts, before this module has run). */
   function homeSt() { return renderHome.st || (renderHome.st = { px: 0.2, py: 0.35, seq: 0, intro: 0, back: "", sig: "", timer: 0, raf: 0 }); }
   function homeStep() { let s = "format"; try { s = localStorage.getItem("layrys-step") || "format"; } catch (e) {} return STEPS.includes(s) ? s : "format"; }
+  /* the same card with another finish on its top illustration, for a preview: the project is not touched */
+  function docTry(doc, id) {
+    const p = PRESET_BY_ID[id]; if (!p) return doc; let i = -1; doc.layers.forEach((l, j) => { if (l.kind === "image" && l.src && l.visible) i = j; }); if (i < 0) return doc;
+    const t = Object.assign({}, doc.layers[i]); t.fx = presetFx(p); t.presetId = id; return Object.assign({}, doc, { layers: doc.layers.map((x, j) => j === i ? t : x) });
+  }
+  const HOME_FX = ["h-rainbow", "f-gold", "h-lava", "h-starfoil", "h-shatter", "h-etched"];
+  function homeFxApply(id) {
+    const doc = curCard().front; let l = null; for (const x of doc.layers) if (x.kind === "image" && x.src && x.visible) l = x; if (!l) { setPage("image"); return; }
+    setFace("front"); ui.selId = l.id; applyPreset(l, id); refreshLayers(); syncInspector(); commit(); for (const c of project.cards) c.thumb = ""; setPage("atelier"); toast(PRESET_BY_ID[id].label + " posée sur la carte. Règle sa zone et son intensité ici.");
+  }
   const homeSnap = d => { try { return snapshotDoc(d, 320, [0.35, 0.3], [0, 0]); } catch (e) { return ""; } };
   /* the current card, drawn by the card renderer with the light where the pointer is */
   function heroDraw() {
     const H = homeSt(), cv = $("#heroCard"), c = curCard(); if (!cv || !T || !c || ui.page !== "accueil") return;
     const a = aspect(), w = 560, h = Math.round(w / a); thumbCanvas.width = w; thumbCanvas.height = h;
-    try { T.renderDoc(c.front, { pointer: [H.px, H.py], tilt: [(0.5 - H.py) * 0.4, (H.px - 0.5) * 0.5], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0 }); } catch (e) { return; }
+    try { T.renderDoc(H.tryId ? docTry(c.front, H.tryId) : c.front, { pointer: [H.px, H.py], tilt: [(0.5 - H.py) * 0.4, (H.px - 0.5) * 0.5], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0, beams: 0.8 }); } catch (e) { return; }
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext("2d").drawImage(thumbCanvas, 0, 0, w, h);
   }
   function heroAim(x, y) {
@@ -31,7 +41,10 @@
     $("#homeGo").dataset.go = st; $("#homeGoT").textContent = st === "format" ? "Commencer : choisir le format" : "Reprendre : " + PAGE_TEXT[st][0];
     for (const b of $$(".jstep")) { const here = b.dataset.go === st && st !== "format"; b.classList.toggle("is-here", here); if (here) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }
     const home = $(".home"); home.style.setProperty("--car", a.toFixed(4)); home.style.setProperty("--crad", `${(r / d.w * 100).toFixed(2)}% / ${(r / d.h * 100).toFixed(2)}%`);
-    H.back = ""; H.sig = ""; H.drawn = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 900); heroIntro();
+    $("#factFx").textContent = PRESETS.length; $("#factMk").textContent = PRODUCTS.reduce((n, g) => n + g[1].length, 0); $("#factFmt").textContent = FORMATS.length;
+    { const box = $("#homeFx"); if (!box.childElementCount) for (const id of HOME_FX) { const p = PRESET_BY_ID[id]; if (!p) continue; const b = document.createElement("button"), im = document.createElement("span"), t = document.createElement("b"), s = document.createElement("span"); b.type = "button"; b.className = "fxt"; b.dataset.fx = id; b.title = "Poser « " + p.label + " » sur la carte et ouvrir Finitions"; im.className = "fxt__img"; t.textContent = p.label; s.textContent = p.sub || ""; b.append(im, t, s); b.addEventListener("click", () => homeFxApply(id)); box.append(b); } }
+    H.fx = {}; H.fxKey = "";
+    H.back = ""; H.sig = ""; H.drawn = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 450); heroIntro();
   }
   /* fills what needs the renderer, a little at a time: the images may still be loading when the home opens */
   function homeFill() {
@@ -40,6 +53,8 @@
     const ready = d => d.layers.every(l => !l.visible || l.kind !== "image" || (l.src && l.analysis));
     for (const k of cards) if (T && !k.thumb && made < 1 && ready(k.front)) { k.thumb = homeSnap(k.front); made++; }
     if (T && !H.back && !made && ready(c.back)) H.back = homeSnap(c.back);
+    { const fk = c.id + "|" + c.front.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0)).join(","); if (fk !== H.fxKey) { H.fxKey = fk; H.fx = {}; for (const el of $$("#homeFx .fxt__img")) el.style.backgroundImage = ""; }
+      if (T && !made && ready(c.front)) for (const id of HOME_FX) if (!H.fx[id]) { let u = ""; try { u = snapshotDoc(docTry(c.front, id), 300, [0.3, 0.3], [0.1, 0.06]); } catch (e) {} H.fx[id] = u || "x"; const el = $('#homeFx [data-fx="' + id + '"] .fxt__img'); if (el && u) el.style.backgroundImage = "url(" + u + ")"; made++; break; } }
     /* the large card is drawn again only when it has changed: an idle home draws nothing */
     { const key = c.id + "|" + aspect().toFixed(3) + "|" + c.front.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0) + ":" + l.presetId).join(","); if (key !== H.drawn && ready(c.front)) { H.drawn = key; heroDraw(); } }
     const sig = cards.map(k => k.id + ":" + (k.thumb ? k.thumb.length : 0) + ":" + k.name).join("|") + "#" + project.cardIndex + "#" + H.back.length; if (sig === H.sig) { railSync(); return; } H.sig = sig;
@@ -88,6 +103,7 @@
     const hero = $("#hero"), root = document.documentElement, tg = $("#railToggle"), key = "layrys-rail";
     hero.addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const r = hero.getBoundingClientRect(); homeSt().intro = 0; heroAim((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
     hero.addEventListener("pointerleave", () => heroAim(0.2, 0.35));
+    for (const b of $$("#heroTry button")) b.addEventListener("click", () => { const H = homeSt(); H.tryId = b.dataset.try; for (const x of $$("#heroTry button")) x.setAttribute("aria-pressed", String(x === b)); heroIntro(); });
     const lab = () => { const min = root.dataset.rail === "min"; tg.title = min ? "Déployer le menu" : "Réduire le menu"; tg.setAttribute("aria-label", tg.title); tg.setAttribute("aria-expanded", String(!min)); };
     tg.addEventListener("click", () => { if (root.dataset.rail === "min") delete root.dataset.rail; else root.dataset.rail = "min"; try { localStorage.setItem(key, root.dataset.rail || ""); } catch (e) {} lab(); resize(); ui.dirty = true; });
     lab(); railSync(); setInterval(railSync, 2500); if (ui.page === "accueil") renderHome();

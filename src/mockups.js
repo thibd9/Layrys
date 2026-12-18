@@ -1,4 +1,4 @@
-  /* ================= Layrys v12: card list, card sheet, appearance, manipulable 3D mockups ================= */
+  /* ================= Layris v12: card list, card sheet, appearance, manipulable 3D mockups ================= */
   const CAT_NAME = { foil: "Dorure à chaud", holo: "Film holographique", varnish: "Vernis sélectif", emboss: "Embossage", ink: "Encre spéciale" };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 

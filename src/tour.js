@@ -3,7 +3,7 @@
      Nothing is blocked: the app stays usable under the highlight, and the guide notices when the step is done. ---- */
   const tourMain = () => { const imgs = project.front.layers.filter(l => l.kind === "image" && l.src); return [...imgs].reverse().find(l => l.visible) || imgs[0] || null; };
   const TOUR = [
-    { page: "accueil", title: "Bienvenue dans Layrys", text: "Je te guide pour fabriquer ta première carte, de l'image au fichier d'impression. Tu peux manipuler l'app pendant que je t'explique, et quitter quand tu veux." },
+    { page: "accueil", title: "Bienvenue dans Layris", text: "Je te guide pour fabriquer ta première carte, de l'image au fichier d'impression. Tu peux manipuler l'app pendant que je t'explique, et quitter quand tu veux." },
     { page: "format", target: "#formats", title: "Choisis le format", text: "Tout part de là : la taille de la carte et son carton. Prends le jeu le plus proche du tien, tu pourras en changer plus tard." },
     { page: "image", target: "#imgGrid", title: "Choisis ton illustration", text: "C'est l'image de ta carte. Clique sur un exemple, ou importe ta propre image avec le bouton au-dessus.", todo: "Clique sur une image",
       start: s => { const l = tourMain(); s.v = l ? l.src : null; }, done: s => { const l = tourMain(); return !!l && l.src !== s.v; } },

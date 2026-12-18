@@ -12,7 +12,7 @@ uniform vec2 uRes, uPointer, uTilt, uAuxTexel, uCenter, uHalf;
 uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpecPow, uFoilAmt, uSat, uGlare, uBump, uHueShift, uRelief, uInk, uImgRelief, uDepth, uEdgeFoil, uFlatOnly, uPickTol, uMaskInvert, uDetail, uCavity, uLightZ, uWarm, uMaskThr, uMaskSoft, uAccentOn, uAccentAmt, uAccentRelief, uAccentInvert, uAccentWithin, uRot, uOpacity, uProof;
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
 uniform vec4 uWindow;
-uniform float uClipZone, uLightSoft, uBeams;
+uniform float uClipZone, uLightSoft, uBeams, uSharp;
 uniform int uReliefZone;
 uniform vec3 uTint, uAccentTint;
 uniform vec3 uPicks[4];
@@ -208,6 +208,19 @@ vec3 softclip(vec3 c){ return mix(c, 0.82+0.18*tanh3((c-0.82)/0.18), step(0.82,c
 /* soft proof: compress colours that CMYK inks cannot reach, ink black is not zero, paper white is slightly warm */
 vec3 proofInk(vec3 c){ float l=lum(c); float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)); float sat=mx-mn; vec3 d=mix(c, vec3(l), 0.24*smoothstep(0.45,1.0,sat)); d=0.05+d*0.88; return d*vec3(1.0,0.985,0.955); }
 #define BAND(a,b) (smoothstep((a)-e,(a)+e,u)*(1.-smoothstep((b)-e,(b)+e,u)))
+/* the light of a window on a gloss: clean white bands (a wide pane, a narrow one, a hairline) and the dark of the frame beside them. They lean, swing and slide
+   across the card as it tilts. x = white, y = dark. period sets how far apart the groups repeat, e how soft the edges are */
+vec2 winBands(vec2 pc, float period, float e){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang));
+  float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.085,period);
+  return vec2(0.74*BAND(0.20,0.278)+0.6*BAND(0.326,0.352)+0.4*BAND(0.374,0.383), 0.1*BAND(0.07,0.14)+0.07*BAND(0.47,0.52)); }
+/* the same window seen in a film that covers the whole card: a laminate is not a mirror, so the panes are blurred, they fade towards their ends and one is brighter
+   than the other. e is the blur (small on a gloss film, wide on a matte one) */
+float winSoft(vec2 pc, float e){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang)), bl=vec2(-bd.y,bd.x);
+  float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.62,1.5)-0.75;
+  float v=dot(pc,bl)+sin(uTilt.y)*0.55-(uPointer.y-0.5)*0.1-0.06;
+  float a=smoothstep(-0.115-e,-0.115+e,u)*(1.-smoothstep(0.012-e,0.012+e,u)), b=smoothstep(0.045-e,0.045+e,u)*(1.-smoothstep(0.082-e,0.082+e,u));
+  float len=1.-smoothstep(0.16,0.46+e*2.,abs(v)); float lift=0.82+0.18*smoothstep(-0.4,0.4,v);
+  return (a+0.62*b)*len*len*lift; }
 void main(){
   vec2 cuv=vUv;
   vec2 pc=(cuv-0.5)*vec2(uAspect,1.);
@@ -218,15 +231,11 @@ void main(){
   vec3 N0=vec3(0.,0.,1.);
   vec3 lightCol=vec3(1.+0.12*uWarm, 1.-0.04*abs(uWarm), 1.-0.28*uWarm);
   if(uCoat==1){ float n0h=max(dot(N0,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5);
-    /* the light of a window on a glossy card: clean white bands (a wide pane, a narrow one, a hairline) with the dark of the frame beside them. They lean, swing and
-       slide across the card as it tilts; the edges are sharp on gloss and melt on a matte film. They are a veil over the print (see the blending of this pass), not light added to it */
+    /* the window on the whole card: two blurred panes that slide with the tilt and can leave the card. A veil over the print (see the blending of this pass),
+       not light added to it. The crisp bands are kept for varnished zones, which are the only mirror-like surface of a card */
     float va=0.;
-    if(uBeams>0.){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang));
-      float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.085,1.3);
-      float mt=1.-smoothstep(0.08,0.45,uGlare), e=1.1/uRes.y+0.0009+0.03*mt;
-      float w=0.74*BAND(0.20,0.278)+0.6*BAND(0.326,0.352)+0.4*BAND(0.374,0.383), dk=0.1*BAND(0.07,0.14)+0.07*BAND(0.47,0.52);
-      float along=0.9+0.24*dot(pc,vec2(-bd.y,bd.x)), k=uBeams*(1.+0.35*pow(1.-ndv,2.))*mix(1.,0.55,mt);
-      w=clamp(w*along*k,0.,0.92); dk*=k; cc+=lightCol*w; va=clamp(w+dk,0.,1.); }
+    if(uBeams>0.){ float mt=1.-smoothstep(0.08,0.45,uGlare); float ws=winSoft(pc, mix(0.02,0.075,mt));
+      float w=clamp(ws*uBeams*0.42*mix(1.,0.5,mt)*(1.+0.3*pow(1.-ndv,2.)),0.,0.8); cc+=lightCol*w; va=w; }
     if(uEnv==1){ cc*=vec3(0.22,0.12,0.5); va*=0.3; } else if(uEnv==2){ cc*=0.03; va*=0.03; } gl_FragColor=vec4(cc,va); return; }
   /* layer space */
   vec2 lp=rot(-uRot)*((cuv-uCenter)*vec2(uAspect,1.));
@@ -247,6 +256,9 @@ void main(){
     uv=clamp(uv,0.002,0.998);
   }
   vec4 tex=texture2D(uImage, vec2(uv.x,1.-uv.y));
+  /* improved illustration: read one finer level than the screen asks for, then give back the detail a coarser level lacks. The gain is clamped so that
+     edges do not ring and flat tints keep their noise level */
+  if(uSharp>0.){ vec3 fine=texture2D(uImage, vec2(uv.x,1.-uv.y), -0.55).rgb, coarse=texture2D(uImage, vec2(uv.x,1.-uv.y), 1.4).rgb; tex.rgb=clamp(fine+clamp((fine-coarse)*uSharp,-0.09,0.09),0.,1.); }
   vec3 raw=tex.rgb; vec3 img=uProof>0.5?proofInk(raw):raw; float a=tex.a*uOpacity;
   float edge=edgeAt(uv);
   /* where the relief applies: everywhere, on the detected subject, on the contours, or on a painted zone */
@@ -389,7 +401,9 @@ void main(){
   }
   if(uView==2){ vec3 f=(uBlend==2||uBlend==3)?col:foil*uFoilAmt*(1.+relief)+relief*0.3; gl_FragColor=vec4(f*m*uIntensity*a, a); return; }
   /* a thick gloss varnish deepens the colours under it and carries a broad reflection of the lamp */
-  float wet=clamp(uGlare-0.75,0.,1.)*m*uIntensity; if(wet>0.){ vec3 dc=pow(max(col,0.),vec3(1.2))*1.05; dc=mix(vec3(lum(dc)),dc,1.2); col=mix(col,dc,wet)+lightCol*ggx(NdH,0.5)*0.16*wet; }
+  float wet=clamp(uGlare-0.75,0.,1.)*m*uIntensity; if(wet>0.){ vec3 dc=pow(max(col,0.),vec3(1.2))*1.05; dc=mix(vec3(lum(dc)),dc,1.2); col=mix(col,dc,wet)+lightCol*ggx(NdH,0.5)*0.16*wet;
+    /* a selective varnish shows the window only where it lies: the bands stop at the edge of the varnished shape */
+    if(uBeams>0.){ float zv=smoothstep(0.,0.35,wet)*uBeams; vec2 wb=winBands(pc,0.62,1.1/uRes.y+0.0009); col=mix(col*(1.-wb.y*zv), lightCol, clamp(wb.x*0.85*zv,0.,0.9)); } }
   float g=(ggx(max(dot(N,H),0.), mix(0.07,0.36,uLightSoft))*0.3*mix(1.,0.5,uLightSoft)+ggx(n0h, mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-NdV,4.));
   float fres=pow(1.-NdV,3.)*0.15;
   float sheenR=(ggx(NdH,0.34)-ggx(n0h,0.34))*0.2*min(uGlare,1.)*min(1.,uRelief)*(uReliefSrc==0?1.:0.45); sheenR=sheenR>0.?min(sheenR,0.2):sheenR*0.4;

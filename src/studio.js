@@ -373,9 +373,9 @@
     rec.start(200); toast(`Enregistrement de la vidéo… ${crNum(ST.dur)} secondes`);
     try { await ended; rec.stop(); await stopped; } finally { for (const tr of stream.getTracks()) tr.stop(); ST.rec = null; ST.pw = 0; $("#stSide").classList.remove("is-busy"); $("#stRec").disabled = false; ST.t = 0; ST.playing = true; stUi(); }
     const blob = new Blob(chunks, { type: mime.split(";")[0] }); if (!blob.size) { toast("La vidéo n'a pas pu être enregistrée"); return; }
-    await saveFile(`layrys-studio-${slugify(curCard().name || "carte")}-${ST.seqOn && ST.seq.length ? "enchainement" : ST.anim}.${mime.includes("mp4") ? "mp4" : "webm"}`, blob); toast("Vidéo prête");
+    await saveFile(`layris-studio-${slugify(curCard().name || "carte")}-${ST.seqOn && ST.seq.length ? "enchainement" : ST.anim}.${mime.includes("mp4") ? "mp4" : "webm"}`, blob); toast("Vidéo prête");
   }
-  async function studioShot() { const g = ST.g; if (!g) return; stDraw(ST.t); const blob = await toBlob(g.cvs); if (blob) { await saveFile(`layrys-studio-${slugify(curCard().name || "carte")}.png`, blob); toast("Image enregistrée"); } }
+  async function studioShot() { const g = ST.g; if (!g) return; stDraw(ST.t); const blob = await toBlob(g.cvs); if (blob) { await saveFile(`layris-studio-${slugify(curCard().name || "carte")}.png`, blob); toast("Image enregistrée"); } }
   /* a sequence lasts three quarters of the sum of its movements, between 3 and 16 seconds */
   function stSeqDur() { return Math.min(16, Math.max(3, Math.round(ST.seq.reduce((s, id) => s + stAnim(id)[3], 0) * 0.75 * 2) / 2)); }
   { const cats = $("#stCats"); for (const [id, label] of ST_CATS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.cat = id; b.textContent = label; b.addEventListener("click", () => { ST.cat = id; stUi(); }); cats.append(b); }

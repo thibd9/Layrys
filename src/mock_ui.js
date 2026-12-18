@@ -96,7 +96,7 @@
     const [c, x] = cv(512, 512); const m = mkOpts().metal; const cols = m === "silver" ? ["#f4f6fa", "#aab0bb", "#6d7380"] : m === "copper" ? ["#ffd0ad", "#c9774a", "#7a3d20"] : ["#fff0b8", "#e2b23c", "#8a6412"];
     const g = x.createRadialGradient(190, 170, 20, 256, 256, 300); g.addColorStop(0, cols[0]); g.addColorStop(0.55, cols[1]); g.addColorStop(1, cols[2]); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
     x.strokeStyle = cols[2]; x.lineWidth = 10; x.beginPath(); x.arc(256, 256, 226, 0, 7); x.stroke(); x.strokeStyle = cols[0]; x.lineWidth = 3; x.beginPath(); x.arc(256, 256, 211, 0, 7); x.stroke();
-    if (back) { x.fillStyle = cols[2]; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "800 62px Unbounded, Sora, sans-serif"; x.fillText((project.pack.title || "Layrys").toUpperCase().slice(0, 9), 256, 236, 350); x.font = "600 30px Figtree, sans-serif"; x.fillText("PILE", 256, 316); } else logoPaths(x, 256 - 106, 256 - 120, 240, cols[2]);
+    if (back) { x.fillStyle = cols[2]; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "800 62px Unbounded, Sora, sans-serif"; x.fillText((project.pack.title || "Layris").toUpperCase().slice(0, 9), 256, 236, 350); x.font = "600 30px Figtree, sans-serif"; x.fillText("PILE", 256, 316); } else logoPaths(x, 256 - 106, 256 - 120, 240, cols[2]);
     return c;
   }
   function plateTex() {
@@ -112,11 +112,29 @@
     x.fillStyle = "#fff"; x.fillRect(156, 800, 200, 96); x.fillStyle = "#111"; for (let i = 0, bx = 168; bx < 344; i++) { const w = 2 + ((i * 5) % 4) * 2; x.fillRect(bx, 810, w, 66); bx += w + 3 + (i % 2) * 2; }
     return c;
   }
-  const LABEL_STYLES = { blanc: ["#fbfaf6", "#17150f", "#645e51"], noir: ["#131316", "#f4f1ea", "#b3aea2"], or: ["#e9c468", "#1c1304", "#5b4410"] };
-  function labelRatio() { const d = fmtDims(); return (MockScenes.slabDims(mkOpts(), d.w, d.h)[0] - 9) / 21; }
+  const LABEL_STYLES = { layris: ["#161514", "#f6f3ee", "#b9b4ab"], blanc: ["#fbfaf6", "#17150f", "#645e51"], noir: ["#131316", "#f4f1ea", "#b3aea2"], or: ["#e9c468", "#1c1304", "#5b4410"] };
+  function labelRatio() { const d = fmtDims(); return (MockScenes.slabDims(mkOpts(), d.w, d.h)[0] - 9) / MockScenes.labelH(mkOpts(), d.w, d.h); }
+  /* the LAYRIS label: a black head with the logo and the grade, an orange line that steps down under the grade, then the card's lines, a barcode and the certificate number on light grey */
+  function layrisLabel(x, W, H, o, card, idx, cert) {
+    const ink = "#161514", paper = "#dbd7d5", orange = "#ee8c1f", dark = "#1f1d1c", F = "Inter, Figtree, Helvetica, Arial, sans-serif"; x.fillStyle = paper; x.fillRect(0, 0, W, H);
+    const y1 = H * 0.372, y2 = H * 0.53, r = H * 0.075, step = () => { x.moveTo(0, y1); x.arcTo(W * 0.773, y1, W * 0.773 + (y2 - y1) * 0.95, y2, r); x.arcTo(W * 0.773 + (y2 - y1) * 0.95, y2, W, y2, r); x.lineTo(W, y2); };
+    x.beginPath(); step(); x.lineTo(W, 0); x.lineTo(0, 0); x.closePath(); x.fillStyle = ink; x.fill(); x.beginPath(); step(); x.strokeStyle = orange; x.lineWidth = H * 0.017; x.stroke();
+    /* logo: the mark in orange, the word in white */
+    const ih = H * 0.218, ix = W * 0.043, iy = y1 / 2 - ih / 2 - H * 0.004; const own = mkArtImg("label.logo");
+    if (o.logo === "0") { x.fillStyle = "#fff"; x.textAlign = "left"; x.textBaseline = "middle"; x.font = "700 " + (H * 0.15) + "px " + F; x.fillText((o.grader === undefined ? "LAYRIS" : o.grader).toUpperCase(), ix, y1 / 2, W * 0.5); }
+    else if (own) mkContain(x, own, ix, H * 0.05, W * 0.4, y1 - H * 0.1);
+    else { logoPaths(x, ix, iy, ih, orange); const wp = $$(".logo__word path").map(p => p.getAttribute("d")), wh = H * 0.108, k = wh / 11.873; x.save(); x.translate(ix + ih * 0.88 + H * 0.055, y1 / 2 - wh / 2); x.scale(k, k); x.translate(-26.66, -5.775); x.fillStyle = "#fff"; for (const d of wp) { try { x.fill(new Path2D(d)); } catch (e) {} } x.restore(); }
+    const fit = (t, xx, yy, size, weight, max, color, align) => { let fs = size; x.textAlign = align; x.textBaseline = "alphabetic"; x.fillStyle = color; x.font = weight + " " + fs + "px " + F; while (x.measureText(t).width > max && fs > size * 0.55) { fs *= 0.96; x.font = weight + " " + fs + "px " + F; } x.fillText(t, xx, yy, max); };
+    const rx = W * 0.957, gs = String(o.grade || "10"); fit((o.mention || "GEM MT").toUpperCase(), rx, H * 0.156, H * 0.118, 600, W * 0.3, "#fff", "right"); fit(gs, rx, H * 0.428, H * (gs.length > 2 ? 0.2 : 0.275), 600, W * 0.2, "#f6f3ee", "right");
+    const year = new Date().getFullYear(), serie = o.line2 === undefined ? (project.title || "") : o.line2;
+    fit(o.line3 || (year + " " + serie).trim(), ix, H * 0.575, H * 0.122, 500, W * 0.7, dark, "left"); fit("#" + pad3(idx + 1) + " " + (o.title || card.name || "Carte") + (card.rarity ? " - " + card.rarity : ""), ix, H * 0.712, H * 0.122, 500, W * 0.9, dark, "left");
+    if (o.barcode !== "0") { x.fillStyle = dark; const bw = W * 0.267, by = H * 0.807, bh = H * 0.136; for (let i = 0, bx = ix; bx < ix + bw - 4; i++) { const w = Math.max(2, Math.round(W * (0.0022 + ((i * 7) % 4) * 0.0016))); x.fillRect(bx, by, Math.min(w, ix + bw - bx), bh); bx += w + Math.max(2, Math.round(W * (0.0026 + (i % 3) * 0.0013))); } }
+    fit(cert, rx, H * 0.905, H * 0.122, 500, W * 0.5, dark, "right"); x.strokeStyle = "rgba(0,0,0,.28)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, W - 3, H - 3);
+  }
   function slabLabel(slot, back) {
-    const o = mkOpts(); const W = 1400, H = Math.round(W / labelRatio()), k = H / 413; const [c, x] = cv(W, H); const card = mkCardFor(mkAssign()[slot] || mkAssign()[0]); const idx = Math.max(0, project.cards.indexOf(card)); const [bg, fg, mut] = o.label === "custom" ? (() => { const b = o.labelBg || "#1f56c9", dk = lumHex(b) < 0.55; return [b, dk ? "#ffffff" : "#15130d", dk ? "rgba(255,255,255,.74)" : "rgba(20,18,12,.62)"]; })() : (LABEL_STYLES[o.label] || LABEL_STYLES.blanc);
-    const grader = (o.grader === undefined ? "LAYRYS" : o.grader).toUpperCase(), gsub = (o.graderSub === undefined ? "GRADING" : o.graderSub).toUpperCase(), logo = o.logo !== "0"; const cert = o.cert ? o.cert + (mkSlotCount() > 1 ? "-" + (slot + 1) : "") : "LY" + String(20260000 + idx * 137 + 4219);
+    const o = mkOpts(); const W = 1400, H = Math.round(W / labelRatio()), k = H / 413; const [c, x] = cv(W, H); const card = mkCardFor(mkAssign()[slot] || mkAssign()[0]); const idx = Math.max(0, project.cards.indexOf(card)); const style = o.label || "layris"; const [bg, fg, mut] = o.label === "custom" ? (() => { const b = o.labelBg || "#1f56c9", dk = lumHex(b) < 0.55; return [b, dk ? "#ffffff" : "#15130d", dk ? "rgba(255,255,255,.74)" : "rgba(20,18,12,.62)"]; })() : (LABEL_STYLES[style] || LABEL_STYLES.blanc);
+    const grader = (o.grader === undefined ? "LAYRIS" : o.grader).toUpperCase(), gsub = (o.graderSub === undefined ? "GRADING" : o.graderSub).toUpperCase(), logo = o.logo !== "0"; const cert = o.cert ? o.cert + (mkSlotCount() > 1 ? "-" + (slot + 1) : "") : style === "layris" ? "LYR-" + String(148275 + idx * 137).padStart(8, "0") : "LY" + String(20260000 + idx * 137 + 4219);
+    if (style === "layris" && !back) { layrisLabel(x, W, H, o, card, idx, cert); return potFrom(c, 1024, 512); }
     x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = fg; x.lineWidth = 6; x.strokeRect(12, 12, W - 24, H - 24); x.fillStyle = fg; x.textBaseline = "alphabetic";
     if (back) {
       const bx = logo ? 80 + H * 0.72 : 80; const ownB = mkArtImg("label.logo"); if (logo && ownB) { x.fillRect(80, H * 0.16, H * 0.6, H * 0.68); mkContain(x, ownB, 80 + H * 0.06, H * 0.23, H * 0.48, H * 0.54); } else if (logo) logoPaths(x, 80, H * 0.16, H * 0.68, fg); x.font = `700 ${78 * k}px Sora, Figtree, sans-serif`; x.fillText(grader, bx, H * 0.47, W * 0.5); x.font = `600 ${38 * k}px Figtree, sans-serif`; x.fillText((gsub ? gsub + " · " : "") + (o.backLine === undefined ? "AUTHENTIFICATION" : o.backLine).toUpperCase(), bx, H * 0.62, W * 0.5);
@@ -306,7 +324,7 @@
   }
   async function mockCapture() {
     if (!MK.r || !MK.scene) return; MK.r.draw(MK.scene, MK.view, mkLight()); $("#captureImg").src = MK.r.canvas.toDataURL("image/png"); $("#captureBox").hidden = false;
-    const blob = await toBlob(MK.r.canvas); if (blob) saveFile("layrys-maquette-" + slugify(mkProd()[1]) + ".png", blob);
+    const blob = await toBlob(MK.r.canvas); if (blob) saveFile("layris-maquette-" + slugify(mkProd()[1]) + ".png", blob);
   }
 
   /* ---- mockup interface ---- */
@@ -361,9 +379,9 @@
       if (id === "wall9") { sel("Cadre", [["#16161a", "Noir"], ["#f2f0ea", "Blanc"], ["#8a5a33", "Noyer"], ["#b98d5b", "Chêne"]], o.frame || "#16161a", v => { o.frame = v; }); sel("Fond", [["#15161a", "Noir"], ["#2b2f36", "Anthracite"], ["#ece7dc", "Crème"], ["#243a5e", "Bleu nuit"], ["#5a1620", "Bordeaux"]], o.mat || "#15161a", v => { o.mat = v; }); }
       if (id === "led14") sel("Couleur des LED", [["#ffffff", "Blanc froid"], ["#ffe2b0", "Blanc chaud"], ["#66b3ff", "Bleu"], ["#ff5fd0", "Rose"], ["#7dffb0", "Vert"]], o.led || "#ffffff", v => { o.led = v; });
       sec("Organisme");
-      sel("Couleur de l'étiquette", [["blanc", "Blanche"], ["noir", "Noire"], ["or", "Dorée"], ["custom", "Personnalisée…"]], o.label || "blanc", v => { o.label = v; });
+      sel("Étiquette", [["layris", "LAYRIS (officielle)"], ["blanc", "Blanche"], ["noir", "Noire"], ["or", "Dorée"], ["custom", "Personnalisée…"]], o.label || "layris", v => { o.label = v; });
       if (o.label === "custom") inp("Teinte de l'étiquette", "color", o.labelBg || "#1f56c9", v => { o.labelBg = v; });
-      inp("Organisme", "text", o.grader === undefined ? "LAYRYS" : o.grader, v => { o.grader = v; }, { maxLength: 14 }); inp("Sous-titre de l'organisme", "text", o.graderSub === undefined ? "GRADING" : o.graderSub, v => { o.graderSub = v; }, { maxLength: 18 });
+      inp("Organisme", "text", o.grader === undefined ? "LAYRIS" : o.grader, v => { o.grader = v; }, { maxLength: 14 }); inp("Sous-titre de l'organisme", "text", o.graderSub === undefined ? "GRADING" : o.graderSub, v => { o.graderSub = v; }, { maxLength: 18 });
       sel("Logo", [["", "Affiché"], ["0", "Masqué"]], o.logo === "0" ? "0" : "", v => { o.logo = v; });
       sec("Carte"); if (id === "slab") inp("Nom de la carte", "text", o.title || "", v => { o.title = v; }, { maxLength: 40, placeholder: "Nom de la carte active" });
       inp("Ligne 2", "text", o.line2 === undefined ? (project.title || "") : o.line2, v => { o.line2 = v; }, { maxLength: 44 }); inp("Ligne 3", "text", o.line3 || "", v => { o.line3 = v; }, { maxLength: 60, placeholder: "Année, jeu, numéro, rareté" });
@@ -485,7 +503,7 @@
   function dockFold(min) { const d = $("#atelierDock"), b = $("#dockToggle"); d.classList.toggle("is-min", min); b.setAttribute("aria-expanded", String(!min)); b.setAttribute("aria-label", min ? "Déplier le tiroir" : "Replier le tiroir"); b.title = min ? "Déplier le tiroir" : "Replier le tiroir"; lsSet("layrys-dock", min ? "min" : "open"); }
   for (const b of $$("#dockTabs [data-dock]")) b.addEventListener("click", () => { if ($("#atelierDock").classList.contains("is-min")) dockFold(false); dockTab(b.dataset.dock); });
   $("#dockToggle").addEventListener("click", () => dockFold(!$("#atelierDock").classList.contains("is-min")));
-  { const st = lsGet("layrys-dock"); const d = $("#atelierDock"), b = $("#dockToggle"); const min = st === "min" || (st !== "open" && innerHeight < 800 && innerWidth > 980); d.classList.toggle("is-min", min); b.setAttribute("aria-expanded", String(!min)); b.setAttribute("aria-label", min ? "Déplier le tiroir" : "Replier le tiroir"); b.title = b.getAttribute("aria-label"); }
+  { const st = lsGet("layrys-dock"); const d = $("#atelierDock"), b = $("#dockToggle"); const min = st === "min" || (st !== "open" && innerHeight < 1000 && innerWidth > 980); d.classList.toggle("is-min", min); b.setAttribute("aria-expanded", String(!min)); b.setAttribute("aria-label", min ? "Déplier le tiroir" : "Replier le tiroir"); b.title = b.getAttribute("aria-label"); }
 
   /* ---- booster composition: how often a card comes out, how many copies to print ---- */
   const PULL_DEFAULT = { "Commune": 6, "Peu commune": 3, "Rare": 1, "Super rare": 0.33, "Ultra rare": 0.17, "Secrète": 0.03, "Hyper rare": 0.014 };
@@ -508,7 +526,7 @@
   function exportCsv() {
     const esc = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; const rows = [["N°", "Nom", "Rareté", "Finition", "Procédés", "Notes"]];
     project.cards.forEach((c, i) => { const l = mainLayer(c); const fin = l && PRESET_BY_ID[l.presetId] ? PRESET_BY_ID[l.presetId].label : ""; const procs = [...new Set(c.front.layers.filter(x => x.visible && PRESET_BY_ID[x.presetId] && x.presetId !== "i-none").map(x => PRESET_BY_ID[x.presetId].label))].join(" + "); rows.push([pad3(i + 1), c.name, c.rarity || "", fin, procs, c.notes || ""]); });
-    saveFile(`layrys-${slugify(project.title)}-liste.csv`, new Blob(["﻿" + rows.map(r => r.map(esc).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })); toast("Liste des cartes exportée");
+    saveFile(`layris-${slugify(project.title)}-liste.csv`, new Blob(["﻿" + rows.map(r => r.map(esc).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })); toast("Liste des cartes exportée");
   }
   $("#pullCards").addEventListener("change", e => { project.pack.cards = clamp(Math.round(+e.target.value || 1), 1, 60); const c = $("#cardsPerPack"); if (c) c.value = project.pack.cards; renderPull(); autosave(); });
   $("#pullDisplays").addEventListener("change", e => { pullState().displays = clamp(Math.round(+e.target.value || 1), 1, 100000); renderPull(); autosave(); });

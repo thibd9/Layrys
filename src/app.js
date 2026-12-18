@@ -1,4 +1,4 @@
-  /* ================= Application (Layrys: print studio for trading cards) ================= */
+  /* ================= Application (Layris: print studio for trading cards) ================= */
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const round = (v, p = 3) => parseFloat(v.toFixed(p));
@@ -52,11 +52,11 @@
   const ANGLES = [["De face", 0, 0], ["Inclinée à gauche", -16, 4], ["Inclinée à droite", 16, 4], ["Vue plongeante", 0, 14], ["Vue rasante", 24, -10]];
 
   const project = {
-    formatId: "pokemon", custom: { w: 63, h: 88, r: 3 },
+    formatId: "tcg", custom: { w: 63, h: 88, r: 3 },
     front: { id: "front", layers: [], stock: "#f6f3ec", coat: 0.6 }, back: { id: "back", layers: [], stock: "#f6f3ec", coat: 0.6 },
     edge: "", coatKind: "gloss", coat: 60,
     print: { bleed: 3, safe: 3, dpi: 300, core: "black core" },
-    protect: { mode: "none", sleeveFinish: "clear", sleeveTint: "transparent", grade: "10", mention: "GEM MINT", title: "2026 LAYRYS", binderColor: "#1c1f29" },
+    protect: { mode: "none", sleeveFinish: "clear", sleeveTint: "transparent", grade: "10", mention: "GEM MINT", title: "2026 LAYRIS", binderColor: "#1c1f29" },
     pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 36, cards: 10, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
     dieline: { kind: "card", boxW: 135, boxH: 122, boxD: 74, showArt: true },
     backStyle: { style: "official", c1: "#1c2f6b", c2: "#e8b44a", text: "", v: 2 },
@@ -219,11 +219,11 @@
 
   /* ---- format ---- */
   function renderFormats() {
-    const groups = $("#fmtGroups"); groups.innerHTML = ""; const q = $("#fmtFilter").value.trim().toLowerCase();
+    const groups = $("#fmtGroups"); groups.innerHTML = ""; groups.hidden = true; $("#fmtFilter").hidden = true; /* six formats: nothing to search or sort */ const q = "";
     for (const [id, label] of FORMAT_GROUPS) { const b = document.createElement("button"); b.type = "button"; b.className = "pill"; b.textContent = label; b.setAttribute("aria-pressed", String(ui.fmtGroup === id)); b.addEventListener("click", () => { ui.fmtGroup = id; renderFormats(); }); groups.append(b); }
     const list = $("#formats"); list.innerHTML = "";
     for (const f of FORMATS) {
-      if (ui.fmtGroup !== "all" && f.group !== ui.fmtGroup) continue; if (q && !(f.game + " " + f.pub).toLowerCase().includes(q)) continue;
+      
       const b = document.createElement("button"); b.type = "button"; b.className = "format-row"; b.setAttribute("aria-pressed", String(f.id === project.formatId));
       const sh = document.createElement("div"); sh.className = "shape"; sh.style.height = Math.round(22 * f.h / f.w) + "px"; sh.style.borderRadius = Math.max(1, f.r / f.w * 22) + "px";
       const t = document.createElement("div"); const tb = document.createElement("b"); tb.textContent = f.game; const ts = document.createElement("span"); ts.textContent = f.pub; t.append(tb, ts);
@@ -236,8 +236,8 @@
   }
   function selectFormat(id) { project.formatId = id; const f = fmt(); project.pack.packs = f.pack.packs; project.pack.cards = f.pack.cards; $("#packsPerBox").value = f.pack.packs; $("#cardsPerPack").value = f.pack.cards; applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
   function applyCardWidth() {
-    const d = fmtDims(); const a = d.w / d.h; const bw = bench.clientWidth || 640; const bh = Math.max(170, (bench.clientHeight || 620) - 64);
-    let w = Math.min(bw - 70, a >= 1 ? 560 : 440, bh * a);
+    const d = fmtDims(); const a = d.w / d.h; const bw = bench.clientWidth || 640; const bh = Math.max(170, (bench.clientHeight || 620) - 96);
+    let w = Math.min(bw - 70, a >= 1 ? 620 : 520, bh * a);
     if (ui.marks) w = Math.min(w, (bw - 56) * 0.72, bh * a * 0.72);
     const px = Math.max(120, Math.round(w)); card.style.setProperty("--card-w", px + "px"); protect.style.setProperty("--card-w", px + "px");
     const ppm = px / d.w; card.style.setProperty("--thick", Math.max(1.5, 0.33 * ppm).toFixed(2) + "px"); card.style.setProperty("--bleed-px", (project.print.bleed * ppm).toFixed(2) + "px"); drawMarks(ppm);
@@ -450,7 +450,8 @@
   function applyCoat() { const k = project.coatKind; const v = project.coat / 100; const f = k === "none" ? 0 : k === "matte" ? 0.15 : k === "satin" ? 0.5 : 1; for (const doc of allDocs()) doc.coat = v * (doc.id === "back" ? Math.min(f, 0.12) : f); /* the back of a card is matte whatever the front */ $("#stockBtn").innerHTML = `Carton <small>0,33 mm · ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis" })[k]}</small>`; }
   $("#marks").addEventListener("change", e => { ui.marks = e.target.checked; card.classList.toggle("show-marks", ui.marks); resize(); });
   { const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === "1"; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v ? "1" : "0"); } catch (e) {} };
-    ui.hoverTilt = get("layrys-tilt", true); ui.autoRot = get("layrys-auto", false); ui.beams = get("layrys-beams", true); $("#beams").checked = ui.beams; $("#beams").addEventListener("change", e => { ui.beams = e.target.checked; put("layrys-beams", ui.beams); ui.dirty = true; }); $("#hoverTilt").checked = ui.hoverTilt; $("#autoRot").checked = ui.autoRot;
+    ui.enhance = get("layrys-enhance", true); IMG_SHARP = ui.enhance ? 0.7 : 0; { const en = $("#enh"); en.checked = ui.enhance; en.addEventListener("change", e => { ui.enhance = e.target.checked; put("layrys-enhance", ui.enhance); IMG_SHARP = ui.enhance ? 0.7 : 0; for (const c of project.cards) c.thumb = ""; ui.dirty = true; toast(ui.enhance ? "Image améliorée : netteté renforcée à l'écran et dans les fichiers d'impression" : "Image telle qu'importée, sans renfort de netteté"); }); }
+    ui.hoverTilt = get("layrys-tilt", true); ui.autoRot = get("layrys-auto", false); ui.beams = get("layrys-beams", true); { let v = 0.6; try { v = parseFloat(localStorage.getItem("layrys-beams-amt")); } catch (e) {} ui.beamsAmt = v >= 0.1 && v <= 1 ? v : 0.6; } $("#beamsAmt").value = Math.round(ui.beamsAmt * 100); $("#beamsAmt").disabled = !ui.beams; $("#beamsAmt").addEventListener("input", e => { ui.beamsAmt = +e.target.value / 100; try { localStorage.setItem("layrys-beams-amt", String(ui.beamsAmt)); } catch (e) {} ui.dirty = true; }); $("#beams").checked = ui.beams; $("#beams").addEventListener("change", e => { ui.beams = e.target.checked; put("layrys-beams", ui.beams); $("#beamsAmt").disabled = !ui.beams; ui.dirty = true; }); $("#hoverTilt").checked = ui.hoverTilt; $("#autoRot").checked = ui.autoRot;
     $("#hoverTilt").addEventListener("change", e => { ui.hoverTilt = e.target.checked; put("layrys-tilt", ui.hoverTilt); if (!ui.hoverTilt) interactEnd(true); });
     $("#autoRot").addEventListener("change", e => { ui.autoRot = e.target.checked; put("layrys-auto", ui.autoRot); if (!ui.autoRot) interactEnd(true); ui.dirty = true; }); }
   function syncGlobalsToUI() { $("#stock").value = project.front.stock; $("#edge").value = project.edge; $("#coatKind").value = project.coatKind; $("#core").value = project.print.core; $("#coat").value = project.coat; $("#o-coat").value = project.coat + "%"; $("#bleed").value = project.print.bleed; $("#safe").value = project.print.safe; $("#dpi").value = project.print.dpi; $("#backC1").value = project.backStyle.c1; $("#backC2").value = project.backStyle.c2; $("#backText").value = project.backStyle.text || ""; applyCoat(); applyCore(); applyEdge(); renderBacks(); }
@@ -659,7 +660,7 @@
     if (ui.autoRot && !interacting && !ui.shim && !ui.drag && !reduceMotion && ui.page === "atelier" && !ui.brush && !ui.picking && !document.hidden) { const t = now / 1000 * 2 * Math.PI * 0.3, ax = 50 - 42 * Math.sin(t), ay = 50 + 19 * Math.cos(t); setSprings(0.066, 0.25); if (lightDef().kind === "follow") sPointer.set({ x: ax, y: ay, o: 1 }); sRotate.set({ x: (ax - 50) / 50 * ui.tilt * 0.8, y: -(ay - 50) / 50 * ui.tilt * 0.8 }); }
     const dt = Math.min(3, (now - lastT) * 60 / 1000); lastT = now; showcase(); sRotate.tick(dt); sPointer.tick(dt);
     const r = sRotate.v, p = sPointer.v; tiltEl.style.setProperty("--rotate-x", r.x.toFixed(3) + "deg"); tiltEl.style.setProperty("--rotate-y", r.y.toFixed(3) + "deg");
-    const L = lightDef(); const o = { pointer: [p.x / 100, 1 - p.y / 100], tilt: [r.x * Math.PI / 180, -r.y * Math.PI / 180], aspect: aspect(), intensity: ui.intensity * (0.35 + 0.65 * p.o) * (L.power || 1), seed: ui.seed, selectedId: ui.selId, view: ui.view, light: { warm: L.warm, z: L.z, soft: L.soft || 0 }, proof: ui.proof, env: L.env || 0, beams: ui.beams ? 1 : 0, only: ((ui.view === 9 || ui.view === 7 || ui.view === 4) && ui.selId) ? [ui.selId] : undefined };
+    const L = lightDef(); const o = { pointer: [p.x / 100, 1 - p.y / 100], tilt: [r.x * Math.PI / 180, -r.y * Math.PI / 180], aspect: aspect(), intensity: ui.intensity * (0.35 + 0.65 * p.o) * (L.power || 1), seed: ui.seed, selectedId: ui.selId, view: ui.view, light: { warm: L.warm, z: L.z, soft: L.soft || 0 }, proof: ui.proof, env: L.env || 0, beams: ui.beams ? ui.beamsAmt * 1.5 : 0, only: ((ui.view === 9 || ui.view === 7 || ui.view === 4) && ui.selId) ? [ui.selId] : undefined };
     const moving = interacting || (L.kind === "anim" && !reduceMotion) || now < ui.flipping || ui.dirty || !sRotate.settled() || !sPointer.settled();
     if (R && (ui.page === "atelier" || ui.page === "image" || ui.page === "creation") && !ui.busy && moving) {
       ui.dirty = false; paceCheck(now); const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); resize();
@@ -676,7 +677,7 @@
     const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); try { a.click(); } catch (e) {} a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   function ensureZipUnused() { if (typeof JSZip !== "undefined") return Promise.resolve(true); const urls = ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js", "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"]; return urls.reduce((pr, u) => pr.then(ok => ok || new Promise(res => { const sc = document.createElement("script"); sc.src = u; sc.onload = () => res(typeof JSZip !== "undefined"); sc.onerror = () => res(false); document.head.append(sc); })), Promise.resolve(false)); }
-  async function capturePng() { if (ui.page === "maquettes") return mockCapture(); if (!R) return; const src = ui.face === "back" ? canvasBack : canvas; $("#captureImg").src = src.toDataURL("image/png"); $("#captureBox").hidden = false; const blob = await toBlob(src); if (blob) saveFile("layrys-" + slugify(curCard().name) + "-" + (ui.face === "back" ? "verso" : "recto") + ".png", blob); }
+  async function capturePng() { if (ui.page === "maquettes") return mockCapture(); if (!R) return; const src = ui.face === "back" ? canvasBack : canvas; $("#captureImg").src = src.toDataURL("image/png"); $("#captureBox").hidden = false; const blob = await toBlob(src); if (blob) saveFile("layris-" + slugify(curCard().name) + "-" + (ui.face === "back" ? "verso" : "recto") + ".png", blob); }
   $("#captureClose").addEventListener("click", () => { $("#captureBox").hidden = true; });
   for (const b of $$("[data-export]")) b.addEventListener("click", () => { closeMenus(); const k = b.dataset.export; if (k === "png") capturePng(); else if (k === "svg") exportSvg(); else if (k === "flat") exportFlat(); else if (k === "pdf") exportPdf().catch(err => { console.error(err); toast("Export PDF impossible : " + (err && err.message || err)); }); else if (k === "save") saveProject(); else if (k === "video") exportVideo().catch(err => { console.error(err); ui.busy = false; toast("Vidéo impossible : " + (err && err.message || err)); }); else if (k === "impose") exportImposition().catch(err => { console.error(err); toast("Planche impossible : " + (err && err.message || err)); }); else if (k === "print") exportPrintFiles().catch(err => { console.error(err); toast("Export impossible : " + (err && err.message || err)); }); });
   const encCache = new WeakMap();
@@ -696,7 +697,7 @@
     const D = doc => ({ stock: doc.stock, layers: doc.layers.map(l => serializeLayer(l, ref)) });
     return { version: 4, app: "layrys", title: project.title, formatId: project.formatId, custom: project.custom, edge: project.edge, coatKind: project.coatKind, coat: project.coat, print: project.print, protect: project.protect, pack: project.pack, dieline: project.dieline, backStyle: project.backStyle, support: project.support, impose: project.impose, mock: project.mock, hiddenArts: project.hiddenArts, cardIndex: project.cardIndex, images, cards: project.cards.map(c => ({ id: c.id, name: c.name, rarity: c.rarity || "", notes: c.notes || "", front: D(c.front), back: D(c.back) })) };
   }
-  function saveProject() { saveFile(`layrys-${slugify(project.title)}.json`, new Blob([JSON.stringify(projectData())], { type: "application/json" })); }
+  function saveProject() { saveFile(`layris-${slugify(project.title)}.json`, new Blob([JSON.stringify(projectData())], { type: "application/json" })); }
   $("#loadProject").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { loadProjectData(JSON.parse(rd.result)); toast("Projet ouvert"); } catch (err) { console.error(err); toast("Fichier de projet illisible"); } }; rd.readAsText(f); e.target.value = ""; });
   /* local persistence: IndexedDB (large projects), localStorage as fallback */
   function idb() { return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("no idb")); const req = indexedDB.open("prisme-studio", 1); req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("projects")) req.result.createObjectStore("projects"); }; req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
@@ -706,7 +707,7 @@
   function autosave() { clearTimeout(saveTimer); saveTimer = setTimeout(async () => { const n = project.cards.length; const stamp = () => { $("#saveState").textContent = `Enregistré localement · ${n} carte${n > 1 ? "s" : ""} · ` + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }; try { await idbSet("atelier", projectData(1600, 0.9)); stamp(); return; } catch (e) {} try { localStorage.setItem("prisme-project", JSON.stringify(projectData(1000, 0.82))); stamp(); } catch (e) { $("#saveState").textContent = "Projet trop lourd pour la sauvegarde automatique : utilise Exporter → Enregistrer le projet"; } }, 800); }
   function loadProjectData(d) {
     history.muted = true;
-    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : "pokemon"; Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
+    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
     for (const doc of allDocs()) for (const l of doc.layers) for (const g of [R, RB, T, PK]) if (g) g.drop(l.id);
     const cardsData = d.cards && d.cards.length ? d.cards : [{ name: "Carte 1", front: d.front, back: d.back }];
     const imgCache = new Map(); const getImg = url => { if (!imgCache.has(url)) imgCache.set(url, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; })); return imgCache.get(url); };

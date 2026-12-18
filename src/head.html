@@ -871,4 +871,32 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .seg--keep { flex: none; overflow: visible; }
 .stagebar > #viewsRow { flex: 0 1 auto; min-width: 0; }
 .stagebar > .cardnav { flex: 0 1 auto; min-width: 0; }
+/* ---- v66: home. The card can try a finish on the spot, the figures of the app, and the current card under six finishes ---- */
+.hero { min-height: 468px; padding: 48px 56px; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); background: radial-gradient(46% 70% at 76% 46%, rgba(255,138,43,.34), transparent 70%), radial-gradient(60% 90% at 8% 0%, rgba(255,255,255,.05), transparent 60%), #12100c; }
+.hero__title { font-size: clamp(32px, 3.7vw, 54px); letter-spacing: -.04em; }
+.hero__stage { height: 380px; }
+.hero__try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.1); width: 100%; }
+.hero__tryl { flex: 1 0 100%; margin-bottom: 2px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: #9a9485; }
+.hero__try button { min-height: 32px; padding: 4px 13px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: rgba(255,255,255,.05); color: #e9e4d8; font-size: 13px; font-weight: 600; transition: background .16s ease-out, border-color .16s ease-out, color .16s ease-out; }
+.hero__try button:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); }
+.hero__try button[aria-pressed="true"] { background: #ff8a2b; border-color: #ff8a2b; color: #1c0e00; }
+.hero__try button:focus-visible { outline: 2px solid #ffb061; outline-offset: 2px; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.facts li { display: grid; gap: 2px; padding: 16px 22px 17px; min-width: 0; } .facts li + li { border-left: 1px solid var(--line); }
+.facts b { font-family: var(--font-display); font-size: 27px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.facts span { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.home__sec--row { align-items: end; } .home__sec--row > div { display: grid; gap: 2px; min-width: 0; }
+.fxrow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.fxt { display: grid; gap: 3px; align-content: start; justify-items: start; padding: 10px 10px 12px; min-width: 0; text-align: left; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); transition: border-color .16s ease-out, transform .16s ease-out; }
+.fxt:hover { border-color: var(--sel); transform: translateY(-3px); }
+.fxt__img { display: block; width: 100%; aspect-ratio: var(--car); margin-bottom: 7px; border-radius: var(--crad); background: var(--surface-3) center / cover no-repeat; box-shadow: 0 10px 18px -10px rgba(0,0,0,.45); }
+.fxt b { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.fxt > span:last-child { font-size: 12px; line-height: 1.3; color: var(--muted); }
+@media (max-width: 1180px) { .fxrow { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 980px) { .hero { padding: 28px 22px 40px; min-height: 0; grid-template-columns: minmax(0, 1fr); } .hero__stage { height: 290px; } .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .facts li:nth-child(3) { border-left: 0; } .facts li:nth-child(n+3) { border-top: 1px solid var(--line); } }
+@media (max-width: 520px) { .fxrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .fxt, .hero__try button { transition: none; } .fxt:hover { transform: none; } }
+/* ---- v66: the options under the stage hold on one line ---- */
+.stagebar .check { white-space: nowrap; } #beamsAmt:disabled { opacity: .4; } .beamsgrp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #lightMenu + .stagebar { column-gap: 8px; }
+#lightMenu + .stagebar { flex-wrap: wrap; row-gap: 6px; } #lightMenu + .stagebar > .spacer { display: none; } #lightMenu + .stagebar .angle span { min-width: 0; }
 </style>

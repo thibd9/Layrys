@@ -69,7 +69,11 @@ def ic(n, small=False):
 SPRITE = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">' + "".join('<symbol id="i-%s" viewBox="0 0 24 24">%s</symbol>' % (k, v) for k, v in ICONS.items()) + "</svg>"
 
 tile = '<span class="logo__tile"><svg viewBox="0 0 88 100" aria-hidden="true"><path d="M79.124 10.5768C80.8385 10.5768 82.3303 11.143 83.1102 12.0824C83.593 12.6673 83.7601 13.333 83.6116 14.1294L74.5683 63.641C74.3702 64.7111 73.7451 65.6754 72.8414 66.2789L44.2322 85.5161C40.4255 88.0795 35.9874 89.4482 31.4008 89.4855L9.01241 89.6597H8.94432C7.16786 89.6597 5.70088 89.0936 4.90859 88.1106C4.37627 87.4511 4.20915 86.6298 4.40722 85.6841L15.0722 35.5255C15.295 34.4865 15.8954 33.5906 16.7744 32.9995L43.248 15.1995C47.7418 12.1758 52.9784 10.5768 58.3882 10.5768H79.124ZM79.124 6.22168H58.3882C52.1427 6.22168 46.0334 8.08816 40.8402 11.5785L14.3666 29.3785C12.5591 30.598 11.2902 32.4707 10.8384 34.6109L0.179604 84.7758C-0.903607 89.8651 3.03928 94.0149 8.95051 94.0149C8.98146 94.0149 9.01241 94.0149 9.04955 94.0149L31.438 93.8407C36.854 93.7971 42.1401 92.1608 46.6462 89.1371L75.2554 69.8999C77.1371 68.6369 78.4245 66.6647 78.8331 64.4311L87.8763 14.9195C88.7491 10.1289 84.8124 6.2279 79.124 6.2279V6.22168Z" fill="#fff"/><path d="M68.9789 99.8197C74.884 99.7761 80.4672 95.5641 81.3956 90.481L84.3791 74.1431L45.9282 100L68.9789 99.8197Z" fill="#fff"/><path d="M21.1318 0C15.3815 0 9.84168 3.93206 8.81417 8.74759L5.3479 25.0544L42.6103 0H21.1256H21.1318Z" fill="#fff"/><path d="M39.658 71.0882C39.2433 65.7127 39.8375 61.1336 37.1635 56.9527C34.3162 52.498 29.4387 50.6937 23.9421 49.8165C38.1662 47.3154 43.9475 41.7595 48.7879 28.1155C48.986 33.3354 48.3237 38.3003 50.7996 42.6367C53.4797 47.3278 58.5368 48.7837 64.0642 49.804C50.4096 52.2678 45.0307 58.253 39.6642 71.0882H39.658Z" fill="#fff"/></svg></span>'
-word = '<svg class="logo__word" viewBox="68 16 194 28" role="img" aria-label="Layrys" fill="currentColor"><path d="M258.196 28.3295C261.392 30.2502 262.572 33.7537 261.745 37.1718C261.046 40.0528 258.287 43.357 254.602 43.3855L229.863 43.5767L232.092 39.3366C232.647 38.2827 234.061 37.7049 235.332 37.7008L252.53 37.6317C254.076 37.6235 254.939 36.2156 254.89 35.0559C254.832 33.6439 253.784 32.7283 252.196 32.7161L239.555 32.6347C236.537 32.6144 233.638 31.3163 232.026 28.7405C230.414 26.1647 230.632 23.1535 232.042 20.4475C233.165 18.299 236.044 16.1912 239.087 16.1749L261.815 16.0325L260.154 19.5279C259.459 20.9928 258.04 21.9735 256.325 21.9816L240.283 22.063C238.766 22.0711 238.087 23.2756 238.116 24.4557C238.149 25.7375 239.111 26.8565 240.69 26.8687L252.937 26.9541C254.639 26.9663 256.609 27.3651 258.2 28.3255L258.196 28.3295Z"/><path d="M172.624 36.4434L172.53 43.5075L165.53 43.4709V34.417C165.535 31.593 167.862 29.2166 170.765 29.2166H185.981C188.292 29.2166 189.933 28.2115 190.183 26.0711C190.406 24.2033 189.369 22.0467 187.066 22.0385L165.395 21.9368L168.265 17.7171C168.989 16.6672 170.198 15.9999 171.592 16.0162L188.794 16.1952C193.687 16.244 197.084 20.358 197.318 24.887C197.573 29.8269 194.666 33.7578 189.484 34.9012L198.087 43.3936L189.953 43.6215L181.416 35.1332L174.043 35.0925C173.434 35.0925 172.632 35.7313 172.624 36.4434Z"/><path d="M119.165 23.121C118.844 22.6083 118.552 22.3031 118.297 22.238C117.869 22.1281 117.425 22.413 117.117 22.9013L104.06 43.4954L96.391 43.4791L111.022 20.5574C112.676 17.9654 114.612 16.1953 117.557 16.0162C120.715 15.825 123.174 17.3591 124.864 20.0935L139.307 43.4384L131.909 43.5768L119.165 23.121Z"/><path d="M232.046 16.1873L217.596 33.5667L217.588 43.4792L210.568 43.4996L210.436 33.4121L196.537 16.1873L204.646 16.0652L214.273 27.7722L223.925 16.1669L232.046 16.1873Z"/><path d="M165.847 16.2685L151.467 33.6194L151.454 43.5279L144.443 43.5075L144.435 33.5503L130.465 16.1668L138.443 16.0447L148.123 27.7517L157.767 16.1952L165.847 16.2685Z"/><path d="M96.2636 37.6601L92.653 43.5808L75.3609 43.5442C71.2035 43.5319 68 40.1586 68 36.0854L68.0082 21.827C68.0123 18.0386 71.6805 15.65 75.3116 16.2074L75.2993 34.4455C75.2993 36.5289 76.6275 37.6316 78.659 37.6357L96.2595 37.6601H96.2636Z"/></svg>'
+# the LAYRIS wordmark, read from the brand file (src/logo-layris.svg): its second group holds the six letters
+import re as _re, pathlib as _pl
+_logo = (_pl.Path(__file__).resolve().parent.parent / "src" / "logo-layris.svg").read_text()
+_groups = _re.findall(r'<g clip-path[^>]*>(.*?)</g>', _logo, _re.S)
+word = '<svg class="logo__word" viewBox="26.66 5.775 76.33 11.873" role="img" aria-label="Layris" fill="currentColor">' + "".join('<path d="%s"/>' % d for d in _re.findall(r' d="([^"]+)"', _groups[1])) + '</svg>'
 mark = '<svg class="brand__mark" viewBox="0 0 53 60" aria-hidden="true" fill="currentColor"><path d="M47.6542 6.34599C48.6868 6.34599 49.5852 6.68569 50.0549 7.24937C50.3457 7.60027 50.4464 7.99969 50.3569 8.47751L44.9104 38.1845C44.7911 38.8265 44.4146 39.4052 43.8703 39.7673L26.6398 51.3096C24.3471 52.8476 21.6742 53.6688 18.9118 53.6912L5.42788 53.7958H5.38687C4.31696 53.7958 3.43344 53.4561 2.95626 52.8662C2.63566 52.4705 2.535 51.9778 2.6543 51.4104L9.07752 21.3152C9.21173 20.6918 9.57334 20.1542 10.1027 19.7996L26.0471 9.11958C28.7535 7.30536 31.9074 6.34599 35.1656 6.34599H47.6542ZM47.6542 3.73291H35.1656C31.4041 3.73291 27.7246 4.8528 24.5969 6.947L8.65254 17.627C7.56398 18.3587 6.79976 19.4823 6.52762 20.7664L0.108121 50.8654C-0.544267 53.9189 1.83042 56.4088 5.3906 56.4088C5.40924 56.4088 5.42788 56.4088 5.45025 56.4088L18.9342 56.3043C22.1961 56.2782 25.3798 55.2964 28.0937 53.4822L45.3242 41.9398C46.4575 41.182 47.2329 39.9987 47.4789 38.6586L52.9255 8.9516C53.4511 6.07721 51.0801 3.73664 47.6542 3.73664V3.73291Z"/><path d="M41.5441 59.8918C45.1005 59.8657 48.4631 57.3384 49.0223 54.2886L50.8192 44.4858L27.6613 60.0001L41.5441 59.8918Z"/><path d="M12.7272 0C9.26392 0 5.92743 2.35924 5.30859 5.24855L3.22095 15.0327L25.6631 0H12.7234H12.7272Z"/><path d="M23.8849 42.653C23.6351 39.4277 23.993 36.6803 22.3825 34.1717C20.6677 31.4989 17.7301 30.4163 14.4197 29.89C22.9865 28.3893 26.4684 25.0558 29.3836 16.8694C29.5029 20.0013 29.104 22.9803 30.5952 25.5821C32.2094 28.3968 35.2551 29.2703 38.5841 29.8825C30.3603 31.3608 27.1207 34.9519 23.8886 42.653H23.8849Z"/></svg>'
 add_kind = re.search(r'<select id="addKind".*?</select>', old[200]).group(0).replace('<option value="text">', '<option value="finish">Couche de finition sur l\'image</option><option value="text">')
 
@@ -91,7 +95,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
 @@SPRITE@@
 <div class="app">
   <aside class="rail">
-    <button type="button" class="brand rail__brand" data-go="accueil" aria-label="Layrys, retour à l'accueil" title="Accueil">@@MARK@@@@WORD@@</button>
+    <button type="button" class="brand rail__brand" data-go="accueil" aria-label="Layris, retour à l'accueil" title="Accueil">@@MARK@@@@WORD@@</button>
     <nav class="nav" aria-label="Pages">
       <button type="button" data-page="accueil" aria-pressed="false">[[home]]<span>Accueil</span></button>
       <p class="nav__cap">Parcours</p>
@@ -131,7 +135,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
 
   <div class="main">
   <header class="top">
-    <button type="button" class="brand" data-go="accueil" aria-label="Layrys, retour à l'accueil" title="Accueil">@@MARK@@@@WORD@@</button>
+    <button type="button" class="brand" data-go="accueil" aria-label="Layris, retour à l'accueil" title="Accueil">@@MARK@@@@WORD@@</button>
     <div class="top__title"><h1 id="pageTitle">Atelier</h1><p id="pageSub">Choisis une finition et sa zone. Incline la carte pour examiner le reflet.</p></div>
     <button type="button" class="btn small" id="pageNext" hidden><span id="pageNextT">Étape suivante</span> [[right.s]]</button>
     <div class="top__right">
@@ -160,7 +164,11 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <button type="button" class="btn primary big" id="homeGo" data-go="format"><span id="homeGoT">Commencer : choisir le format</span> [[right.s]]</button>
             <button type="button" class="btn big hero__alt" data-tour>[[book.s]] Suivre le guide pas à pas</button>
           </div>
-          <p class="hero__hint">Passe le pointeur sur la carte : ses finitions réagissent à la lumière.</p>
+          <div class="hero__try" id="heroTry" role="group" aria-label="Essayer une finition sur la carte">
+            <span class="hero__tryl">Essaie une finition</span>
+            <button type="button" data-try="" aria-pressed="true">La tienne</button><button type="button" data-try="h-rainbow" aria-pressed="false">Holo</button><button type="button" data-try="f-gold" aria-pressed="false">Dorure</button><button type="button" data-try="h-lava" aria-pressed="false">Holo lave</button><button type="button" data-try="h-starfoil" aria-pressed="false">Starfoil</button><button type="button" data-try="h-shatter" aria-pressed="false">Éclats de verre</button>
+          </div>
+          <p class="hero__hint">Passe le pointeur sur la carte : la finition réagit à la lumière.</p>
         </div>
         <div class="hero__stage" aria-hidden="true">
           <div class="hero__cards" id="heroCards">
@@ -170,6 +178,14 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           </div>
         </div>
       </div>
+      <ul class="facts" aria-label="LAYRIS en chiffres">
+        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
+        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
+        <li><b id="factFmt">–</b><span>formats de carte</span></li>
+        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
+      </ul>
+      <div class="home__sec home__sec--row"><div><h3>Les finitions</h3><p>Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler.</p></div><button type="button" class="link-btn" data-go="atelier">Toutes les finitions [[right.s]]</button></div>
+      <div class="fxrow" id="homeFx"></div>
       <div class="home__sec"><h3>Le parcours</h3><p>Cinq étapes, de la feuille blanche au fichier pour l'imprimeur. Tu peux revenir sur chacune à tout moment.</p></div>
       <ol class="journey">
         <li><button type="button" class="jstep" data-go="format"><span class="jv jv--format" aria-hidden="true"><span class="jc"><em class="jdim jdim--w" id="jvW">63 mm</em><em class="jdim jdim--h" id="jvH">88 mm</em></span></span><i>Étape 1</i><b>Format</b><span>Choisis la taille de la carte et son carton. Tout le reste s'y adapte.</span></button></li>
@@ -208,7 +224,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
       </div>
       <aside class="panel insp" id="fmtSide" aria-label="Format et carton">
         <div class="tabpane">
-          <div><h2>Format de la carte</h2><p class="note">Choisis le jeu ou le format le plus proche du tien. Le cadrage, les plans de découpe et les maquettes s'y adaptent.</p></div>
+          <div><h2>Format de la carte</h2><p class="note">Choisis le format de ta carte. Le cadrage, les plans de découpe et les maquettes s'y adaptent.</p></div>
 @@FORMATPOP@@
           <div><h2>Carton et laminage</h2><p class="note">Le carton, sa teinte, le laminage et la tranche se voient sur la carte et sont reportés dans la fiche pour l'imprimeur.</p></div>
 @@STOCKPOP@@
@@ -227,7 +243,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           <div><h2>Choisir l'illustration</h2><p class="note" id="crFormat"></p></div>
           <div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps">[[compare.s]] Recto et verso côte à côte</button></div>
           <div class="notice" id="crNoArt" hidden>[[help.s]]<span>Aucune illustration sur cette carte pour l'instant. Importe la tienne ou clique sur un exemple.</span></div>
-          <div class="row"><label class="btn" for="file">[[upload.s]] Importer mon image</label><button type="button" class="btn" id="crLib">[[grid.s]] Ouvrir la bibliothèque</button></div>
+          <div class="row"><label class="btn" for="file">[[upload.s]] Importer mon image</label><button type="button" class="btn" id="crLib">[[grid.s]] Ouvrir la bibliothèque</button><label class="check" id="enhLbl" title="Renforce la netteté de l'illustration, à l'écran comme dans les fichiers d'impression. Ton fichier d'origine n'est pas modifié."><input type="checkbox" id="enh" checked> Image améliorée</label></div>
           <div class="imggrid" id="imgGrid"></div>
           <div class="crstep"><h3>Cadrage</h3>
             <div class="crsub" id="crImg" hidden>
@@ -484,7 +500,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="stagebar">
               <div class="angle"><button type="button" id="angPrev" aria-label="Angle précédent">[[left.s]]</button><span id="angName">De face</span><button type="button" id="angNext" aria-label="Angle suivant">[[right.s]]</button></div>
               <button type="button" class="link-btn" id="flipBtn" title="Retourner la carte (F)">[[flip.s]] Retourner</button>
-              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères d'impression</label><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison au survol</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><label class="check" id="beamsLbl" title="Des reflets de fenêtre glissent sur la carte quand elle s'incline, comme sur une carte brillante tenue en main"><input type="checkbox" id="beams" checked> Reflets de lumière</label>
+              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span>
               <span class="spacer"></span>
               <span class="note" id="lightName"></span>
             </div>

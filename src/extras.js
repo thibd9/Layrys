@@ -1,4 +1,4 @@
-  /* ================= Layrys extras: series of cards, zone editor, compare, paper proof, video, shortcuts ================= */
+  /* ================= Layris extras: series of cards, zone editor, compare, paper proof, video, shortcuts ================= */
 
   /* ---- text tokens: {n} card number, {total}, {nom} card name, {serie} series title ---- */
   function resolveTokens(t, layer) {
@@ -306,7 +306,7 @@
     const N = 110; const X = s => { const z = s * pw * sin; const p = d / (d + z); return [cx + s * pw * cos * p, p]; };
     for (let i = 0; i < N; i++) { const s0 = i / N - 0.5, s1 = (i + 1) / N - 0.5; const [xa, pa] = X(s0), [xb, pb] = X(s1); const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb); const hh = ph * (pa + pb) / 2; const u0 = cos >= 0 ? s0 + 0.5 : 0.5 - s1, u1 = cos >= 0 ? s1 + 0.5 : 0.5 - s0; x.drawImage(tmp, u0 * tmp.width, 0, Math.max(1, (u1 - u0) * tmp.width), tmp.height, x0, cy - hh / 2, x1 - x0 + 0.7, hh); }
     if (Math.abs(cos) < 0.05) { x.fillStyle = "#d8d2c2"; x.fillRect(cx - 1.2, cy - ph / 2, 2.4, ph); }
-    x.fillStyle = "rgba(255,255,255,.55)"; x.font = "600 22px Inter, Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.fillText("LAYRYS  ·  " + name, W / 2, H - 44); x.textAlign = "left";
+    x.fillStyle = "rgba(255,255,255,.55)"; x.font = "600 22px Inter, Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.fillText("LAYRIS  ·  " + name, W / 2, H - 44); x.textAlign = "left";
   }
   async function exportVideo() {
     if (!R || typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) { toast("L'enregistrement vidéo n'est pas disponible dans ce navigateur"); return; }
@@ -327,7 +327,7 @@
     try { const t0 = performance.now(); await new Promise(res => { const step = now => { const t = Math.min(1, (now - t0) / dur); frameAt(t); if (t >= 1) setTimeout(res, 150); else requestAnimationFrame(step); }; requestAnimationFrame(step); }); rec.stop(); await stopped; }
     finally { ui.busy = false; canvas.width = keepW; canvas.height = keepH; resize(); ui.dirty = true; for (const tr of stream.getTracks()) tr.stop(); }
     const blob = new Blob(chunks, { type: mime.split(";")[0] }); if (!blob.size) { toast("La vidéo n'a pas pu être enregistrée"); return; }
-    await saveFile(`layrys-${slugify(name)}.${mime.includes("mp4") ? "mp4" : "webm"}`, blob); toast("Vidéo prête");
+    await saveFile(`layris-${slugify(name)}.${mime.includes("mp4") ? "mp4" : "webm"}`, blob); toast("Vidéo prête");
   }
 
   /* ---- keyboard shortcuts (atelier) ---- */

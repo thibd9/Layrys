@@ -353,6 +353,8 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
     /* counter display: packs in 2 or 3 columns; the lid is as deep as the tray, it folds back to become the header */
     /* a display as it ships: the boosters stand in columns, one behind the other. 36 packs: two columns of 18 (133 x 121 x 75 mm for 66 mm packs); 30: three of 10; 24: two of 12.
        Width = the columns, height = a pack plus 4 mm, depth = 4 mm a pack (a measured ten-card pack) plus the board. The height of the lip left at the front is not published */
+    /* height of a slab's label: 21 mm for the plain styles; the LAYRIS label keeps its own proportions (2.72 to 1), as far as the room above the card allows */
+    const labelH = (so, W, H) => { const [SW, SH] = slabDims(so, W, H); return (so.label || "layris") === "layris" ? Math.round(Math.max(21, Math.min((SW - 9) / 2.72, SH / 2 - 6 - (-13.25 + (H + 4.6) / 2) - 1.2)) * 10) / 10 : 21; };
     const displayDims = pk => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = N === 36 || N <= 24 ? 2 : 3, rows = Math.ceil(N / cols), step = 4; return { N, cols, rows, step, TW: Math.round(cols * (pk.w - 0.5) + 1), TD: Math.max(30, Math.round(rows * step + 3)), hf: 25, hb: Math.round((pk.h || 117) + 4) }; };
     const binderGrid = o => (o && String(o.grid) === "4") ? [2, 2] : (o && String(o.grid) === "12") ? [4, 3] : [3, 3];
     const binderDims = (W, H, cols = 3, rows = 3) => { const g = 4, pw = W + 4, ph = H + 5, mL = 22; const PW = cols * pw + (cols + 1) * g + mL, PH = rows * ph + (rows + 1) * g; return { g, pw, ph, mL, PW, PH, CW: PW + 14, CH: PH + 16, S: 36 }; };
@@ -402,7 +404,7 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
       };
       /* graded slab: a clear body recessed inside a raised rim, the label sealed inside its compartment above the card well. guard: silicone bumper, magnetic metal frame or soft sleeve */
       const graded = (f, x, y, z, slot, so, lean = 0, guard = "") => {
-        const [SW, SH, SD, SR] = slabDims(so, W, H); const LH = 21; const cy = -13.25, ly = SH / 2 - 6 - LH / 2; const tint = [0.9, 0.94, 1]; const gy = guard === "bumper" ? 1.7 : guard === "metal" ? 2.5 : 0; const bd = Math.max(2.4, SD - 1.8);
+        const [SW, SH, SD, SR] = slabDims(so, W, H); const LH = labelH(so, W, H); const cy = -13.25, ly = SH / 2 - 6 - LH / 2; const tint = [0.9, 0.94, 1]; const gy = guard === "bumper" ? 1.7 : guard === "metal" ? 2.5 : 0; const bd = Math.max(2.4, SD - 1.8);
         const bf = frame(frame(f, x, y, z, 0, lean, 0), 0, SH / 2 + gy, 0); const face = { kind: 14, layer: 4, color: [0.92, 0.95, 1, 1], p: [1, 0.55, 0.045, 0.012], uv: [(W + 4.6) / 2, (H + 4.6) / 2, cy, ly], cast: 0.2 };
         slab(bf, 0, 0, 0, SW - 0.6, SH - 0.6, bd, SR, 0.3, { front: face, back: face });
         ring(bf, 0, 0, 0, SW, SH, SD, SR, 2.7, Math.max(0.8, SR - 1.7), { front: glass(0.05, 1, 0, 0, 0.03, tint), back: glass(0.05, 1, 0, 0, 0.03, tint), side: acrylEdge(0.2), inner: acrylEdge(0.08) });
@@ -682,5 +684,5 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
       }
       return { items: Q, slots: slots.filter(Boolean).length ? slots : [], pack: scenePack, ext, cam, target, caption, floorY, shadowR: Math.max(ext[0], ext[1]) * 1.15 };
     }
-    return { build, SLABS, slabDims, displayDims, binderDims, binderGrid };
+    return { build, SLABS, slabDims, labelH, displayDims, binderDims, binderGrid };
   })();

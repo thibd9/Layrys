@@ -46,7 +46,7 @@
     const finish = meta => {
       objs[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
       objs[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + " 0 R").join(" ")}] /Count ${pageIds.length} >>`;
-      const infoId = add(`<< /Producer (Layrys Studio) /Title (${pdfEscape(latin1((meta && meta.title) || "Carte"))}) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}) >>`);
+      const infoId = add(`<< /Producer (Layris Studio) /Title (${pdfEscape(latin1((meta && meta.title) || "Carte"))}) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}) >>`);
       const parts = []; let offset = 0; const offsets = []; const push = chunk => { const bb = typeof chunk === "string" ? enc(chunk) : chunk; parts.push(bb); offset += bb.length; };
       push("%PDF-1.4\n"); push(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
       objs.forEach((o, i) => { offsets.push(offset); push(`${i + 1} 0 obj\n`); if (typeof o === "string") push(o + "\n"); else { push(o.dict + "\nstream\n"); push(o.stream); push("\nendstream\n"); } push("endobj\n"); });
