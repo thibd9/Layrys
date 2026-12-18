@@ -61,7 +61,9 @@ Ouvre `index.html` dans Chromium sans écran (Playwright requis) et vérifie les
 | `shader.js`, `engine.js` | rendu WebGL de la carte (un petit programme compilé par type de calque), analyse de l'image, masques |
 | `data.js`, `assets.js` | finitions, formats, illustrations d'exemple, dos officiel |
 | `app.js`, `extras.js` | logique de l'application, calques, éditeur de zone, série |
-| `mock3d.js`, `mock_ui.js`, `mockups.js` | moteur et interface des maquettes 3D |
+| `mock3d.js`, `mock_ui.js`, `mockups.js` | scènes des maquettes, premier moteur 3D et interface |
+| `mock3t.js` | second moteur des maquettes, sur three.js : plastique transparent qui réfracte, métal poli, ombres portées, reflet dans le sol. Il lit les mêmes scènes que le premier ; `MK3` dans `mock_ui.js` liste les produits qu'il dessine (bloc acrylique, bloc triple, slab, boîtier magnétique), les autres restent sur le premier moteur |
+| `vendor/three.min.js` | three.js r149 (licence MIT, voir `vendor/THREE-LICENSE`), inclus tel quel dans la page |
 | `studio.js` | scène d'animation et export vidéo |
 | `create.js`, `help.js`, `stack.js`, `tour.js`, `gallery.js` | cadre et texte, aides, pile de calques, guide, bibliothèque |
 | `home.js` | accueil (carte rendue en direct, parcours, outils, cartes de la série) et barre latérale |

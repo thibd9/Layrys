@@ -235,7 +235,7 @@
     sc.bg = fl.bg; MK.scene = sc; MK.home = { yaw: sc.cam.yaw, pitch: sc.cam.pitch, dist: fitDist(sc.ext), tx: sc.target[0], ty: sc.target[1], tz: sc.target[2] }; return sc;
   }
   function mockBuild(resetView) {
-    if (!MK.r) return; const pr = mkProd(); const n = mkSlotCount(); MK.slotSel = Math.min(MK.slotSel, Math.max(0, n - 1)); MK.texSize = ui.quality < 1 ? (n > 3 ? 256 : 512) : (n > 3 ? 512 : 1024);
+    mkEngine(); if (!MK.r) return; const pr = mkProd(); const n = mkSlotCount(); MK.slotSel = Math.min(MK.slotSel, Math.max(0, n - 1)); MK.texSize = ui.quality < 1 ? (n > 3 ? 256 : 512) : (n > 3 ? 512 : 1024);
     loadLabel(); MK.texReady.clear(); const sc = mockGeometry();
     if (resetView || MK.viewFor !== pr[0]) { Object.assign(MK.view, MK.home); mkMoReset(); MK.goal = null; MK.viewFor = pr[0]; MK.userMoved = false; }
     $("#mkTitle").textContent = pr[1]; $("#mkCaption").textContent = sc.caption; mkStatic(); MK.texDirty = true; MK.dirty = true;
@@ -278,15 +278,23 @@
       const warm = all.filter(i => MK.scene.slots[i].warm && !MK.texReady.has(mkTexKey(i, cam))); MK.warmLeft = warm.length; if (!MK.queue.length && warm.length && !MK.animating) MK.queue.push(warm[0]);
       let budget = ui.quality < 1 ? 1 : (MK.ft > 0.026 ? 1 : MK.ft > 0.02 ? 2 : 3); if (MK.animating) budget = 1; if (fresh.length) budget = Math.max(budget, Math.min(fresh.length, MK.animating ? 2 : (ui.quality < 1 ? 2 : 4)));
       while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, lt, MK.packAspect || p.boosterW / p.boosterH, ui.quality < 1 ? 256 : 512, ui.quality < 1 ? 512 : 1024); } else if (MK.scene.slots[i]) mkRenderSlot(i, cam, lt); }
-      MK.r.draw(MK.scene, v, lt); MK.dirty = false;
+      /* if the three.js engine fails while drawing, the product goes back to the first engine instead of leaving an empty stage */
+      try { MK.r.draw(MK.scene, v, lt); MK.dirty = false; } catch (e) { if (MK.r !== MK.r3 || MK.fail3) throw e; console.error(e); MK.fail3 = true; mockBuild(false); MK.dirty = true; }
     }
     MK.raf = requestAnimationFrame(mockFrame);
   }
   function mockDirty() { MK.dirty = true; }
   function mockInvalidate(rebuild) { MK.stamp++; MK.texReady.clear(); if (ui.page !== "maquettes" || !MK.r) return; if (rebuild) mockBuild(false); else { MK.texDirty = true; MK.dirty = true; } }
   function binderPlay(goal) { MK.anim.goal = goal; MK.dirty = true; }
+  /* the engine a product is drawn with: three.js for the products already moved to it, the first engine for the others. Each engine has its own canvas */
+  const MK3 = new Set(["acryl1", "acryl3", "slab", "onetouch"]);
+  function mkEngine() {
+    let r = null; if (MK3.has(mkProd()[0]) && window.THREE && !MK.fail3) { if (!MK.r3) { try { MK.r3 = Mock3T.create($("#mkCanvas3")); } catch (e) { console.error(e); MK.fail3 = true; } } r = MK.r3 || null; }
+    if (!r) { if (!MK.r1 && !MK.failed) { try { MK.r1 = Mock3D.create($("#mkCanvas")); } catch (e) { console.error(e); MK.failed = true; $("#mkCaption").textContent = "WebGL n'est pas disponible : les maquettes en volume ne peuvent pas s'afficher."; } } r = MK.r1 || null; }
+    if (r !== MK.r) { MK.r = r; MK.texReady.clear(); MK.stamp++; } const three = !!r && r === MK.r3; $("#mkCanvas").hidden = three; $("#mkCanvas3").hidden = !three; if (r) r.resize(ui.quality < 1 ? 0.6 : 1); return r;
+  }
   function mockEnter() {
-    if (!MK.r && !MK.failed) { try { MK.r = Mock3D.create($("#mkCanvas")); } catch (e) { console.error(e); MK.failed = true; $("#mkCaption").textContent = "WebGL n'est pas disponible : les maquettes en volume ne peuvent pas s'afficher."; } }
+    mkEngine();
     if (!MK.r) return; MK.stamp++; $("#mkFloor").value = project.mock.floor || "studio"; if (project.mock.auto && !project.mock.motion) project.mock.motion = "spin"; project.mock.auto = false; $("#mkMotion").value = project.mock.motion || ""; mkAnimInit(false);
     MK.r.resize(ui.quality < 1 ? 0.6 : 1); mockBuild(false); MK.last = performance.now(); if (!MK.raf) MK.raf = requestAnimationFrame(mockFrame);
   }
@@ -465,8 +473,8 @@
     st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
     st.addEventListener("wheel", e => { if (!MK.r) return; e.preventDefault(); MK.userMoved = true; MK.inertia = null; const g = MK.goal || MK.view; MK.goal = { yaw: MK.view.yaw, pitch: MK.view.pitch, tx: MK.view.tx, ty: MK.view.ty, tz: MK.view.tz, dist: clamp(g.dist * Math.exp(e.deltaY * 0.0014), 40, 6000) }; MK.dirty = true; }, { passive: false });
     st.addEventListener("dblclick", e => { if (e.target.closest(".stage__zoom")) return; if (MK.home) { MK.goal = { ...MK.home }; MK.userMoved = false; } });
-    const cvs = $("#mkCanvas"); cvs.tabIndex = 0;
-    cvs.addEventListener("keydown", e => { const v = MK.view; const k = e.key; if (k === "ArrowLeft") v.yaw += 6; else if (k === "ArrowRight") v.yaw -= 6; else if (k === "ArrowUp") v.pitch = clamp(v.pitch + 5, -89, 89); else if (k === "ArrowDown") v.pitch = clamp(v.pitch - 5, -89, 89); else if (k === "+" || k === "=") v.dist = Math.max(40, v.dist / 1.15); else if (k === "-") v.dist = Math.min(6000, v.dist * 1.15); else return; e.preventDefault(); MK.goal = null; MK.dirty = true; });
+    for (const cvs of [$("#mkCanvas"), $("#mkCanvas3")]) { cvs.tabIndex = 0; /* the keys work on whichever engine draws */
+    cvs.addEventListener("keydown", e => { const v = MK.view; const k = e.key; if (k === "ArrowLeft") v.yaw += 6; else if (k === "ArrowRight") v.yaw -= 6; else if (k === "ArrowUp") v.pitch = clamp(v.pitch + 5, -89, 89); else if (k === "ArrowDown") v.pitch = clamp(v.pitch - 5, -89, 89); else if (k === "+" || k === "=") v.dist = Math.max(40, v.dist / 1.15); else if (k === "-") v.dist = Math.min(6000, v.dist * 1.15); else return; e.preventDefault(); MK.goal = null; MK.dirty = true; }); }
     if (window.ResizeObserver) new ResizeObserver(() => { MK.dirty = true; }).observe(st);
   })();
 

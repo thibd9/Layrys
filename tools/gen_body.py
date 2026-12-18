@@ -629,7 +629,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           </div>
           <div class="prodbar"><div class="seg" id="mkCats" aria-label="Famille de produits"></div><div class="prodstrip" id="mkProducts" aria-label="Produits"></div></div>
           <div class="mock__stage" id="mkStage">
-            <canvas id="mkCanvas" aria-label="Maquette en volume, manipulable"></canvas>
+            <canvas id="mkCanvas" aria-label="Maquette en volume, manipulable"></canvas><canvas id="mkCanvas3" aria-label="Maquette en volume, manipulable" hidden></canvas>
             <div class="mock__cap" id="mkCaption"></div>
             <div class="stage__zoom"><button type="button" id="mkZoomOut" title="Zoom arrière" aria-label="Zoom arrière">[[minus.s]]</button><button type="button" id="mkZoomIn" title="Zoom avant" aria-label="Zoom avant">[[plus.s]]</button><button type="button" id="mkReset" title="Recentrer la vue" aria-label="Recentrer la vue">[[home.s]]</button></div>
             <span class="mock__hint">Glisser : tourner, même par-dessous · Molette : zoomer · Maj + glisser ou clic droit : déplacer · Double-clic : recentrer</span>
