@@ -347,11 +347,13 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
     const STEEL = [0.82, 0.84, 0.88], GOLD = [0.96, 0.78, 0.36];
     /* outer dimensions of bare graded slabs: width, height, thickness, corner radius, name.
        Independent measurements (Card Capsule, Slabster, PreGrade Cards), not manufacturer specifications. CollectAura, PCA and CCC are not listed: their dimensions are not verified. */
-    const SLABS = { psa: [80.25, 135.75, 6.25, 3.2, "PSA"], bgs: [83, 130.75, 8.5, 2.6, "Beckett BGS"], cgc: [80.25, 135, 7.5, 3.4, "CGC"], sgc: [86.25, 138.5, 8.5, 2.6, "SGC"], tag: [80, 134.75, 7.25, 3, "TAG"], psaT: [80.25, 135.75, 10.25, 3.2, "PSA épais"], cgcT: [80.25, 135, 12.5, 3.4, "CGC épais"] };
+    const SLABS = { psa: [80.25, 135.75, 6.25, 3.2, "PSA"], bgs: [83, 130.75, 8.5, 2.6, "Beckett BGS"], cgc: [80.25, 135, 7.5, 3.4, "CGC"], sgc: [86.25, 138.5, 8.5, 2.6, "SGC"], tag: [79.4, 133.35, 7.25, 3, "TAG"], psaT: [80.25, 135.75, 10.25, 3.2, "PSA épais"], cgcT: [80.25, 135, 12.5, 3.4, "CGC épais"] };
     const slabDims = (o, W, H) => { let F = SLABS[o.format] || SLABS.psa; if (o.format === "custom") F = [clampN(+o.cw || 80.25, 60, 160), clampN(+o.ch || 135.75, 90, 240), clampN(+o.cd || 6.25, 3, 25), 3, "sur mesure"]; return [Math.max(F[0], W + 14), Math.max(F[1], H + 40), F[2], F[3], F[4]]; };
 
     /* counter display: packs in 2 or 3 columns; the lid is as deep as the tray, it folds back to become the header */
-    const displayDims = pk => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = N > 24 ? 3 : 2, rows = Math.ceil(N / cols); const step = rows <= 6 ? 9.5 : 6.4; return { N, cols, rows, step, TW: cols * pk.w + (cols + 1) * 3, TD: Math.max(52, Math.round(rows * step + 22)), hf: 25, hb: 62 }; };
+    /* a display as it ships: the boosters stand in columns, one behind the other. 36 packs: two columns of 18 (133 x 121 x 75 mm for 66 mm packs); 30: three of 10; 24: two of 12.
+       Width = the columns, height = a pack plus 4 mm, depth = 4 mm a pack (a measured ten-card pack) plus the board. The height of the lip left at the front is not published */
+    const displayDims = pk => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = N === 36 || N <= 24 ? 2 : 3, rows = Math.ceil(N / cols), step = 4; return { N, cols, rows, step, TW: Math.round(cols * (pk.w - 0.5) + 1), TD: Math.max(30, Math.round(rows * step + 3)), hf: 25, hb: Math.round((pk.h || 117) + 4) }; };
     const binderGrid = o => (o && String(o.grid) === "4") ? [2, 2] : (o && String(o.grid) === "12") ? [4, 3] : [3, 3];
     const binderDims = (W, H, cols = 3, rows = 3) => { const g = 4, pw = W + 4, ph = H + 5, mL = 22; const PW = cols * pw + (cols + 1) * g + mL, PH = rows * ph + (rows + 1) * g; return { g, pw, ph, mL, PW, PH, CW: PW + 14, CH: PH + 16, S: 36 }; };
 
@@ -375,9 +377,9 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
       const poly = (f, pts, d, mats) => { const key = "g" + pts.flat().map(v => (+v).toFixed(1)).join("_") + "_" + d; E.mesh(key, () => Mock3D.polyMesh(pts, d)); for (const g of ["front", "back", "side"]) { const mm = mats[g] || mats.all; if (mm) item(key, g, f, { ...mm }); } };
       const rod = (P, Q, dia, m) => { const V = Mock3D.V; const z = V.norm(V.sub(Q, P)); let x = V.cross([0, 1, 0], z); if (Math.hypot(x[0], x[1], x[2]) < 1e-3) x = [1, 0, 0]; x = V.norm(x); const y = V.cross(z, x); return slab({ o: [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2], x, y, z }, 0, 0, 0, dia, dia, Math.hypot(Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]), dia / 2, Math.min(0.4, dia * 0.3), { all: m }); };
       const cyl = (f, x, y, z, dia, len, m) => slab(f, x, y, z, dia, dia, len, dia / 2, Math.min(0.4, len * 0.3), { all: m });
-      /* magnetic holder (one-touch), after a dimensioned drawing: 73 x 110 x 8.2 mm outside, 64 x 90 mm well, for a standard card */
+      /* magnetic holder (one-touch), after the maker's sheet for the 35 pt holder: 73 x 109.5 x 7.9 mm outside (2-7/8 x 4-5/16 x 5/16 in), 64 x 90 mm well, for a standard card */
       const oneTouch = (f, x, y, z, slot) => {
-        const OW = W + 10, OH = H + 21.5, OD = 8.2, cy = -2.2, ww = W + 0.6, wh = H + 1.2; const bf = frame(f, x, y, z);
+        const OW = W + 10, OH = H + 21.5, OD = 7.9, cy = -2.2, ww = W + 0.6, wh = H + 1.2; const bf = frame(f, x, y, z);
         const face = { kind: 12, layer: 4, color: [0.93, 0.96, 1, 1], p: [1, 0.6, 0.05, 0.012], uv: [ww / 2, wh / 2, cy, 0], cast: 0.2 }; const rim = acrylEdge(0.2, [0.93, 0.98, 1]);
         for (const s of [1, -1]) slab(bf, 0, 0, s * OD / 4, OW, OH, OD / 2 - 0.1, 2.4, 0.55, { front: s > 0 ? face : null, back: s < 0 ? face : null, side: rim });
         const wall = { ...glass(0.03, 0.8, 0, 0, 0.14, [0.95, 0.98, 1]), cast: 0 }; box(bf, 0, cy, 0, ww, wh, 2.6, wall, ["left", "right", "top", "bottom"]);
@@ -387,12 +389,14 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         if (slot >= 0) card(bf, 0, cy, 0, slot); return [OW, OH, OD];
       };
       /* soft sleeve, rigid toploader or semi-rigid holder, centred on its frame; slot < 0 leaves it empty */
-      const holderDims = kind => kind === "sleeve" ? [W + 3, H + 3.5, 0.55] : kind === "semi" ? [W + 21, H + 37, 0.9] : [W + 13.2, H + 13.6, 1.9];
+      /* outside sizes for a 63 x 88 mm card: soft sleeve 66.7 x 92.1 (2-5/8 x 3-5/8 in), semi-rigid 84.1 x 123.8 with a 12.7 mm lip (Card Saver 1), toploader 76.2 x 103.2 with a 69.9 x 98.4 pocket (BCW 3 x 4).
+         Thicknesses are not published: 1.0 for the semi-rigid is a retail figure, 1.5 for the toploader is two 0.305 mm panels plus a 35 pt gap */
+      const holderDims = kind => kind === "sleeve" ? [W + 3.7, H + 4.1, 0.55] : kind === "semi" ? [W + 21.1, H + 35.8, 1] : [W + 13.2, H + 15.2, 1.5];
       const holder = (f, x, y, z, kind, slot) => {
         const [TW, TH, TD] = holderDims(kind); const matte = kind === "sleeve" && o.finish === "matte"; let fr, bk, sd, rad, base;
         if (kind === "sleeve") { fr = plast(0.03, matte ? 0.3 : 1, 0.8, 0.3, { sheen: matte ? 0.14 : 0.5, seam: 1.5, seamA: 0.32, frost: matte ? 0.07 : 0.008, tint: [0.9, 0.94, 1] }); bk = (E.art && E.art["sleeve.back"]) ? { kind: 0, tex: E.tex("sleeveb"), p: [matte ? 0.15 : 0.7, 0, 0, 0] } : (o.tint && o.tint !== "clear") ? solid(HEX(o.tint), matte ? 0.04 : 0.4) : fr; sd = glass(0.16, 0.6); rad = 0.9; base = 1.2; }
-        else if (kind === "semi") { fr = plast(0.05, 1, 1.1, 0.36, { sheen: 0.42, seam: 2, seamA: 0.42, lip: 6.5, frost: 0.012, tint: [0.82, 0.91, 1] }); bk = plast(0.05, 1, 1.1, 0.36, { sheen: 0.2, seam: 2, seamA: 0.42, tint: [0.82, 0.91, 1] }); sd = solid([0.8, 0.89, 0.98], 0.6, 0.5); rad = 3; base = 3.2; }
-        else { fr = plast(0.045, 1, 1.5, 0.46, { sheen: 0.36, seam: 3.4, seamA: 0.5, lip: 2.4, tint: [0.78, 0.88, 1] }); bk = plast(0.045, 1, 1.5, 0.46, { sheen: 0.16, seam: 3.4, seamA: 0.5, tint: [0.78, 0.88, 1] }); sd = solid([0.76, 0.87, 0.98], 0.6, 0.6); rad = 2.5; base = 3; }
+        else if (kind === "semi") { fr = plast(0.05, 1, 1.1, 0.36, { sheen: 0.42, seam: 2, seamA: 0.42, lip: 12.7, frost: 0.012, tint: [0.82, 0.91, 1] }); bk = plast(0.05, 1, 1.1, 0.36, { sheen: 0.2, seam: 2, seamA: 0.42, tint: [0.82, 0.91, 1] }); sd = solid([0.8, 0.89, 0.98], 0.6, 0.5); rad = 3; base = 3.2; }
+        else { fr = plast(0.045, 1, 1.5, 0.46, { sheen: 0.36, seam: 3.15, seamA: 0.5, lip: 2.4, tint: [0.78, 0.88, 1] }); bk = plast(0.045, 1, 1.5, 0.46, { sheen: 0.16, seam: 3.15, seamA: 0.5, tint: [0.78, 0.88, 1] }); sd = solid([0.76, 0.87, 0.98], 0.6, 0.6); rad = 2.5; base = 4.8; }
         const sf = slab(f, x, y, z, TW, TH, TD, rad, kind === "sleeve" ? 0 : 0.2, { front: fr, back: bk, side: sd }); if (kind === "sleeve" && o.double) { const inn = plast(0.02, 1, 0.6, 0.24, { sheen: 0.18, seam: 0.7, seamA: 0.24, tint: [0.92, 0.95, 1] }); slab(sf, 0, -TH / 2 + base + H / 2 + 0.4, 0, W + 1.4, H + 1.4, 0.42, 0.6, 0, { front: inn, back: (E.art && E.art["sleeve.back"]) || (o.tint && o.tint !== "clear") ? null : inn }); }
         if (slot >= 0) card(sf, 0, -TH / 2 + base + H / 2, 0, slot); return [TW, TH, TD];
       };
@@ -483,11 +487,11 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         holder(frame(ROOT, 0, TH / 2 + 0.3, 0, 0, -5, 0), 0, 0, 0, id, 0); contact(0, 0, TW, TD + 1.5, 0, 0.42, 1.8); ext = [TW * 1.7, TH * 1.45]; target = [0, TH * 0.5, 0];
         caption = id === "sleeve" ? `Pochette souple · ${fx(TW)} × ${fx(TH)} mm` : id === "semi" ? `Étui semi-rigide · ${fx(TW)} × ${fx(TH)} mm · envoi en gradation` : `Toploader rigide · ${fx(TW)} × ${fx(TH)} mm`;
       } else if (id === "onetouch") {
-        const OW = W + 10, OH = H + 21.5, OD = 8.2; floor(0, 300);
+        const OW = W + 10, OH = H + 21.5, OD = 7.9; floor(0, 300);
         oneTouch(frame(ROOT, 0, OH / 2 + 0.2, 0, 0, -4, 0), 0, 0, 0, 0); contact(0, 0, OW * 0.98, OD + 2, 0, 0.5); ext = [OW * 1.7, OH * 1.45]; target = [0, OH * 0.5, 0]; cam = { yaw: -22, pitch: 8 };
-        caption = `Boîtier magnétique · ${Math.round(OW)} × ${Math.round(OH)} × 8,2 mm · logement ${Math.round(W + 0.6)} × ${Math.round(H + 1.2)} mm`;
+        caption = `Boîtier magnétique · ${String(OW).replace(".", ",")} × ${String(OH).replace(".", ",")} × 7,9 mm · logement ${Math.round(W + 0.6)} × ${Math.round(H + 1.2)} mm`;
       } else if (id === "stand") {
-        const top = o.inside === "toploader"; const [OW, OH, OD] = top ? holderDims("toploader") : [W + 10, H + 21.5, 8.2]; const model = o.model || "easel"; floor(0, 340); const ac = acryl(); let name = "";
+        const top = o.inside === "toploader"; const [OW, OH, OD] = top ? holderDims("toploader") : [W + 10, H + 21.5, 7.9]; const model = o.model || "easel"; floor(0, 340); const ac = acryl(); let name = "";
         /* the holder leans back by a degrees, its bottom edge centred at height y0 and depth z0 */
         const put = (y0, z0, a) => { const HF = frame(ROOT, 0, y0 + (OH / 2) * Math.cos(a * D), z0 - (OH / 2) * Math.sin(a * D), 0, -a, 0); if (top) holder(HF, 0, 0, 0, "toploader", 0); else oneTouch(HF, 0, 0, 0, 0); return HF; };
         if (model === "block") {
@@ -550,7 +554,8 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         const lg = [0.25 + led[0] * 0.6, 0.25 + led[1] * 0.6, 0.25 + led[2] * 0.6]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg;
         ext = [FW * 1.12, FH * 1.25]; target = [0, FH / 2, 0]; cam = { yaw: -16, pitch: 5 }; caption = `Vitrine LED · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · 14 slabs format ${name}`;
       } else if (id === "acryl1" || id === "acryl3") {
-        const tri = id === "acryl3", px = W + 18; const BW = tri ? 3 * W + 4 * 18 : W + 46, BH = H + (tri ? 52 : 56), BD = clampN(o.thick || 20, 10, 40); const lit = o.led ? HEX(o.led) : null, bh2 = lit ? 15 : 0; floor(-BH / 2 - bh2, tri ? 460 : 340);
+        const tri = id === "acryl3", px = W + 18; /* single block: 94 x 130 mm, 12 mm thick as sold (a retail listing; makers publish no drawing); 25.4 mm is the one-inch block. The triple block has no published size */
+        const BW = tri ? 3 * W + 4 * 18 : W + 31, BH = H + (tri ? 52 : 42), BD = clampN(o.thick || (tri ? 20 : 12), 10, 40); const lit = o.led ? HEX(o.led) : null, bh2 = lit ? 15 : 0; floor(-BH / 2 - bh2, tri ? 460 : 340);
         const bf = slab(ROOT, 0, 0, 0, BW, BH, BD, 1.5, 0.9, { front: glass(0.045, 1, 2.6, 0.58, 0, [0.9, 0.96, 1]), back: glass(0.045, 1, 2.6, 0.58, 0, [0.9, 0.96, 1]), side: lit ? glass(0.42, 1, 0, 0, 0.35, [0.45 + lit[0] * 0.55, 0.45 + lit[1] * 0.55, 0.45 + lit[2] * 0.55]) : acrylEdge(0.3) });
         for (const s of [1, -1]) quad(s > 0 ? frame(bf, 0, 0, BD / 2 + 0.06) : flipF(frame(bf, 0, 0, -BD / 2 - 0.06)), 0, 0, 0, BW - 5, BH - 5, { ...glass(0, 0.6, 0.6, 0.3), rad: 0.8, cast: 0 });
         if (lit) { slab(frame(ROOT, 0, -BH / 2 - bh2 / 2, 0, 0, -90, 0), 0, 0, 0, BW + 12, BD + 20, bh2, 3, 1, { all: solid([0.04, 0.04, 0.05], 0.5) }); quad(frame(ROOT, 0, -BH / 2 + 0.25, 0, 0, -90, 0), 0, 0, 0, BW - 3, BD - 3, { kind: 10, color: [lit[0], lit[1], lit[2], 1], p: [1.6, 0, 0, 0], clip: 0, cast: 0, layer: 3 }); for (const s of [1, -1]) quad(s > 0 ? frame(bf, 0, 0, BD / 2 + 0.3) : flipF(frame(bf, 0, 0, -BD / 2 - 0.3)), 0, -BH * 0.19, 0, BW, BH * 0.62, { kind: 10, layer: 4, color: [lit[0], lit[1], lit[2], 1], p: [0.5, 2.2, 1, 0], clip: 0, cast: 0 }); quad(bf, 0, -BH / 2 + 1.2, BD / 2 + 0.35, BW - 2, 2.4, { kind: 10, layer: 4, color: [lit[0], lit[1], lit[2], 1], p: [1.5, 0, 0, 0], clip: 0, cast: 0 }); }
@@ -560,7 +565,7 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
           cyl(bf, x, y, 0, 3, BD - 0.4, metal(STEEL, 0.85)); for (const s of [1, -1]) { cyl(bf, x, y, s * (BD / 2 + 0.55), 9, 1.5, metal(STEEL, 0.92)); const hf = s > 0 ? frame(bf, x, y, BD / 2 + 1.34) : flipF(frame(bf, x, y, -BD / 2 - 1.34)); quad(hf, 0, 0, 0, 9, 9, { kind: 4, layer: 3, color: [STEEL[0], STEEL[1], STEEL[2], 1], cull: true }); }
         }
         contact(0, 0, BW + (lit ? 12 : 0), BD + (lit ? 20 : 0), 0, 0.5); ext = tri ? [BW * 1.22, BH * 1.5] : [BW * 1.5, BH * 1.3]; target = [0, -bh2 / 2, 0]; cam = { yaw: tri ? -20 : -24, pitch: 8 };
-        caption = tri ? `Bloc acrylique triple · ${BW} × ${BH} × ${BD} mm · 6 vis inox` : `Bloc acrylique · ${BW} × ${BH} × ${BD} mm · 4 vis inox`; if (lit) { caption += " · socle lumineux"; const lg = [0.2 + lit[0] * 0.5, 0.2 + lit[1] * 0.5, 0.2 + lit[2] * 0.5]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg; }
+        caption = tri ? `Bloc acrylique triple · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 6 vis inox · format indicatif` : `Bloc acrylique · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 4 vis inox`; if (lit) { caption += " · socle lumineux"; const lg = [0.2 + lit[0] * 0.5, 0.2 + lit[1] * 0.5, 0.2 + lit[2] * 0.5]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg; }
       } else if (id === "frame1" || id === "frame3") {
         /* picture frame: a moulding with a real profile (outer rail, cove, inner lip), fillet, glass behind the rabbet, bevel-cut mat, kraft back with its hanger */
         const tri = id === "frame3"; const prof = o.profile || "step"; const bar = prof === "float" ? 9 : prof === "wide" ? 23 : 15, dep = tri ? 34 : prof === "float" ? 32 : 26;
@@ -622,13 +627,13 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         poly({ o: pt(G, -TWd / 2, 0, 0), x: G.z, y: G.y, z: mul(G.x, -1) }, [[-TD / 2, 0], [TD / 2, 0], [TD / 2, fh], [-TD / 2, hb]], 1, { front: art("boxs"), back: inner, side: outer });
         /* lid, hinged on the back wall: flat on the box when closed, standing as the header when open (its inner face carries the header art) */
         slab(frame(G, 0, hb + 0.6, -TD / 2 - 0.7 * e, 0, mx(90, -7, eback(t)), 0), 0, hd / 2, 0, TWd, hd, 1, 6, 0, { front: art("boxf"), back: art("boxtop", [1, 0, -1, 1]), side: outer });
-        if (t > 0.03) for (let k = 0; k < N; k++) { const c = k % cols, r = Math.floor(k / cols); const lean = mx(30, 9, rows > 1 ? r / (rows - 1) : 1); const pf = pillow(frame(G, (c - (cols - 1) / 2) * (PW + 3), 2 + r * 0.2, TD / 2 - 12 - r * step, 0, -mx(63, lean, eio(clampN((t - 0.1) / 0.9, 0, 1))), 0), 0, PH / 2, 0, PW, PH, 5.5, E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack) scenePack = pf; }
+        if (t > 0.03) for (let k = 0; k < N; k++) { const c = k % cols, r = Math.floor(k / cols); const lean = mx(13, 2, rows > 1 ? r / (rows - 1) : 1); const pf = pillow(frame(G, (c - (cols - 1) / 2) * (PW - 0.5), 1.2, TD / 2 - 3.6 - r * step, 0, -mx(63, lean, eio(clampN((t - 0.1) / 0.9, 0, 1))), 0), 0, PH / 2, 0, PW, PH, 3.8, E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack) scenePack = pf; }
         const zc = -36 + TD / 2 + 21 + H / 2; if (withCards && t > 0.38) { const z0 = G.o[2] + TD / 2 - H / 2 - 4; [[-(W + 12.5), zc - 2, 14], [2, zc + 5, -7], [W + 14.5, zc - 3, 11]].forEach(([x, z, r], i) => { const s = eout(clampN((t - 0.38 - i * 0.05) / 0.5, 0, 1)), cx = x * s, cz = mx(z0, z, s); card(frame(ROOT, cx, T / 2 + 0.05, cz, r * s, -90, 0), 0, 0, 0, i); if (s > 0.6) contact(cx, cz, W, H, r * s, 0.3 * (s - 0.6) / 0.4, 1.6); }); }
-        contact(0, G.o[2], TWd, TD, 0, 0.5, 3); const eo = withCards ? [Math.max(258, TWd * 1.8), Math.max(258, (hb + hd) * 1.6)] : [TWd * 1.4, (hb + Math.max(hd, 56)) * 1.25], to = withCards ? [0, 60, 26] : [0, (hb + hd) * 0.45, -8];
+        contact(0, G.o[2], TWd, TD, 0, 0.5, 3); const eo = withCards ? [Math.max(258, TWd * 1.8), Math.max(258, (hb + hd) * 1.9)] : [TWd * 1.4, (hb + Math.max(hd, 56)) * 1.25], to = withCards ? [0, Math.max(60, (hb + hd) * 0.4), 26] : [0, (hb + hd) * 0.45, -8];
         ext = [mx(TWd * 1.75, eo[0], e), mx(hb * 3.3, eo[1], e)]; target = [0, mx(hb * 0.5, to[1], e), mx(0, to[2], e)]; cam = { yaw: -22, pitch: 22 };
         caption = `Display ${t > 0.5 ? "ouvert" : "fermé"} · ${N} boosters (${cols} × ${rows}) · ${TWd} × ${TD} × ${hb} mm`;
       } else if (id === "etb" || id === "deckbox") {
-        const etb = id === "etb"; const [bw, bh, bd] = etb ? [191, 165, 89] : [72, 95, 45]; floor(0, etb ? 560 : 340); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), e = eio(t);
+        const etb = id === "etb"; const [bw, bh, bd] = etb ? [188, 166, 90] : [76, 98.5, 75]; /* a boxed set as retailers list it; a 100+ deck case after its maker's sheet */ floor(0, etb ? 560 : 340); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), e = eio(t);
         const seam = etb ? 0.2 : 0.72, hB = bh * seam, hL = bh - hB; const colr = HEX(E.pack.color), dark = [colr[0] * 0.32, colr[1] * 0.32, colr[2] * 0.32]; const fk = etb ? "boxf" : "boxdeck";
         const face = (n, v0, v1) => ({ kind: 0, tex: E.tex(n === "front" || n === "back" ? fk : "boxs"), p: [0.7, 0, 0, 0], cull: true, clip: 0, uv: [0, 1 - v0, 1, -(v1 - v0)] });
         box(ROOT, 0, hB / 2, 0, bw, hB, bd, n => n === "top" ? null : n === "bottom" ? solid(colr, 0.2) : face(n, 0, seam)); box(ROOT, 0, hB / 2 + 0.5, 0, bw - 1.4, hB - 1, bd - 1.4, n => n === "top" ? null : { ...solid(dark, 0.05), clip: 0 });
@@ -639,16 +644,16 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         else { const LF = frame(ROOT, 0, hB, -bd / 2, 0, -112 * eback(t), 0); box(LF, 0, hL / 2, bd / 2, bw + 0.5, hL, bd + 0.5, lidFace); box(LF, 0, hL / 2 - 0.5, bd / 2, bw - 0.9, hL - 1, bd - 0.9, lidIn); }
         if (t < 0.02) box(ROOT, 0, hB, 0, bw + 0.25, 0.7, bd + 0.25, n => (n === "top" || n === "bottom") ? null : { ...solid([0, 0, 0], 0, 0.45), layer: 3, cast: 0 });
         contact(0, 0, bw, bd, 0, 0.5, 3); ext = [bw * (1.6 + (etb ? 0.25 : 0) * e), (bh + (etb ? 0 : 26) * e) * 1.5]; target = [etb ? bw * 0.06 * e : 0, bh * 0.5 + (etb ? -bh * 0.08 : 10) * e, -(etb ? bd * 0.5 : 14) * e]; cam = { yaw: -30, pitch: 14 + 10 * e };
-        caption = (etb ? "Coffret · ≈ 191 × 165 × 89 mm" : "Deck box · ≈ 72 × 95 × 45 mm · 60 à 100 cartes") + (t > 0.5 ? " · ouvert" : "");
+        caption = (etb ? "Coffret · 188 × 166 × 90 mm" : "Deck box 100+ · 76 × 98,5 × 75 mm") + (t > 0.5 ? " · ouvert" : "");
       } else if (id === "playmat") {
-        /* neoprene playmat, 24 x 14 inches, with a deck and a few cards in play */
-        const MW = 610, MH = 355, MT = 2; floor(0, 900); const G = frame(ROOT, 0, MT / 2, 0, 0, -90, 0); const rubber = solid([0.05, 0.05, 0.055], 0.05, 1, [3, 0.12]);
+        /* neoprene playmat, 24 x 13.5 inches, with a deck and a few cards in play */
+        const MW = 610, MH = 343, MT = 2; floor(0, 900); const G = frame(ROOT, 0, MT / 2, 0, 0, -90, 0); const rubber = solid([0.05, 0.05, 0.055], 0.05, 1, [3, 0.12]);
         slab(G, 0, 0, 0, MW, MH, MT, 7, 0.4, { front: { kind: 0, tex: E.tex("mat"), p: [0.1, 0, 0, 0] }, back: rubber, side: rubber });
         if (o.stitch !== "0") ring(G, 0, 0, 0.1, MW + 0.8, MH + 0.8, MT + 0.5, 7.4, 3.2, 4.2, solid(HEX(o.stitchColor || "#101012"), 0.08, 1, [3, 0.3]));
         const nd = 40, th = nd * T, DF = frame(ROOT, MW * 0.37, MT + th / 2, MH * 0.1, 5, -90, 0);
         slab(DF, 0, 0, 0, W, H, th, R, 0, { front: { kind: 0, tex: E.tex("s0f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s0b"), p: [1, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, nd, ec.core, 0] } }); slots[0] = { c: pt(DF, 0, 0, th / 2), r: DF.x, u: DF.y, n: DF.z };
         const k = clampN(Math.round(o.count || 4), 1, 5); for (let i = 0; i < k; i++) card(frame(ROOT, (i - (k - 1) / 2) * (W + 10) - MW * 0.07, MT + T / 2 + 0.06, -MH * 0.04 + (i % 2) * 3, i % 2 ? 2.5 : -2, -90, 0), 0, 0, 0, i + 1);
-        contact(0, 0, MW, MH, 0, 0.5, 4); ext = [MW * 1.06, MH * 1.2]; target = [0, 0, 14]; cam = { yaw: -12, pitch: 52 }; caption = `Tapis de jeu · 610 × 355 × 2 mm · néoprène${o.stitch !== "0" ? ", bords cousus" : ", coupe franche"}`;
+        contact(0, 0, MW, MH, 0, 0.5, 4); ext = [MW * 1.06, MH * 1.2]; target = [0, 0, 14]; cam = { yaw: -12, pitch: 52 }; caption = `Tapis de jeu · 610 × 343 mm · néoprène${o.stitch !== "0" ? ", bords cousus" : ", coupe franche"}`;
       } else if (id === "tin") {
         /* collector tin: pressed metal body, printed lid that lifts off */
         const TW = 170, TDp = 115, THt = 46, LH = 10; floor(0, 520); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), e = eio(t); const mx = (a, b, k) => a + (b - a) * k;
@@ -658,17 +663,17 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         const LF = frame(ROOT, 0, mx(THt - LH / 2 + 1.2, (TDp + 1.6) / 2 + 0.4, e) + Math.sin(e * Math.PI) * 34, mx(0, -(TDp / 2 + 20), e), 0, mx(-90, -11, e), 0);
         slab(LF, 0, 0, 0, TW + 1.8, TDp + 1.8, LH, 14.9, 1.6, { front: { kind: 0, tex: E.tex("tinlid"), p: [1, 0, 0, 0] }, back: inside, side: body });
         contact(0, 0, TW, TDp, 0, 0.5, 3); ext = [TW * 1.5, mx(THt * 3.6, (TDp + THt) * 1.3, e)]; target = [0, mx(THt * 0.5, TDp * 0.42, e), mx(0, -TDp * 0.3, e)]; cam = { yaw: -24, pitch: mx(34, 24, e) };
-        caption = `Boîte métal · 170 × 115 × 46 mm · couvercle illustré${t > 0.5 ? " · ouverte" : ""}`;
+        caption = `Boîte métal · ≈ 170 × 115 × 46 mm (format indicatif) · couvercle illustré${t > 0.5 ? " · ouverte" : ""}`;
       } else if (id === "coin") {
         /* game coin: one standing, one lying to show the reverse */
-        const DI = 37, CT = 2.8; floor(0, 240); const mc = o.metal === "silver" ? STEEL : o.metal === "copper" ? [0.86, 0.5, 0.32] : GOLD; const edge = metal(mc, 0.9), ff = k => ({ kind: 0, tex: E.tex(k), p: [1, 0, 0, 0] });
+        const DI = 34, CT = 2.1; floor(0, 240); const mc = o.metal === "silver" ? STEEL : o.metal === "copper" ? [0.86, 0.5, 0.32] : GOLD; const edge = metal(mc, 0.9), ff = k => ({ kind: 0, tex: E.tex(k), p: [1, 0, 0, 0] });
         slab(frame(ROOT, -DI * 0.35, DI / 2 + 0.2, 0, -16, -9, 0), 0, 0, 0, DI, DI, CT, DI / 2, 0.5, { front: ff("coinf"), back: ff("coinb"), side: edge });
         slab(frame(ROOT, DI * 0.72, CT / 2 + 0.1, DI * 0.42, 24, -90, 0), 0, 0, 0, DI, DI, CT, DI / 2, 0.5, { front: ff("coinb"), back: ff("coinf"), side: edge });
         contact(-DI * 0.35, 0, DI * 0.9, CT + 3, -16, 0.45, 1.6); contact(DI * 0.72, DI * 0.42, DI, DI, 0, 0.4, 2);
-        ext = [DI * 3.3, DI * 2.1]; target = [DI * 0.15, DI * 0.42, 6]; cam = { yaw: -14, pitch: 16 }; caption = "Pièce de jeu · Ø 37 mm · épaisseur 2,8 mm";
+        ext = [DI * 3.3, DI * 2.1]; target = [DI * 0.15, DI * 0.42, 6]; cam = { yaw: -14, pitch: 16 }; caption = "Pièce de jeu · Ø 34 mm · épaisseur 2,1 mm";
       } else if (id === "storage") {
         /* cardboard storage box with a row of cards and index dividers */
-        const cap = String(o.cap) === "400" ? 400 : 800, BL = cap === 400 ? 200 : 375, BWd = 70, BHt = 95, wt = 1.6; floor(0, 640); const cb = { ...solid([0.93, 0.92, 0.89], 0.05, 1, [1.4, 0.06]), clip: 0 }, cin = { ...solid([0.84, 0.83, 0.79], 0.03, 1, [1.4, 0.06]), clip: 0 };
+        const cap = String(o.cap) === "400" ? 400 : 800, BL = cap === 400 ? 200 : 381, BWd = 76, BHt = cap === 400 ? 105 : 102, wt = 3; /* outside of the 400 and 800 count boxes, after their maker's sheets */ floor(0, 640); const cb = { ...solid([0.93, 0.92, 0.89], 0.05, 1, [1.4, 0.06]), clip: 0 }, cin = { ...solid([0.84, 0.83, 0.79], 0.03, 1, [1.4, 0.06]), clip: 0 };
         box(ROOT, 0, BHt / 2, 0, BL, BHt, BWd, n => n === "top" ? null : cb); box(ROOT, 0, BHt / 2 + 0.7, 0, BL - 2 * wt, BHt - 1.4, BWd - 2 * wt, n => n === "top" ? null : cin);
         const nC = Math.round(cap * 0.62), len = nC * T, cx = -BL / 2 + wt + 3 + len / 2, CF = frame(ROOT, cx, 2 + H / 2, 0, 90, -4, 0);
         slab(CF, 0, 0, 0, W, H, len, R, 0, { front: { kind: 0, tex: E.tex("s0f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s0b"), p: [1, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, nC, ec.core, 0] } }); slots[0] = { c: pt(CF, 0, 0, len / 2), r: CF.x, u: CF.y, n: CF.z };

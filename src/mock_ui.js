@@ -3,8 +3,8 @@
     ["Cartes", [["card", "Carte seule", "épaisseur 0,33 mm", "card", 1], ["fan", "Éventail", "2 à 9 cartes", "fan", 0], ["row", "Rangée", "2 à 7 cartes", "row", 0], ["stack", "Pile de cartes", "tranche réelle", "pile", 0]]],
     ["Protections", [["sleeve", "Pochette", "souple", "card", 1], ["toploader", "Toploader", "rigide 3 × 4", "case", 1], ["semi", "Semi-rigide", "envoi en gradation", "case", 1], ["onetouch", "Boîtier magnétique", "one-touch 35 pt", "case", 1], ["slab", "Slab gradé", "PSA, BGS, CGC, SGC, TAG", "slab", 1]]],
     ["Présentation", [["stand", "Supports", "chevalets et socles", "case", 1], ["riser", "Gradins", "6 slabs", "slab", 6], ["wall9", "Cadre mural 3 × 3", "9 slabs", "grid", 9], ["led14", "Vitrine LED", "14 slabs éclairés", "slab", 14], ["acryl1", "Bloc acrylique", "1 carte, 4 vis", "block", 1], ["acryl3", "Bloc triple", "3 cartes, 6 vis", "block", 3], ["frame1", "Carte encadrée", "passe-partout", "frame", 1], ["frame3", "Cadre triptyque", "3 boîtiers", "frame", 3], ["binder", "Classeur", "s'ouvre, 9 pochettes", "grid", 9]]],
-    ["Accessoires", [["playmat", "Tapis de jeu", "610 × 355 mm, néoprène", "mat", 5], ["coin", "Pièce de jeu", "Ø 37 mm", "coin", 0], ["storage", "Boîte de rangement", "400 ou 800 cartes", "boxo", 1]]],
-    ["Emballages", [["tin", "Boîte métal", "couvercle illustré", "tin", 1], ["booster", "Booster", "sachet soudé", "booster", 0], ["blister", "Blister", "booster sous coque", "booster", 0], ["display", "Display", "12, 24 ou 36 boosters", "cube", 0], ["etb", "Coffret", "boîte fermée", "cube", 0], ["deckbox", "Deck box", "60 à 100 cartes", "cube", 0]]],
+    ["Accessoires", [["playmat", "Tapis de jeu", "610 × 343 mm, néoprène", "mat", 5], ["coin", "Pièce de jeu", "Ø 34 mm", "coin", 0], ["storage", "Boîte de rangement", "400 ou 800 cartes", "boxo", 1]]],
+    ["Emballages", [["tin", "Boîte métal", "couvercle illustré", "tin", 1], ["booster", "Booster", "sachet soudé", "booster", 0], ["blister", "Blister", "booster sous coque", "booster", 0], ["display", "Display", "24, 30 ou 36 boosters", "cube", 0], ["etb", "Coffret", "boîte fermée", "cube", 0], ["deckbox", "Deck box", "100 cartes et plus", "cube", 0]]],
   ];
   /* lighting moods: key light direction (azimuth from the front, elevation), colours, fill, ambient, rim, environment, shadow strength, and the light used for the holographic render of the cards */
   const AMBIANCES = [
@@ -49,10 +49,10 @@
   function mkArtFaces(id) {
     const p = project.pack, d = fmtDims(); const bo = [["booster.front", "Face avant du sachet", p.boosterW, p.boosterH], ["booster.back", "Dos du sachet", p.boosterW, p.boosterH]];
     if (id === "booster") return bo; if (id === "blister") return [["blister.card", "Carton du blister", p.boosterW + 36, p.boosterH + 70], ...bo];
-    if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, packs: p.packs }); return [["display.lid", "Fronton (intérieur du couvercle)", D.TW, D.TD], ["display.top", "Dessus du couvercle", D.TW, D.TD], ["display.front", `Face avant (ouvert, seuls les ${D.hf} mm du bas restent)`, D.TW, D.hb], ["display.side", "Côtés", D.TD, D.hb], ...bo]; }
-    if (id === "etb") return [["etb.front", "Faces avant et arrière", 191, 165], ["etb.side", "Côtés", 89, 165], ["etb.top", "Dessus", 191, 89]];
-    if (id === "deckbox") return [["deck.front", "Faces avant et arrière", 72, 95], ["deck.side", "Côtés", 45, 95], ["deck.top", "Dessus", 72, 45]];
-    if (id === "playmat") return [["playmat.face", "Face du tapis", 610, 355]]; if (id === "tin") return [["tin.lid", "Couvercle", 172, 117]]; if (id === "coin") return [["coin.front", "Côté face", 37, 37], ["coin.back", "Côté pile", 37, 37]]; if (id === "sleeve") return [["sleeve.back", "Dos de la pochette", d.w + 3, d.h + 3.5]];
+    if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs: p.packs }); return [["display.lid", "Fronton (intérieur du couvercle)", D.TW, D.TD], ["display.top", "Dessus du couvercle", D.TW, D.TD], ["display.front", `Face avant (ouvert, seuls les ${D.hf} mm du bas restent)`, D.TW, D.hb], ["display.side", "Côtés", D.TD, D.hb], ...bo]; }
+    if (id === "etb") return [["etb.front", "Faces avant et arrière", 188, 166], ["etb.side", "Côtés", 90, 166], ["etb.top", "Dessus", 188, 90]];
+    if (id === "deckbox") return [["deck.front", "Faces avant et arrière", 76, 98.5], ["deck.side", "Côtés", 75, 98.5], ["deck.top", "Dessus", 76, 75]];
+    if (id === "playmat") return [["playmat.face", "Face du tapis", 610, 343]]; if (id === "tin") return [["tin.lid", "Couvercle", 172, 117]]; if (id === "coin") return [["coin.front", "Côté face", 34, 34], ["coin.back", "Côté pile", 34, 34]]; if (id === "sleeve") return [["sleeve.back", "Dos de la pochette", d.w + 3.7, d.h + 4.1]];
     if (id === "binder") { const B = MockScenes.binderDims(d.w, d.h, ...MockScenes.binderGrid(mkOpts())); return [["binder.cover", "Couverture", B.CW, B.CH], ["binder.spine", "Dos du classeur", B.S, B.CH]]; }
     return [];
   }
@@ -176,13 +176,13 @@
       MK.packDoc = { id: "pack", layers: [l], stock: p.boxColor, coat: 0.5 }; MK.packAspect = ca; r.upload(r.tex("packb"), faceTex("booster.back", p.boosterW, p.boosterH, packBack, 512, 1024));
     } else MK.packDoc = null;
     if (id === "blister") r.upload(r.tex("blister"), faceTex("blister.card", p.boosterW + 36, p.boosterH + 70, blisterCard));
-    if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, packs: p.packs }); r.upload(r.tex("boxf"), faceTex("display.lid", D.TW, D.TD, () => boxArt(D.TW / D.TD, `${D.N} BOOSTERS · ${p.cards} CARTES`))); r.upload(r.tex("boxtop"), faceTex("display.top", D.TW, D.TD, () => boxPlain(D.TW, D.TD, p.title, p.sub || `${D.N} boosters`), 1024, 512)); r.upload(r.tex("boxfront"), faceTex("display.front", D.TW, D.hb, () => displayFront(D), 1024, 512)); r.upload(r.tex("boxs"), faceTex("display.side", D.TD, D.hb, () => boxPlain(D.TD, D.hb, p.sub || p.title), 1024, 512)); }
-    if (id === "etb") { r.upload(r.tex("boxf"), faceTex("etb.front", 191, 165, () => boxArt(191 / 165, "COFFRET"))); r.upload(r.tex("boxs"), faceTex("etb.side", 89, 165, () => boxPlain(89, 165, p.title, p.sub), 512, 1024)); r.upload(r.tex("boxt"), faceTex("etb.top", 191, 89, () => boxPlain(191, 89, p.title, "boosters, pochettes, dés"), 1024, 512)); }
-    if (id === "deckbox") { r.upload(r.tex("boxdeck"), faceTex("deck.front", 72, 95, () => boxArt(72 / 95, "DECK"))); r.upload(r.tex("boxs"), faceTex("deck.side", 45, 95, () => boxPlain(45, 95, p.title), 512, 1024)); r.upload(r.tex("boxt"), faceTex("deck.top", 72, 45, () => boxPlain(72, 45, p.title), 1024, 512)); }
+    if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs: p.packs }); r.upload(r.tex("boxf"), faceTex("display.lid", D.TW, D.TD, () => boxArt(D.TW / D.TD, `${D.N} BOOSTERS · ${p.cards} CARTES`))); r.upload(r.tex("boxtop"), faceTex("display.top", D.TW, D.TD, () => boxPlain(D.TW, D.TD, p.title, p.sub || `${D.N} boosters`), 1024, 512)); r.upload(r.tex("boxfront"), faceTex("display.front", D.TW, D.hb, () => displayFront(D), 1024, 512)); r.upload(r.tex("boxs"), faceTex("display.side", D.TD, D.hb, () => boxPlain(D.TD, D.hb, p.sub || p.title), 1024, 512)); }
+    if (id === "etb") { r.upload(r.tex("boxf"), faceTex("etb.front", 188, 166, () => boxArt(188 / 166, "COFFRET"))); r.upload(r.tex("boxs"), faceTex("etb.side", 90, 166, () => boxPlain(90, 166, p.title, p.sub), 512, 1024)); r.upload(r.tex("boxt"), faceTex("etb.top", 188, 90, () => boxPlain(188, 90, p.title, "boosters, pochettes, dés"), 1024, 512)); }
+    if (id === "deckbox") { r.upload(r.tex("boxdeck"), faceTex("deck.front", 76, 98.5, () => boxArt(76 / 98.5, "DECK"))); r.upload(r.tex("boxs"), faceTex("deck.side", 75, 98.5, () => boxPlain(75, 98.5, p.title), 512, 1024)); r.upload(r.tex("boxt"), faceTex("deck.top", 76, 75, () => boxPlain(76, 75, p.title), 1024, 1024)); }
     if (id === "frame1" && mkOpts().plate) r.upload(r.tex("plate"), plateTex());
-    if (id === "playmat") r.upload(r.tex("mat"), faceTex("playmat.face", 610, 355, matDefault, 2048, 1024));
+    if (id === "playmat") r.upload(r.tex("mat"), faceTex("playmat.face", 610, 343, matDefault, 2048, 1024));
     if (id === "tin") r.upload(r.tex("tinlid"), faceTex("tin.lid", 172, 117, () => boxArt(172 / 117, "ÉDITION COLLECTOR")));
-    if (id === "coin") { r.upload(r.tex("coinf"), faceTex("coin.front", 37, 37, () => coinFace(false), 512, 512)); r.upload(r.tex("coinb"), faceTex("coin.back", 37, 37, () => coinFace(true), 512, 512)); }
+    if (id === "coin") { r.upload(r.tex("coinf"), faceTex("coin.front", 34, 34, () => coinFace(false), 512, 512)); r.upload(r.tex("coinb"), faceTex("coin.back", 34, 34, () => coinFace(true), 512, 512)); }
     if (id === "sleeve") { const sb = mkArtImg("sleeve.back"); if (sb) r.upload(r.tex("sleeveb"), coverTo(sb, fmtDims().w + 3, fmtDims().h + 3.5, 512, 1024)); }
     if (id === "binder") { const B = MockScenes.binderDims(fmtDims().w, fmtDims().h, ...MockScenes.binderGrid(mkOpts())); r.upload(r.tex("bcover"), faceTex("binder.cover", B.CW, B.CH, binderCover)); r.upload(r.tex("bspine"), faceTex("binder.spine", B.S, B.CH, binderSpine, 128, 1024)); }
   }
@@ -287,7 +287,8 @@
   function mockInvalidate(rebuild) { MK.stamp++; MK.texReady.clear(); if (ui.page !== "maquettes" || !MK.r) return; if (rebuild) mockBuild(false); else { MK.texDirty = true; MK.dirty = true; } }
   function binderPlay(goal) { MK.anim.goal = goal; MK.dirty = true; }
   /* the engine a product is drawn with: three.js for the products already moved to it, the first engine for the others. Each engine has its own canvas */
-  const MK3 = new Set(["acryl1", "acryl3", "slab", "onetouch"]);
+  /* every product is drawn with three.js; a name listed in MK1 goes back to the first engine */
+  const MK1 = new Set([]), MK3 = { has: id => !MK1.has(id) };
   function mkEngine() {
     let r = null; if (MK3.has(mkProd()[0]) && window.THREE && !MK.fail3) { if (!MK.r3) { try { MK.r3 = Mock3T.create($("#mkCanvas3")); } catch (e) { console.error(e); MK.fail3 = true; } } r = MK.r3 || null; }
     if (!r) { if (!MK.r1 && !MK.failed) { try { MK.r1 = Mock3D.create($("#mkCanvas")); } catch (e) { console.error(e); MK.failed = true; $("#mkCaption").textContent = "WebGL n'est pas disponible : les maquettes en volume ne peuvent pas s'afficher."; } } r = MK.r1 || null; }
@@ -385,7 +386,7 @@
     if (id === "acryl3") sel("Socle lumineux", [["", "Sans socle"], ["#ffffff", "LED blanches"], ["#66b3ff", "LED bleues"], ["#ff5fd0", "LED roses"], ["#ffcf70", "LED ambrées"]], o.led || "", v => { o.led = v; });
     if (id === "display") { sel("Format du display", [["12", "12 boosters"], ["24", "24 boosters"], ["36", "36 boosters"]].concat([12, 24, 36].includes(+p.packs) ? [] : [[String(p.packs), p.packs + " boosters"]]), String(p.packs), v => { p.packs = +v; $("#packsPerBox").value = p.packs; }); sel("Cartes posées devant", [["", "Trois cartes"], ["0", "Aucune"]], o.cards === "0" ? "0" : "", v => { o.cards = v; }); }
     if (id === "binder") { const np = MockScenes.binderGrid(o)[0] * MockScenes.binderGrid(o)[1]; sel("Pochettes par page", [["4", "4 pochettes (2 × 2)"], ["9", "9 pochettes (3 × 3)"], ["12", "12 pochettes (4 × 3)"]], String(o.grid || "9"), v => { o.grid = v; MK.anim.page = MK.anim.pageGoal = 0; }); sel("Feuillets", [1, 2, 3].map(k => [String(k), `${k} feuillet${k > 1 ? "s" : ""}, ${k * 2 * np} cartes`]), String(clamp(Math.round(o.sheets || 2), 1, 3)), v => { o.sheets = +v; MK.anim.page = MK.anim.pageGoal = 0; }); }
-    if (id === "acryl1" || id === "acryl3") sel("Épaisseur du bloc", [["15", "15 mm"], ["20", "20 mm"], ["30", "30 mm"]], String(o.thick || 20), v => { o.thick = +v; });
+    if (id === "acryl1" || id === "acryl3") sel("Épaisseur du bloc", [["12", "12 mm"], ["20", "20 mm"], ["25.4", "25,4 mm (1 pouce)"]], String(o.thick || (id === "acryl3" ? 20 : 12)), v => { o.thick = +v; });
     if (id === "frame1" || id === "frame3") {
       sel("Format du cadre", [["s", "Compact"], ["m", "Standard"], ["l", "Grand, marges larges"]], o.size || "m", v => { o.size = v; });
       sel("Moulure", [["", "À gorge, profil étagé"], ["wide", "Large, à gorge"], ["flat", "Plate moderne"], ["float", "Caisse américaine"]], o.profile || "", v => { o.profile = v; });

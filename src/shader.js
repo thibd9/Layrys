@@ -12,7 +12,7 @@ uniform vec2 uRes, uPointer, uTilt, uAuxTexel, uCenter, uHalf;
 uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpecPow, uFoilAmt, uSat, uGlare, uBump, uHueShift, uRelief, uInk, uImgRelief, uDepth, uEdgeFoil, uFlatOnly, uPickTol, uMaskInvert, uDetail, uCavity, uLightZ, uWarm, uMaskThr, uMaskSoft, uAccentOn, uAccentAmt, uAccentRelief, uAccentInvert, uAccentWithin, uRot, uOpacity, uProof;
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
 uniform vec4 uWindow;
-uniform float uClipZone, uLightSoft;
+uniform float uClipZone, uLightSoft, uBeams;
 uniform int uReliefZone;
 uniform vec3 uTint, uAccentTint;
 uniform vec3 uPicks[4];
@@ -145,6 +145,12 @@ float sparkle(vec2 uv, vec3 H, float scale, float seed){
   float s=pow(max(dot(n,H),0.), 90.); float dot_=smoothstep(0.22,0.0,d);
   return s*dot_*step(0.35, hash21(id+seed+7.7));
 }
+/* the dust of a holographic film: specks of every size, far finer than glitter, that take the light one after another as the card turns. fa and fb fade
+   the two sizes out when a speck would be smaller than a pixel, so a small picture stays clean */
+float dust1(vec2 p, vec2 sl, float seed){ vec2 id=floor(p), f=fract(p); vec2 r=hash22(id+seed); float b=hash21(id+seed+4.2);
+  float d=length(f-(0.5+(r-.5)*0.6)), sz=mix(0.14,0.46,b*b), tw=0.5+0.5*sin(6.2832*(hash21(id+seed+1.7)+dot(sl,(r-.5)*11.)));
+  return smoothstep(sz,sz*0.35,d)*step(0.42,b)*(0.3+0.7*b)*tw*tw; }
+float dust(vec2 uv, vec2 sl, float fa, float fb){ vec2 q=uv*vec2(uAspect,1.); return dust1(q*170.,sl,0.)*fa+dust1(q*300.+7.3,sl,3.)*fb*0.8+dust1(q*74.,sl,6.)*fa*0.35; }
 /* a full turn of saturated hues, smooth at the joins */
 vec3 hueRGB(float h){ vec3 c=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); return c*c*(3.-2.*c); }
 /* glitter: flakes of film, each with its own tilt and its own colour; one lights up when it sends the lamp to the eye, and the brightest throw a four-point glint */
@@ -201,6 +207,7 @@ vec3 tanh3(vec3 x){ vec3 e=exp(2.*clamp(x,-10.,10.)); return (e-1.)/(e+1.); }
 vec3 softclip(vec3 c){ return mix(c, 0.82+0.18*tanh3((c-0.82)/0.18), step(0.82,c)); }
 /* soft proof: compress colours that CMYK inks cannot reach, ink black is not zero, paper white is slightly warm */
 vec3 proofInk(vec3 c){ float l=lum(c); float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)); float sat=mx-mn; vec3 d=mix(c, vec3(l), 0.24*smoothstep(0.45,1.0,sat)); d=0.05+d*0.88; return d*vec3(1.0,0.985,0.955); }
+#define BAND(a,b) (smoothstep((a)-e,(a)+e,u)*(1.-smoothstep((b)-e,(b)+e,u)))
 void main(){
   vec2 cuv=vUv;
   vec2 pc=(cuv-0.5)*vec2(uAspect,1.);
@@ -210,7 +217,17 @@ void main(){
   vec3 H=normalize(L+V);
   vec3 N0=vec3(0.,0.,1.);
   vec3 lightCol=vec3(1.+0.12*uWarm, 1.-0.04*abs(uWarm), 1.-0.28*uWarm);
-  if(uCoat==1){ float n0h=max(dot(N0,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5); if(uEnv==1) cc*=vec3(0.22,0.12,0.5); else if(uEnv==2) cc*=0.03; gl_FragColor=vec4(cc,1.); return; }
+  if(uCoat==1){ float n0h=max(dot(N0,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5);
+    /* the light of a window on a glossy card: clean white bands (a wide pane, a narrow one, a hairline) with the dark of the frame beside them. They lean, swing and
+       slide across the card as it tilts; the edges are sharp on gloss and melt on a matte film. They are a veil over the print (see the blending of this pass), not light added to it */
+    float va=0.;
+    if(uBeams>0.){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang));
+      float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.085,1.3);
+      float mt=1.-smoothstep(0.08,0.45,uGlare), e=1.1/uRes.y+0.0009+0.03*mt;
+      float w=0.74*BAND(0.20,0.278)+0.6*BAND(0.326,0.352)+0.4*BAND(0.374,0.383), dk=0.1*BAND(0.07,0.14)+0.07*BAND(0.47,0.52);
+      float along=0.9+0.24*dot(pc,vec2(-bd.y,bd.x)), k=uBeams*(1.+0.35*pow(1.-ndv,2.))*mix(1.,0.55,mt);
+      w=clamp(w*along*k,0.,0.92); dk*=k; cc+=lightCol*w; va=clamp(w+dk,0.,1.); }
+    if(uEnv==1){ cc*=vec3(0.22,0.12,0.5); va*=0.3; } else if(uEnv==2){ cc*=0.03; va*=0.03; } gl_FragColor=vec4(cc,va); return; }
   /* layer space */
   vec2 lp=rot(-uRot)*((cuv-uCenter)*vec2(uAspect,1.));
   vec2 luv0=lp/(2.*uHalf)+0.5;
@@ -309,13 +326,13 @@ void main(){
     float sat=clamp(0.5*uSat,0.,0.85); r1=mix(vec3(1.),r1,sat); r2=mix(vec3(1.),r2,sat);
     /* fine streaks along the height of the card, as on a film drawn in one direction */
 #ifdef HAS_DERIV
-    float cpx=1./max(fwidth(pc.y),1e-5); float fine=smoothstep(170.,420.,cpx);
+    float cpx=1./max(fwidth(pc.y),1e-5); float fine=smoothstep(170.,420.,cpx), dfa=smoothstep(300.,560.,cpx), dfb=smoothstep(520.,1000.,cpx);
 #else
-    float fine=1.;
+    float fine=1., dfa=1., dfb=0.;
 #endif
     float stz=vnoise(vec2(pc.x*380.,pc.y*1.6+3.))*0.55+vnoise(vec2(pc.x*900.,pc.y*3.+9.))*0.45; stz=mix(0.5,stz,fine);
-    vec3 s1=r1*(0.07+0.93*b1)*(0.8+0.4*stz)+vec3(0.07*stz*stz);
-    vec3 s2=r2*(0.04+0.96*b2)*(0.85+0.3*stz);
+    vec3 s1=r1*(0.07+0.93*b1)*(0.92+0.16*stz);
+    vec3 s2=r2*(0.04+0.96*b2)*(0.94+0.12*stz);
     /* the lamp: stronger near it, the bars keep some light everywhere */
     vec2 dl=Lp.xy-pc; float near=1./(1.+1.5*mix(1.,0.3,uLightSoft)*dot(dl,dl));
     s1*=0.55+0.6*near; s2*=0.5+0.6*near;
@@ -323,7 +340,9 @@ void main(){
     /* the second set is laid softly over the first */
     vec3 shine=mix(s1, s1+(2.*s2-1.)*(s1-s1*s1)*1.6+s2*0.22, 0.85);
     vec3 spk=(glitter(cuv,H,150.,0.)+glitter(cuv,H,95.,2.)+glitter(cuv,H,46.,5.)*1.3)*uSparkle;
-    shine=clamp(shine*pedge+spk*(0.6+0.5*r1),0.,1.)*edgeF;
+    /* the dust lights up in the bars and keeps a little life between them */
+    float du=dust(cuv,sl,dfa,dfb);
+    shine=clamp(shine*pedge+spk*(0.6+0.5*r1)+du*(0.16+0.6*max(b1,b2*0.7))*mix(vec3(1.),r1,0.45)*min(1.,0.4+uSparkle),0.,1.)*edgeF;
     float k=clamp(uFoilAmt,0.,1.);
     /* silver under the ink */
     float wh=min(img.r,min(img.g,img.b));
