@@ -1,6 +1,43 @@
   /* ================= Print marks and a minimal PDF writer (JPEG and Flate images, vector marks in CMYK, Helvetica slug) ================= */
   const PT = 72 / 25.4;
-  const MARK_M = 10;                      // margin around the bleed box for crop marks, registration and colour bars (mm)
+  const MARK_M = 14;                      // margin around the bleed box for crop marks, registration, colour bar and the marking line (mm)
+  /* One convention for the print lines, wherever they are drawn (stage overlay, Format template, Impression sheet, PNG with marks, PDF):
+     - fond perdu: the rectangle the file is cut from, square corners, solid magenta;
+     - coupe: the finished card with its rounded corners, solid black;
+     - zone sûre: dashed green, same rounded shape set in by the safety margin;
+     - traits de coupe: 5 mm hairlines in line with the trim, starting 2 mm outside the bleed so they never print on the card;
+     - repères de centrage: a target at the middle of each side, 4,5 mm outside the bleed.
+     On artwork the three guide lines sit on a light casing so they stay legible on dark and light prints. Distances in mm. */
+  const GUIDE = { cut: "#111111", bleed: "#e0115f", safe: "#1a9c4b", fold: "#2457c5", label: "#444444" };
+  const PMK = { off: 2, len: 5, reg: 4.5, regR: 1.6, regX: 2.2, slug: 10.5, bar: 8, barSq: 3, legend: 13.2 };
+  function markGeom(g) {
+    const { tx, ty, tw, th, b, bx, by, bw, bh } = g, o = b + PMK.off, e = o + PMK.len, segs = [];
+    for (const [cx, dx] of [[tx, -1], [tx + tw, 1]]) for (const [cy, dy] of [[ty, -1], [ty + th, 1]]) segs.push([cx + dx * o, cy, cx + dx * e, cy], [cx, cy + dy * o, cx, cy + dy * e]);
+    const regs = [[tx + tw / 2, by - PMK.reg], [tx + tw / 2, by + bh + PMK.reg], [bx - PMK.reg, ty + th / 2], [bx + bw + PMK.reg, ty + th / 2]];
+    const total = COLOR_BAR.length * PMK.barSq; return { segs, regs, bar: { x: Math.max(bx, tx + tw / 2 - total / 2), y: by + bh + PMK.bar, sq: PMK.barSq, total } };
+  }
+  const guideNum = v => String(+(+v).toFixed(2)).replace(".", ",");
+  const guideLegend = (g, safe) => [["cut", `Coupe ${guideNum(g.tw)} × ${guideNum(g.th)} mm`]].concat(g.b > 0 ? [["bleed", `Fond perdu ${guideNum(g.b)} mm`]] : [], safe > 0 ? [["safe", `Zone sûre ${guideNum(safe)} mm`]] : []);
+  /* the lines as SVG, in millimetres. o.px: constant screen widths (the drawing may be scaled by CSS); o.ink: colour of the marks outside the card;
+     o.marks / o.bars / o.legend: crop and centre marks, colour bar, one-line legend under the sheet */
+  function guidesSvg(g, o = {}) {
+    const { tx, ty, tw, th, b, bx, by, bw, bh } = g, r = o.r || 0, s = o.safe || 0, px = !!o.px, ink = o.ink || GUIDE.cut, f = v => +(+v).toFixed(3);
+    const ne = px ? ' vector-effect="non-scaling-stroke"' : "", crisp = px ? ' shape-rendering="crispEdges"' : "", halo = "rgba(255,255,255,.62)";
+    const L = px ? { cut: 1.5, bleed: 1.25, safe: 1.25, mark: 1.1, halo: 3.4 } : { cut: 0.35, bleed: 0.3, safe: 0.3, mark: 0.2, halo: 0.9 }, dash = px ? "6 4" : "1.6 1.2";
+    const rect = (x, y, w, h, rx, col, lw, da, extra) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${rx ? ` rx="${f(rx)}"` : ""} fill="none" stroke="${col}" stroke-width="${lw}"${da ? ` stroke-dasharray="${da}"` : ""}${ne}${extra || ""}/>`;
+    const line = (q, col, lw) => `<line x1="${f(q[0])}" y1="${f(q[1])}" x2="${f(q[2])}" y2="${f(q[3])}" stroke="${col}" stroke-width="${lw}"${ne}${crisp}/>`;
+    let out = `<g class="pguides" fill="none">`;
+    if (b > 0) out += rect(bx, by, bw, bh, 0, GUIDE.bleed, L.bleed, "", crisp);
+    out += rect(tx, ty, tw, th, r, halo, L.halo) + rect(tx, ty, tw, th, r, o.cut || GUIDE.cut, L.cut);
+    if (s > 0 && tw > 2 * s && th > 2 * s) out += rect(tx + s, ty + s, tw - 2 * s, th - 2 * s, Math.max(0.5, r - s), halo, L.halo) + rect(tx + s, ty + s, tw - 2 * s, th - 2 * s, Math.max(0.5, r - s), GUIDE.safe, L.safe, dash);
+    if (o.marks !== false) {
+      const m = markGeom(g); for (const q of m.segs) out += line(q, ink, L.mark);
+      for (const [cx, cy] of m.regs) out += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${PMK.regR}" stroke="${ink}" stroke-width="${L.mark}"${ne}/><circle cx="${f(cx)}" cy="${f(cy)}" r="0.35" fill="${ink}"/>` + line([cx - PMK.regX, cy, cx + PMK.regX, cy], ink, L.mark) + line([cx, cy - PMK.regX, cx, cy + PMK.regX], ink, L.mark);
+      if (o.bars) COLOR_BAR.forEach((c, i) => { out += `<rect x="${f(m.bar.x + i * m.bar.sq)}" y="${f(m.bar.y)}" width="${m.bar.sq}" height="${m.bar.sq}" fill="${cmykRgb(c)}" stroke="${ink}" stroke-width="${px ? 0.5 : 0.1}"${ne}/>`; });
+    }
+    if (o.legend) { const items = guideLegend(g, s), fs = px ? 2.6 : 2.15, adv = t => 6.2 + t.length * fs * 0.5 + 3.5; let x = bx + bw / 2 - (items.reduce((a, it) => a + adv(it[1]), 0) - 3.5) / 2; const y = by + bh + PMK.legend; for (const [k, t] of items) { out += (k === "cut" ? line([x, y - 0.75, x + 5, y - 0.75], halo, L.halo) : "") + line([x, y - 0.75, x + 5, y - 0.75], k === "cut" ? (o.cut || ink) : GUIDE[k], L[k]).replace("/>", (k === "safe" ? ` stroke-dasharray="${dash}"` : "") + "/>") + `<text x="${f(x + 6.2)}" y="${f(y)}" font-size="${fs}" fill="${ink}" stroke="none">${t}</text>`; x += adv(t); } }
+    return out + "</g>";
+  }
   const pdfEscape = s => s.replace(/[\\()]/g, m => "\\" + m);
   const latin1 = s => { let out = ""; for (const ch of s) { const c = ch.charCodeAt(0); out += c < 256 ? ch : "?"; } return out; };
   async function deflateBytes(bytes) { if (typeof CompressionStream === "undefined") return null; try { const cs = new CompressionStream("deflate"); const w = cs.writable.getWriter(); w.write(bytes); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); } catch (e) { return null; } }
@@ -10,30 +47,36 @@
   function sheetGeom(w, h, b) { const M = MARK_M; return { M, pw: w + 2 * b + 2 * M, ph: h + 2 * b + 2 * M, bx: M, by: M, bw: w + 2 * b, bh: h + 2 * b, tx: M + b, ty: M + b, tw: w, th: h, b }; }
   /* raster version of the marks (for PNG exports) */
   function drawMarksCanvas(x, g, s, slug, opts = {}) {
-    const { tx, ty, tw, th, b, bx, by, bw, bh } = g; const off = b + 1, len = 5; const lw = Math.max(1, 0.2 * s);
-    x.save(); x.lineWidth = lw; x.strokeStyle = opts.dark ? "#fff" : "#000"; x.fillStyle = x.strokeStyle;
-    const seg = (x1, y1, x2, y2) => { x.beginPath(); x.moveTo(x1 * s, y1 * s); x.lineTo(x2 * s, y2 * s); x.stroke(); };
-    for (const [cx, dirx] of [[tx, -1], [tx + tw, 1]]) for (const [cy, diry] of [[ty, -1], [ty + th, 1]]) { seg(cx + dirx * off, cy, cx + dirx * (off + len), cy); seg(cx, cy + diry * off, cx, cy + diry * (off + len)); }
-    const reg = (cx, cy) => { x.beginPath(); x.arc(cx * s, cy * s, 1.6 * s, 0, Math.PI * 2); x.stroke(); seg(cx - 2.6, cy, cx + 2.6, cy); seg(cx, cy - 2.6, cx, cy + 2.6); x.beginPath(); x.arc(cx * s, cy * s, 0.35 * s, 0, Math.PI * 2); x.fill(); };
-    reg(tx + tw / 2, by - 5); reg(tx + tw / 2, by + bh + 5); reg(bx - 5, ty + th / 2); reg(bx + bw + 5, ty + th / 2);
-    if (!opts.noBars) { const sq = 4; const total = COLOR_BAR.length * sq; let cx0 = tx + tw / 2 - total / 2; const cy0 = by + bh + 2.2; if (cx0 < bx) cx0 = bx; COLOR_BAR.forEach((c, i) => { x.fillStyle = cmykRgb(c); x.fillRect((cx0 + i * sq) * s, cy0 * s, sq * s, sq * s); x.strokeStyle = "#000"; x.lineWidth = Math.max(0.5, 0.1 * s); x.strokeRect((cx0 + i * sq) * s, cy0 * s, sq * s, sq * s); }); }
-    x.fillStyle = opts.dark ? "#fff" : "#000"; x.font = `${Math.max(6, 2.3 * s)}px Inter, Helvetica, Arial, sans-serif`; x.textBaseline = "alphabetic";
-    if (slug) x.fillText(slug, bx * s, (by - 4) * s);
-    if (opts.guides) { x.setLineDash([3 * s / 4, 2 * s / 4]); x.lineWidth = Math.max(1, 0.15 * s); x.strokeStyle = "#e0115f"; x.strokeRect(bx * s, by * s, bw * s, bh * s); x.strokeStyle = opts.dark ? "#fff" : "#000"; x.strokeRect(tx * s, ty * s, tw * s, th * s); if (opts.safe) { x.strokeStyle = "#1a9c4b"; x.strokeRect((tx + opts.safe) * s, (ty + opts.safe) * s, (tw - 2 * opts.safe) * s, (th - 2 * opts.safe) * s); } x.setLineDash([]); }
+    const { tx, ty, tw, th, b, bx, by, bw, bh } = g; const m = markGeom(g), ink = opts.dark ? "#fff" : "#000"; const lw = Math.max(1, Math.round(0.2 * s)), sn = v => Math.round(v * s) + (lw % 2 ? 0.5 : 0);
+    x.save(); x.lineWidth = lw; x.strokeStyle = ink; x.fillStyle = ink; x.lineCap = "butt";
+    const seg = (x1, y1, x2, y2) => { x.beginPath(); x.moveTo(sn(x1), sn(y1)); x.lineTo(sn(x2), sn(y2)); x.stroke(); };
+    for (const q of m.segs) seg(q[0], q[1], q[2], q[3]);
+    for (const [cx, cy] of m.regs) { x.beginPath(); x.arc(sn(cx), sn(cy), PMK.regR * s, 0, Math.PI * 2); x.stroke(); seg(cx - PMK.regX, cy, cx + PMK.regX, cy); seg(cx, cy - PMK.regX, cx, cy + PMK.regX); x.beginPath(); x.arc(sn(cx), sn(cy), 0.35 * s, 0, Math.PI * 2); x.fill(); }
+    if (!opts.noBars) COLOR_BAR.forEach((c, i) => { const X0 = Math.round((m.bar.x + i * m.bar.sq) * s), X1 = Math.round((m.bar.x + (i + 1) * m.bar.sq) * s), Y0 = Math.round(m.bar.y * s), Y1 = Math.round((m.bar.y + m.bar.sq) * s); x.fillStyle = cmykRgb(c); x.fillRect(X0, Y0, X1 - X0, Y1 - Y0); x.strokeStyle = "#000"; x.lineWidth = 1; x.strokeRect(X0 + 0.5, Y0 + 0.5, X1 - X0, Y1 - Y0); });
+    x.fillStyle = ink; x.strokeStyle = ink; x.lineWidth = lw; x.font = `${Math.max(6, 2.3 * s)}px Inter, Helvetica, Arial, sans-serif`; x.textBaseline = "alphabetic";
+    if (slug) x.fillText(slug, bx * s, (by - PMK.slug) * s);
+    if (opts.guides) {
+      /* control lines for the screen: never in a file meant for the press */
+      const r = opts.r || 0, sf = opts.safe || 0, gw = Math.max(1, Math.round(0.3 * s)), gs = v => Math.round(v * s) + (gw % 2 ? 0.5 : 0);
+      const rr = (X, Y, W, H, rad) => { x.beginPath(); if (rad > 0 && x.roundRect) x.roundRect(gs(X), gs(Y), Math.round(W * s), Math.round(H * s), rad * s); else x.rect(gs(X), gs(Y), Math.round(W * s), Math.round(H * s)); x.stroke(); };
+      const two = (X, Y, W, H, rad, col, da) => { x.setLineDash([]); x.strokeStyle = "rgba(255,255,255,.62)"; x.lineWidth = gw * 3; rr(X, Y, W, H, rad); x.strokeStyle = col; x.lineWidth = gw; x.setLineDash(da ? [1.6 * s, 1.2 * s] : []); rr(X, Y, W, H, rad); x.setLineDash([]); };
+      if (b > 0) two(bx, by, bw, bh, 0, GUIDE.bleed, false); two(tx, ty, tw, th, r, GUIDE.cut, false); if (sf > 0 && tw > 2 * sf && th > 2 * sf) two(tx + sf, ty + sf, tw - 2 * sf, th - 2 * sf, Math.max(0.5, r - sf), GUIDE.safe, true);
+      let lx = bx; const ly = by + bh + PMK.legend; x.font = `${Math.max(6, 2.15 * s)}px Inter, Helvetica, Arial, sans-serif`;
+      for (const [k, t] of guideLegend(g, sf)) { x.strokeStyle = k === "cut" ? ink : GUIDE[k]; x.lineWidth = gw; x.setLineDash(k === "safe" ? [1.6 * s, 1.2 * s] : []); x.beginPath(); x.moveTo(Math.round(lx * s), gs(ly - 0.75)); x.lineTo(Math.round((lx + 5) * s), gs(ly - 0.75)); x.stroke(); x.setLineDash([]); x.fillStyle = ink; x.fillText(t, (lx + 6.2) * s, ly * s); lx += 6.2 + x.measureText(t).width / s + 3.5; }
+    }
     x.restore();
   }
   /* PDF vector marks in mm (y down); converted to PDF space (y up) */
   function marksOps(g, dark) {
-    const { tx, ty, tw, th, b, bx, by, bw, bh, ph } = g; const off = b + 1, len = 5; const Y = y => ((ph - y) * PT).toFixed(3), X = x => (x * PT).toFixed(3);
+    const { ph } = g; const m = markGeom(g); const Y = y => ((ph - y) * PT).toFixed(3), X = x => (x * PT).toFixed(3);
     let o = `q ${dark ? "1 G 1 g" : "0 0 0 1 K 0 0 0 1 k"} ${(0.2 * PT).toFixed(3)} w\n`;
     const seg = (x1, y1, x2, y2) => { o += `${X(x1)} ${Y(y1)} m ${X(x2)} ${Y(y2)} l S\n`; };
-    for (const [cx, dirx] of [[tx, -1], [tx + tw, 1]]) for (const [cy, diry] of [[ty, -1], [ty + th, 1]]) { seg(cx + dirx * off, cy, cx + dirx * (off + len), cy); seg(cx, cy + diry * off, cx, cy + diry * (off + len)); }
+    for (const q of m.segs) seg(q[0], q[1], q[2], q[3]);
     const circle = (cx, cy, r) => { const k = 0.5523 * r; const p = (x, y) => `${X(x)} ${Y(y)}`; o += `${p(cx + r, cy)} m ${p(cx + r, cy + k)} ${p(cx + k, cy + r)} ${p(cx, cy + r)} c ${p(cx - k, cy + r)} ${p(cx - r, cy + k)} ${p(cx - r, cy)} c ${p(cx - r, cy - k)} ${p(cx - k, cy - r)} ${p(cx, cy - r)} c ${p(cx + k, cy - r)} ${p(cx + r, cy - k)} ${p(cx + r, cy)} c `; };
-    const reg = (cx, cy) => { circle(cx, cy, 1.6); o += "S\n"; seg(cx - 2.6, cy, cx + 2.6, cy); seg(cx, cy - 2.6, cx, cy + 2.6); circle(cx, cy, 0.35); o += "f\n"; };
-    reg(tx + tw / 2, by - 5); reg(tx + tw / 2, by + bh + 5); reg(bx - 5, ty + th / 2); reg(bx + bw + 5, ty + th / 2);
-    const sq = 4; const total = COLOR_BAR.length * sq; let cx0 = Math.max(bx, tx + tw / 2 - total / 2); const cy0 = by + bh + 2.2;
-    COLOR_BAR.forEach((c, i) => { o += `${c.map(v => v.toFixed(2)).join(" ")} k ${X(cx0 + i * sq)} ${Y(cy0 + sq)} ${(sq * PT).toFixed(3)} ${(sq * PT).toFixed(3)} re f\n`; });
-    o += `0 0 0 1 K ${(0.1 * PT).toFixed(3)} w ${X(cx0)} ${Y(cy0 + sq)} ${(total * PT).toFixed(3)} ${(sq * PT).toFixed(3)} re S\n`;
+    for (const [cx, cy] of m.regs) { circle(cx, cy, PMK.regR); o += "S\n"; seg(cx - PMK.regX, cy, cx + PMK.regX, cy); seg(cx, cy - PMK.regX, cx, cy + PMK.regX); circle(cx, cy, 0.35); o += "f\n"; }
+    const sq = m.bar.sq;
+    COLOR_BAR.forEach((c, i) => { o += `${c.map(v => v.toFixed(2)).join(" ")} k ${X(m.bar.x + i * sq)} ${Y(m.bar.y + sq)} ${(sq * PT).toFixed(3)} ${(sq * PT).toFixed(3)} re f\n`; });
+    o += `0 0 0 1 K ${(0.1 * PT).toFixed(3)} w ${X(m.bar.x)} ${Y(m.bar.y + sq)} ${(m.bar.total * PT).toFixed(3)} ${(sq * PT).toFixed(3)} re S\n`;
     return o + "Q\n";
   }
   /* low-level document: shared image objects, pages, cross-reference table */
@@ -63,7 +106,7 @@
       const g = p.g; let content = ""; const xo = [];
       if (p.image) { xo.push(["Im0", doc.image(p.image)]); content += `q ${(g.bw * PT).toFixed(3)} 0 0 ${(g.bh * PT).toFixed(3)} ${(g.bx * PT).toFixed(3)} ${((g.ph - g.by - g.bh) * PT).toFixed(3)} cm /Im0 Do Q\n`; }
       content += marksOps(g, p.dark);
-      if (p.slug) content += `BT ${p.dark ? "1 g" : "0 0 0 1 k"} /F1 6.5 Tf ${(g.bx * PT).toFixed(2)} ${((g.ph - g.by + 4) * PT).toFixed(2)} Td (${pdfEscape(latin1(p.slug))}) Tj ET\n`;
+      if (p.slug) content += `BT ${p.dark ? "1 g" : "0 0 0 1 k"} /F1 6.5 Tf ${(g.bx * PT).toFixed(2)} ${((g.ph - g.by + PMK.slug) * PT).toFixed(2)} Td (${pdfEscape(latin1(p.slug))}) Tj ET\n`;
       const box = (x, y, w, h) => `[${(x * PT).toFixed(3)} ${((g.ph - y - h) * PT).toFixed(3)} ${((x + w) * PT).toFixed(3)} ${((g.ph - y) * PT).toFixed(3)}]`;
       doc.page(g.pw, g.ph, content, xo, `/TrimBox ${box(g.tx, g.ty, g.tw, g.th)} /BleedBox ${box(g.bx, g.by, g.bw, g.bh)}`);
     }
@@ -114,6 +157,6 @@
     const g = sheetGeom(w, h, b); const s = dpi / 25.4; const [c, x] = cv(Math.round(g.pw * s), Math.round(g.ph * s));
     x.fillStyle = opts.dark ? "#000" : "#fff"; x.fillRect(0, 0, c.width, c.height);
     if (artCanvas) x.drawImage(artCanvas, g.bx * s, g.by * s, g.bw * s, g.bh * s);
-    drawMarksCanvas(x, g, s, slug, { dark: opts.dark, guides: !!opts.guides, safe: opts.safe });
+    drawMarksCanvas(x, g, s, slug, { dark: opts.dark, guides: !!opts.guides, safe: opts.safe, r: opts.r });
     return c;
   }

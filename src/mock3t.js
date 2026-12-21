@@ -194,7 +194,7 @@
       }
       function resize(scale) {
         low = (scale || 1) < 1; const sz = low ? 1024 : 2048; if (key.shadow.mapSize.x !== sz) { key.shadow.mapSize.set(sz, sz); for (const n of ["map", "mapPass"]) if (key.shadow[n]) { key.shadow[n].dispose(); key.shadow[n] = null; } key.shadow.blurSamples = low ? 10 : 18; }
-        const dpr = Math.min((window.devicePixelRatio || 1) * (scale || 1), 1.5), w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2) * (scale || 1), w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
         if (canvas.width !== w || canvas.height !== h) { R.setSize(w, h, false); return true; } return false;
       }
       function draw(scene, view, L) {

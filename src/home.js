@@ -10,17 +10,25 @@
     const p = PRESET_BY_ID[id]; if (!p) return doc; let i = -1; doc.layers.forEach((l, j) => { if (l.kind === "image" && l.src && l.visible) i = j; }); if (i < 0) return doc;
     const t = Object.assign({}, doc.layers[i]); t.fx = presetFx(p); t.presetId = id; return Object.assign({}, doc, { layers: doc.layers.map((x, j) => j === i ? t : x) });
   }
+  /* while the card is empty, the home shows an example card that is not part of the project */
+  function homeDemo() {
+    const H = homeSt(), a = aspect(); if (!H.demo) { const art = ART_LIBRARY[0], l = newLayer("image", art.name), bs = ui.baseScale; applyPreset(l, "f-gold"); ui.baseScale = bs; l.fx.mask = 10; l.fx.maskThr = 0.4;
+      H.demo = { doc: { id: "front", stock: "#f6f3ec", coat: 0.6, layers: [l] }, ready: false, a: 0 }; loadArt(art).then(im => { setSrc(l, im); H.demo.ready = true; H.demo.a = 0; H.drawn = ""; H.fxKey = ""; }).catch(() => {}); }
+    if (!H.demo.ready) return null; if (H.demo.a !== a) { H.demo.a = a; fitLayer(H.demo.doc.layers[0], "cover"); } return H.demo.doc;
+  }
+  const homeFront = () => cardHasArt() ? curCard().front : homeDemo();
   const HOME_FX = ["h-rainbow", "f-gold", "h-lava", "h-starfoil", "h-shatter", "h-etched"];
   function homeFxApply(id) {
-    const doc = curCard().front; let l = null; for (const x of doc.layers) if (x.kind === "image" && x.src && x.visible) l = x; if (!l) { setPage("image"); return; }
+    const doc = curCard().front; let l = null; for (const x of doc.layers) if (x.kind === "image" && x.src && x.visible) l = x; if (!l) { setPage("image"); toast("Choisis d'abord l'illustration de ta carte, puis reviens poser la finition."); return; }
     setFace("front"); ui.selId = l.id; applyPreset(l, id); refreshLayers(); syncInspector(); commit(); for (const c of project.cards) c.thumb = ""; setPage("atelier"); toast(PRESET_BY_ID[id].label + " posée sur la carte. Règle sa zone et son intensité ici.");
   }
-  const homeSnap = d => { try { return snapshotDoc(d, 320, [0.35, 0.3], [0, 0]); } catch (e) { return ""; } };
+  const homeSnap = d => { try { return snapshotDoc(d, Math.round(320 * Math.min(1.5, Math.max(1, window.devicePixelRatio || 1))), [0.35, 0.3], [0, 0]); } catch (e) { return ""; } };
   /* the current card, drawn by the card renderer with the light where the pointer is */
   function heroDraw() {
     const H = homeSt(), cv = $("#heroCard"), c = curCard(); if (!cv || !T || !c || ui.page !== "accueil") return;
     const a = aspect(), w = 560, h = Math.round(w / a); thumbCanvas.width = w; thumbCanvas.height = h;
-    try { T.renderDoc(H.tryId ? docTry(c.front, H.tryId) : c.front, { pointer: [H.px, H.py], tilt: [(0.5 - H.py) * 0.4, (H.px - 0.5) * 0.5], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0, beams: 0.8 }); } catch (e) { return; }
+    const hf = homeFront(); if (!hf) return;
+    try { T.renderDoc(H.tryId ? docTry(hf, H.tryId) : hf, { pointer: [H.px, H.py], tilt: [(0.5 - H.py) * 0.4, (H.px - 0.5) * 0.5], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0, beams: 0.8 }); } catch (e) { return; }
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext("2d").drawImage(thumbCanvas, 0, 0, w, h);
   }
   function heroAim(x, y) {
@@ -44,6 +52,7 @@
     $("#factFx").textContent = PRESETS.length; $("#factMk").textContent = PRODUCTS.reduce((n, g) => n + g[1].length, 0); $("#factFmt").textContent = FORMATS.length;
     { const box = $("#homeFx"); if (!box.childElementCount) for (const id of HOME_FX) { const p = PRESET_BY_ID[id]; if (!p) continue; const b = document.createElement("button"), im = document.createElement("span"), t = document.createElement("b"), s = document.createElement("span"); b.type = "button"; b.className = "fxt"; b.dataset.fx = id; b.title = "Poser « " + p.label + " » sur la carte et ouvrir Finitions"; im.className = "fxt__img"; t.textContent = p.label; s.textContent = p.sub || ""; b.append(im, t, s); b.addEventListener("click", () => homeFxApply(id)); box.append(b); } }
     H.fx = {}; H.fxKey = "";
+    { const demo = !cardHasArt(); home.classList.toggle("is-demo", demo); $("#heroDemo").hidden = !demo; $("#heroTry button").textContent = demo ? "L'exemple" : "La tienne"; $("#homeFxP").textContent = demo ? "Une carte d'exemple sous six finitions. Choisis ton illustration pour voir la tienne." : "Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler."; }
     H.back = ""; H.sig = ""; H.drawn = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 450); heroIntro();
   }
   /* fills what needs the renderer, a little at a time: the images may still be loading when the home opens */
@@ -53,10 +62,11 @@
     const ready = d => d.layers.every(l => !l.visible || l.kind !== "image" || (l.src && l.analysis));
     for (const k of cards) if (T && !k.thumb && made < 1 && ready(k.front)) { k.thumb = homeSnap(k.front); made++; }
     if (T && !H.back && !made && ready(c.back)) H.back = homeSnap(c.back);
-    { const fk = c.id + "|" + c.front.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0)).join(","); if (fk !== H.fxKey) { H.fxKey = fk; H.fx = {}; for (const el of $$("#homeFx .fxt__img")) el.style.backgroundImage = ""; }
-      if (T && !made && ready(c.front)) for (const id of HOME_FX) if (!H.fx[id]) { let u = ""; try { u = snapshotDoc(docTry(c.front, id), 300, [0.3, 0.3], [0.1, 0.06]); } catch (e) {} H.fx[id] = u || "x"; const el = $('#homeFx [data-fx="' + id + '"] .fxt__img'); if (el && u) el.style.backgroundImage = "url(" + u + ")"; made++; break; } }
+    const hf = homeFront();
+    if (hf) { const fk = c.id + "|" + hf.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0)).join(","); if (fk !== H.fxKey) { H.fxKey = fk; H.fx = {}; for (const el of $$("#homeFx .fxt__img")) el.style.backgroundImage = ""; }
+      if (T && !made && ready(hf)) for (const id of HOME_FX) if (!H.fx[id]) { let u = ""; try { u = snapshotDoc(docTry(hf, id), Math.round(300 * Math.min(1.5, Math.max(1, window.devicePixelRatio || 1))), [0.3, 0.3], [0.1, 0.06]); } catch (e) {} H.fx[id] = u || "x"; const el = $('#homeFx [data-fx="' + id + '"] .fxt__img'); if (el && u) el.style.backgroundImage = "url(" + u + ")"; made++; break; } }
     /* the large card is drawn again only when it has changed: an idle home draws nothing */
-    { const key = c.id + "|" + aspect().toFixed(3) + "|" + c.front.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0) + ":" + l.presetId).join(","); if (key !== H.drawn && ready(c.front)) { H.drawn = key; heroDraw(); } }
+    if (hf) { const key = c.id + "|" + aspect().toFixed(3) + "|" + hf.layers.map(l => l.id + ":" + l.version + ":" + (l.analysis ? 1 : 0) + ":" + l.presetId).join(","); if (key !== H.drawn && ready(hf)) { H.drawn = key; heroDraw(); } }
     const sig = cards.map(k => k.id + ":" + (k.thumb ? k.thumb.length : 0) + ":" + k.name).join("|") + "#" + project.cardIndex + "#" + H.back.length; if (sig === H.sig) { railSync(); return; } H.sig = sig;
     const i0 = project.cardIndex, at = j => cards[(i0 + j) % cards.length], bg = (el, u) => { el.style.backgroundImage = u ? `url(${u})` : ""; };
     const mid = $("#heroMid"); mid.hidden = cards.length < 2; if (cards.length > 1) bg(mid, at(1).thumb); bg($("#heroBack"), H.back);
@@ -68,12 +78,11 @@
   /* the Format step: the card drawn to scale with its bleed, its cut and its safe zone, and the figures a printer asks for */
   function fmtViz() {
     const box = $("#fmtViz"); if (!box) return; const d = fmtDims(), b = project.print.bleed, sf = project.print.safe, r = d.r == null ? 3 : d.r, n = v => String(+(+v).toFixed(1)).replace(".", ","), px = v => Math.round(v / 25.4 * 300);
-    const m = 15, W = d.w + 2 * (b + m), H = d.h + 2 * (b + m), x0 = b + m, y0 = b + m, c = curCard(), th = c && c.thumb && c.thumb.startsWith("data:image/") ? c.thumb : "", yd = y0 + d.h + b + 7, xd = x0 + d.w + b + 7;
+    const m = 19, W = d.w + 2 * (b + m), H = d.h + 2 * (b + m), x0 = b + m, y0 = b + m, c = curCard(), th = c && c.thumb && c.thumb.startsWith("data:image/") ? c.thumb : "", yd = y0 + d.h + b + 10.5, xd = x0 + d.w + b + 10.5;
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gabarit de la carte à l'échelle : ${n(d.w)} par ${n(d.h)} millimètres"><defs><clipPath id="fmtClip"><rect x="${x0}" y="${y0}" width="${d.w}" height="${d.h}" rx="${r}"/></clipPath></defs>` +
-      `<rect x="${x0 - b}" y="${y0 - b}" width="${d.w + 2 * b}" height="${d.h + 2 * b}" fill="var(--err)" fill-opacity=".09" stroke="var(--err)" stroke-width=".35" stroke-dasharray="1.6 1.2"/>` +
+      `<rect x="${x0 - b}" y="${y0 - b}" width="${d.w + 2 * b}" height="${d.h + 2 * b}" fill="#e0115f" fill-opacity=".08"/>` +
       `<rect x="${x0}" y="${y0}" width="${d.w}" height="${d.h}" rx="${r}" fill="var(--surface)"/>` + (th ? `<image href="${th}" x="${x0}" y="${y0}" width="${d.w}" height="${d.h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#fmtClip)" opacity=".92"/>` : "") +
-      `<rect x="${x0}" y="${y0}" width="${d.w}" height="${d.h}" rx="${r}" fill="none" stroke="currentColor" stroke-width=".5"/>` +
-      `<rect x="${x0 + sf}" y="${y0 + sf}" width="${d.w - 2 * sf}" height="${d.h - 2 * sf}" rx="${Math.max(0.5, r - sf * 0.6)}" fill="none" stroke="var(--ok)" stroke-width=".4" stroke-dasharray="1.6 1.2"/>` +
+      guidesSvg({ tx: x0, ty: y0, tw: d.w, th: d.h, b, bx: x0 - b, by: y0 - b, bw: d.w + 2 * b, bh: d.h + 2 * b }, { r, safe: sf, px: true, ink: "currentColor" }) +
       `<g stroke="currentColor" stroke-width=".3" fill="none"><path d="M${x0} ${yd}H${x0 + d.w}M${x0} ${yd - 1.6}v3.2M${x0 + d.w} ${yd - 1.6}v3.2M${xd} ${y0}V${y0 + d.h}M${xd - 1.6} ${y0}h3.2M${xd - 1.6} ${y0 + d.h}h3.2"/></g>` +
       `<text x="${x0 + d.w / 2}" y="${yd + 5.2}" text-anchor="middle">${n(d.w)} mm</text><text x="${xd + 2.4}" y="${y0 + d.h / 2}" text-anchor="middle" transform="rotate(90 ${xd + 2.4} ${y0 + d.h / 2})">${n(d.h)} mm</text></svg>`;
     $("#fmtName").textContent = project.formatId === "custom" ? "Format personnalisé" : fmt().game;
@@ -90,11 +99,18 @@
   }
   function splitSet(on) {
     ui.split = !!on; try { localStorage.setItem("layrys-split", on ? "1" : ""); } catch (e) {} for (const b of $$("[data-split]")) b.setAttribute("aria-pressed", String((b.dataset.split === "1") === ui.split));
-    $("#splitPanel").hidden = !ui.split; $("#page-image").classList.toggle("is-split", ui.split); resize(); ui.dirty = true; splitDraw();
+    $("#splitPanel").hidden = !ui.split; $("#page-image").classList.toggle("is-split", ui.split); resize(); ui.dirty = true; splitDraw(); if (ui.page === "image") imgSync();
   }
   /* the series at the foot of the sidebar */
+  /* the five steps in the sidebar: which are done, read from the work itself where it can be (an illustration, a finish) and from how far the user went otherwise */
+  function navSync() {
+    let mx = 0, ex = false; try { mx = +localStorage.getItem("layrys-step-max") || 0; ex = localStorage.getItem("layrys-exported") === "1"; } catch (e) {}
+    const c = curCard(), art = !!c && cardHasArt(c), fin = art && c.front.layers.some(l => l.visible && l.presetId && l.presetId !== "i-none");
+    const done = { format: mx >= 1 || art, image: art, atelier: fin, serie: mx >= 4, plans: ex && art };
+    for (const b of $$(".nav__flow [data-page]")) { const pg = b.dataset.page, d = !!done[pg]; if (d) b.setAttribute("data-done", ""); else b.removeAttribute("data-done"); const lab = "Étape " + (STEPS.indexOf(pg) + 1) + " sur 5 : " + PAGE_TEXT[pg][0] + (d ? ", faite" : ""); if (b.getAttribute("aria-label") !== lab) b.setAttribute("aria-label", lab); }
+  }
   function railSync() {
-    const c = curCard(), t = $("#railThumb"); if (!t || !c) return; const n = project.cards.length;
+    navSync(); const c = curCard(), t = $("#railThumb"); if (!t || !c) return; const n = project.cards.length;
     $("#railTitle").textContent = project.title || "Ma série"; $("#railMeta").textContent = `${n} carte${n > 1 ? "s" : ""} · ${$("#formatVal").textContent}`;
     if (t.offsetParent !== null && T && !c.thumb && ui.page !== "studio" && !document.hidden) c.thumb = homeSnap(c.front);
     const key = c.id + ":" + (c.thumb ? c.thumb.length : 0); if (c.thumb && t.dataset.k !== key) { t.dataset.k = key; t.style.backgroundImage = `url(${c.thumb})`; }

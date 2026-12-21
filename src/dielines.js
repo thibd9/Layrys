@@ -1,5 +1,5 @@
   /* ================= Dielines (gabarits de découpe) — all dimensions in millimetres ================= */
-  const DL = { cut: "#111111", bleed: "#e0115f", safe: "#1a9c4b", fold: "#2457c5", label: "#444" };
+  const DL = { cut: "#111111", bleed: "#e0115f", safe: "#1a9c4b", fold: "#2457c5", label: "#444" };   /* same colours as GUIDE in pdf.js */
   function svgDoc(wmm, hmm, inner, title) {
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${wmm}mm" height="${hmm}mm" viewBox="0 0 ${wmm} ${hmm}" font-family="Manrope, Arial, sans-serif">
 <title>${title}</title>
@@ -10,7 +10,7 @@ ${inner}
   const fmtMM = v => (Math.round(v * 100) / 100).toString().replace(".", ",");
   function legend(x, y) {
     const row = (dy, col, dash, txt) => `<line x1="${x}" y1="${y + dy}" x2="${x + 10}" y2="${y + dy}" stroke="${col}" stroke-width="0.35"${dash ? ` stroke-dasharray="${dash}"` : ""}/><text x="${x + 12}" y="${y + dy + 1.1}" font-size="3" fill="${DL.label}">${txt}</text>`;
-    return `<g>${row(0, DL.bleed, "", "Fond perdu (bleed) : étendre le visuel jusqu'ici")}${row(5, DL.cut, "", "Ligne de coupe (format fini)")}${row(10, DL.safe, "1.5 1", "Zone de sécurité : textes et éléments importants à l'intérieur")}${row(15, DL.fold, "2 1", "Pli / rainage")}</g>`;
+    return `<g>${row(0, DL.cut, "", "Coupe : le bord de la pièce finie")}${row(5, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(10, DL.safe, "1.6 1.2", "Zone sûre : textes et éléments importants à l'intérieur")}${row(15, DL.fold, "2 1", "Pli / rainage")}</g>`;
   }
   function dimLabel(x1, y1, x2, y2, txt) {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const vert = Math.abs(x2 - x1) < 0.01;
@@ -21,16 +21,16 @@ ${inner}
   }
   /* --- card: trim, bleed, safe, corner radius --- */
   function cardDieline(W, H, r, bleed, safe, opts = {}) {
-    const M = 20; const wmm = W + 2 * bleed + 2 * M, hmm = H + 2 * bleed + 2 * M + 24;
-    const ox = M + bleed, oy = M + bleed;
+    const M = 22; const wmm = W + 2 * bleed + 2 * M, hmm = H + 2 * bleed + 2 * M + 26;
+    const ox = M + bleed, oy = M + bleed, g0 = { tx: ox, ty: oy, tw: W, th: H, b: bleed, bx: M, by: M, bw: W + 2 * bleed, bh: H + 2 * bleed };
     let g = "";
     if (opts.image) g += `<image href="${opts.image}" x="${M}" y="${M}" width="${W + 2 * bleed}" height="${H + 2 * bleed}" preserveAspectRatio="none"/>`;
-    g += roundedRect(M, M, W + 2 * bleed, H + 2 * bleed, r + bleed, DL.bleed, "");
-    g += roundedRect(ox, oy, W, H, r, DL.cut, "");
-    g += roundedRect(ox + safe, oy + safe, W - 2 * safe, H - 2 * safe, Math.max(0.5, r - safe), DL.safe, "1.5 1");
-    g += dimLabel(ox, oy - 8, ox + W, oy - 8, `${fmtMM(W)} mm`) + dimLabel(ox - 8, oy, ox - 8, oy + H, `${fmtMM(H)} mm`);
-    g += `<text x="${ox + W + bleed + 2}" y="${oy + 4}" font-size="2.6" fill="${DL.label}">fond perdu ${fmtMM(bleed)} mm</text><text x="${ox + W + bleed + 2}" y="${oy + 8}" font-size="2.6" fill="${DL.label}">sécurité ${fmtMM(safe)} mm</text><text x="${ox + W + bleed + 2}" y="${oy + 12}" font-size="2.6" fill="${DL.label}">angles r = ${fmtMM(r)} mm</text><text x="${ox + W + bleed + 2}" y="${oy + 16}" font-size="2.6" fill="${DL.label}">épaisseur 0,33 mm</text>`;
-    g += legend(M, oy + H + bleed + 8);
+    g += guidesSvg(g0, { r, safe, px: !!opts.screen });
+    const dy = M - 12, dx = M - 12;
+    g += dimLabel(ox, dy, ox + W, dy, `${fmtMM(W)} mm`) + dimLabel(dx, oy, dx, oy + H, `${fmtMM(H)} mm`);
+    g += `<text x="${M}" y="${oy + H + bleed + 36.5}" font-size="2.6" fill="${DL.label}">Fond perdu ${fmtMM(bleed)} mm · zone sûre ${fmtMM(safe)} mm · angles r = ${fmtMM(r)} mm</text>`;
+    const ly = oy + H + bleed + 14, row = (i, col, dash, txt) => `<line x1="${M}" y1="${ly + i * 5}" x2="${M + 10}" y2="${ly + i * 5}" stroke="${col}" stroke-width="0.35"${dash ? ` stroke-dasharray="${dash}"` : ""}/><text x="${M + 12}" y="${ly + i * 5 + 1.1}" font-size="3" fill="${DL.label}">${txt}</text>`;
+    g += `<g>${row(0, DL.cut, "", "Coupe : le bord de la carte finie, angles arrondis")}${row(1, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(2, DL.safe, "1.6 1.2", "Zone sûre : textes et éléments importants à l'intérieur")}<path d="M${M} ${ly + 13.5}v3M${M + 1.5} ${ly + 15}h3.5" fill="none" stroke="${DL.cut}" stroke-width="0.25"/><text x="${M + 12}" y="${ly + 16.1}" font-size="3" fill="${DL.label}">Traits de coupe et repères de centrage, hors du visuel</text></g>`;
     return { svg: svgDoc(wmm, hmm, g, `Plan de découpe carte ${fmtMM(W)} × ${fmtMM(H)} mm`), wmm, hmm, panels: [{ name: "recto", x: M, y: M, w: W + 2 * bleed, h: H + 2 * bleed }] };
   }
   /* --- booster: flow-wrap pouch, flat film: half back | front | half back | fin seal; crimps top and bottom --- */

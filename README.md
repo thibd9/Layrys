@@ -6,10 +6,10 @@ Tout tourne dans le navigateur, sans serveur. Le travail est enregistré sur l'a
 
 ## Parcours
 
-1. **Format** : six formats (Safir, TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
+1. **Format** : cinq formats (TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
 2. **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte. « Image améliorée » renforce la netteté à l'écran et dans les fichiers d'impression, sans toucher au fichier d'origine.
 3. **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent sous la carte.
-4. **Série** : cartes du set, raretés, taux de tirage, planche d'imposition.
+4. **Série** : la liste des cartes du jeu, à lire et modifier en place (nom, rareté, exemplaires à imprimer, état), avec en option le tirage en boosters et la planche d'imposition.
 5. **Impression** : plans de découpe, contrôle avant impression, export.
 
 Pour présenter :
@@ -20,7 +20,7 @@ En dehors du parcours :
 
 - **Studio** : 26 mouvements de présentation (une carte, plusieurs cartes, deck, mouvement personnalisé par poses), choix des cartes sur scène, enchaînements, décors, quatre types de sol, 12 effets, export vidéo et image.
 - **Cadre et texte** : option pour ajouter une bordure, un nom, des textes.
-- **Guide** : tutoriel pas à pas.
+- **Guide** : tutoriel complet à suivre en manipulant (7 chapitres, 29 étapes, de la carte vide aux fichiers pour l'imprimeur puis à la présentation), avec pause, reprise et accès direct à un chapitre ; repères d'une carte réussie.
 
 ## Lancer
 

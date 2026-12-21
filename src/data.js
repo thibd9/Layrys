@@ -1,7 +1,6 @@
   /* ================= Reference data ================= */
   /* the formats the studio prints, and no others */
   const FORMATS = [
-    { id:"safir", game:"Safir", pub:"Format standard, à confirmer", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:24, note:"dimensions reprises du format standard 63 × 88 mm, d'après le dos officiel ; composition des boosters et des displays à préciser" }, finishes:[] },
     { id:"tcg", game:"TCG / Poker", pub:"Format standard", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:36, note:"format standard des cartes à collectionner ; la composition des boosters se règle dans Série" }, finishes:[] },
     { id:"jp", game:"Japonais", pub:"Petit format", w:59, h:86, r:2.5, group:"std", pack:{ cards:5, packs:30, note:"petit format japonais" }, finishes:[] },
     { id:"bridge", game:"Bridge", pub:"Format étroit", w:56, h:87, r:3, group:"other", pack:{ cards:52, packs:12, note:"format étroit" }, finishes:[] },
@@ -9,7 +8,7 @@
     { id:"square", game:"Carré", pub:"Format carré", w:70, h:70, r:5, group:"other", pack:{ cards:1, packs:1, note:"cartes carrées" }, finishes:[] },
   ];
   /* a project saved with a format that is no longer offered opens in the nearest one */
-  const FORMAT_OLD = { yugioh:"jp", rushduel:"jp", vanguard:"jp", buddyfight:"jp", skat:"jp", dixit:"tarot", jumbo:"tarot" };
+  const FORMAT_OLD = { safir:"tcg", yugioh:"jp", rushduel:"jp", vanguard:"jp", buddyfight:"jp", skat:"jp", dixit:"tarot", jumbo:"tarot" };
   /* old glossary ids used by FORMATS.finishes → print-process presets */
   const OLD_FINISH = { "g-pkm-reverse":"h-rainbow", "g-pkm-cosmos":"h-cosmic", "g-pkm-sheen":"h-lines", "g-pkm-texture":"h-etched", "g-pkm-gold":"h-goldboard", "g-pkm-rainbow":"h-oil", "g-pkm-shattered":"h-ice", "g-pkm-crosshatch":"h-etched-cross", "g-pkm-galaxy":"h-stars",
     "g-mtg-trad":"h-rainbow", "g-mtg-etched":"i-silver", "g-mtg-textured":"h-etched-cross", "g-mtg-surge":"h-lines", "g-mtg-galaxy":"h-stars", "g-mtg-halo":"h-lens", "g-mtg-confetti":"h-stars", "g-mtg-neon":"i-neon-pink", "g-mtg-gilded":"f-emboss-gold", "g-mtg-oilslick":"h-oil", "g-mtg-fracture":"h-crystal", "g-mtg-ripple":"h-lens", "g-mtg-raised":"e-image", "g-mtg-doublerainbow":"h-rainbow", "g-mtg-silverscreen":"h-silver", "g-mtg-step":"h-diamond",
@@ -127,7 +126,7 @@
   ];
 
   const base = { pattern:P.NONE, scale:1, angle:0, bands:1, sparkle:0, specPow:16, foil:0.8, blend:B.SCREEN, tint:"silver", sat:1, glare:0.6, bump:1, relief:0.35, ink:1, mask:0, hue:0, palette:0,
-    reliefSrc:0, imgRelief:1, blur:2, detail:0, cavity:0.3, depthSrc:0, depth:0, edgeFoil:0, flatOnly:0, maskInvert:0, maskThr:0.5, maskSoft:0.15, maskGrow:0, lightZ:0.6, warm:0,
+    reliefSrc:0, imgRelief:1, blur:2, detail:0, cavity:0.3, depthSrc:0, depth:0, edgeFoil:0, flatOnly:0, maskInvert:0, maskThr:0.5, maskSoft:0.15, maskGrow:0, maskEdge:0, maskShift:0, lightZ:0.6, warm:0,
     accent:0, accentType:0, accentMask:10, accentAmt:1, accentRelief:1, accentInvert:0, accentWithin:0, accentColor:"" };
   /* process: varnish | foil | holo | emboss | ink — the layer mask of every preset is the print mask of its process */
   const def = (cat, id, label, sub, note, o) => ({ cat, id, label, sub, note, ...base, ...o });

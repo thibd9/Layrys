@@ -1,12 +1,14 @@
   /* how much the illustration is sharpened on screen and in the print files (0 = as imported). Set by the Image améliorée switch */
   let IMG_SHARP = 0.7;
+  /* grain of the card stock, 0 to 1, already weighted by the film that covers it. Set by the Format step. Only the two faces of a card have it */
+  let PAPER_GRAIN = 0.5;
   /* ================= Engine: WebGL contexts, image analysis, procedural layers ================= */
   function cv(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true })]; }
   function rr(x, X, Y, w, h, r) { r = Math.min(r, w / 2, h / 2); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
   function hexRgb(h) { const n = parseInt(h.replace("#", ""), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
   function hexA(h, a) { const n = parseInt(h.replace("#", ""), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
-  const UNIFORMS = ["uBeams","uMaskGrow","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
+  const UNIFORMS = ["uFlip","uAdj","uBeams","uSharp","uGrain","uGrainMM","uMaskGrow","uMaskEdge","uMaskShift","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
   /* the switches that become constants, in the order of the key of a program */
   const SPEC = ["uPattern", "uBlend", "uCoat", "uMaskMode", "uAccentMask", "uReliefSrc", "uDepthSrc", "uView", "uReliefZone", "uAccentType", "uEnv"];
   function specialise(vals) {
@@ -59,11 +61,11 @@
     function setLayer(layer, o, view, ca) {
       const m = layer.fx; const la = layer.w / layer.h; let hw = layer.scale * ca / 2, hh = hw / la; let cx = layer.x, cy = 1 - layer.y; let pscale = m.scale;
       if (o.bleed) { const [bx, by] = o.bleed; cx = bx + cx * (1 - 2 * bx); cy = by + cy * (1 - 2 * by); hw *= (1 - 2 * by); hh *= (1 - 2 * by); pscale = m.scale / (1 - 2 * by); }
-      gl.uniform2f(U.uCenter, cx, cy); gl.uniform2f(U.uHalf, hw, hh); f1("uRot", layer.rot * Math.PI / 180); f1("uOpacity", layer.opacity); f1("uClipZone", m.clip ? 1 : 0);
+      gl.uniform2f(U.uCenter, cx, cy); gl.uniform2f(U.uHalf, hw, hh); { const A = layer.adj || {}; gl.uniform2f(U.uFlip, A.fx === -1 ? -1 : 1, A.fy === -1 ? -1 : 1); gl.uniform4f(U.uAdj, A.bri || 0, A.con || 0, A.sat || 0, A.temp || 0); f1("uSharp", o.sharp != null ? o.sharp : (A.sharp != null ? A.sharp : IMG_SHARP)); } f1("uRot", layer.rot * Math.PI / 180); f1("uOpacity", layer.opacity); f1("uClipZone", m.clip ? 1 : 0);
       gl.uniform2f(U.uAuxTexel, 1 / layer.analysis.w, 1 / layer.analysis.h);
       f1("uScale", pscale); f1("uAngle", m.angle * Math.PI / 180); f1("uBands", m.bands); f1("uSparkle", m.sparkle); f1("uSpecPow", m.specPow); f1("uFoilAmt", m.foil); f1("uSat", m.sat); f1("uGlare", m.glare); f1("uBump", m.bump); f1("uHueShift", m.hue);
       f1("uRelief", m.relief); f1("uInk", m.ink); f1("uImgRelief", m.imgRelief); f1("uDepth", m.depth); f1("uEdgeFoil", m.edgeFoil); f1("uFlatOnly", m.flatOnly); f1("uPickTol", layer.pickTol); f1("uMaskInvert", m.maskInvert);
-      f1("uDetail", m.detail); f1("uCavity", m.cavity); f1("uLightZ", o.light ? m.lightZ * o.light.z : m.lightZ); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); f1("uWarm", o.light ? Math.max(-1, Math.min(1, m.warm + o.light.warm)) : m.warm); f1("uMaskThr", m.maskThr); f1("uMaskSoft", m.maskSoft); f1("uMaskGrow", m.maskGrow || 0);
+      f1("uDetail", m.detail); f1("uCavity", m.cavity); f1("uLightZ", o.light ? m.lightZ * o.light.z : m.lightZ); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); f1("uWarm", o.light ? Math.max(-1, Math.min(1, m.warm + o.light.warm)) : m.warm); f1("uMaskThr", m.maskThr); f1("uMaskSoft", m.maskSoft); f1("uMaskGrow", m.maskGrow || 0); f1("uMaskEdge", m.maskEdge || 0); f1("uMaskShift", m.maskShift || 0);
       f1("uAccentOn", m.accent); f1("uAccentAmt", m.accentAmt); f1("uAccentRelief", m.accentRelief); f1("uAccentInvert", m.accentInvert); f1("uAccentWithin", m.accentWithin);
       i1("uPattern", m.pattern); i1("uBlend", m.blend); i1("uMaskMode", m.mask); i1("uView", view); i1("uReliefSrc", m.reliefSrc); i1("uReliefZone", (m.reliefZone === 3 && !layer.reliefImg) ? 0 : (m.reliefZone || 0)); i1("uDepthSrc", m.depthSrc); i1("uPalette", m.palette); i1("uAccentMask", m.accentMask); i1("uAccentType", m.accentType); i1("uPickN", layer.picks.length); i1("uCoat", 0);
       const win = layer.win; gl.uniform4f(U.uWindow, win[0], win[1], win[2], win[3]);
@@ -73,7 +75,7 @@
     }
     function renderDoc(doc, o) {
       const w = canvas.width, h = canvas.height; gl.viewport(0, 0, w, h);
-      let st = o.clearColor || hexRgb(doc.stock || "#f6f3ec"); if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
+      let st = o.clearColor || hexRgb(doc.fill || doc.stock || "#f6f3ec"); /* doc.fill: a printed colour behind the illustration; without it, the bare stock */ if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
       gl.disable(gl.BLEND); gl.clearColor(st[0], st[1], st[2], o.clearAlpha === undefined ? 1 : o.clearAlpha); gl.clear(gl.COLOR_BUFFER_BIT);
       const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); f1("uBeams", o.beams || 0); f1("uSharp", o.sharp != null ? o.sharp : IMG_SHARP); };
       for (const layer of doc.layers) {
@@ -84,7 +86,8 @@
         ensure(layer); setLayer(layer, o, view, o.aspect); setBlend(o.blendOverride || layer.blend);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      if (((doc.coat || 0) > 0 || (o.beams || 0) > 0) && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat || 0); f1("uBeams", o.beams || 0); /* window light: a matte card still shows it, fainter */ f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* light is added (alpha 0); the window bands veil the print (alpha > 0) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+      const grain = o.grain != null ? o.grain : ((doc.id === "front" || doc.id === "back") ? PAPER_GRAIN * (doc.id === "back" ? 1.15 : 1) : 0);
+      if (((doc.coat || 0) > 0 || (o.beams || 0) > 0 || grain > 0) && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat || 0); f1("uGrain", grain); f1("uGrainMM", o.aspect > 0 ? fmtDims().h : 88); f1("uBeams", o.beams || 0); /* window light: a matte card still shows it, fainter */ f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* light is added (alpha 0); the window bands veil the print (alpha > 0) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
     return { gl, canvas, renderDoc, drop, cache };
   }

@@ -12,7 +12,8 @@ uniform vec2 uRes, uPointer, uTilt, uAuxTexel, uCenter, uHalf;
 uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpecPow, uFoilAmt, uSat, uGlare, uBump, uHueShift, uRelief, uInk, uImgRelief, uDepth, uEdgeFoil, uFlatOnly, uPickTol, uMaskInvert, uDetail, uCavity, uLightZ, uWarm, uMaskThr, uMaskSoft, uAccentOn, uAccentAmt, uAccentRelief, uAccentInvert, uAccentWithin, uRot, uOpacity, uProof;
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
 uniform vec4 uWindow;
-uniform float uClipZone, uLightSoft, uBeams, uSharp;
+uniform vec2 uFlip; uniform vec4 uAdj;
+uniform float uClipZone, uLightSoft, uBeams, uSharp, uGrain, uGrainMM;
 uniform int uReliefZone;
 uniform vec3 uTint, uAccentTint;
 uniform vec3 uPicks[4];
@@ -203,6 +204,18 @@ float maskFor(int mode, float inv, vec2 uv, vec3 img, float ph){
   else if(mode==13) m=thresh(ph);
   return mix(m,1.-m,inv);
 }
+uniform float uMaskEdge, uMaskShift;
+/* any zone can be widened, tightened or feathered: the zone is read around the point (two rings of eight) and the average is cut again.
+   With both settings at rest the zone is exactly the one of maskFor */
+float maskRef(int mode, float inv, vec2 uv, vec3 img, float ph){
+  float m=maskFor(mode,inv,uv,img,ph); if(uMaskEdge<=0. && uMaskShift==0.) return m;
+  float rc=0.002+0.016*abs(uMaskShift)+0.012*uMaskEdge; vec2 r=rc/(2.*uHalf); float s=m;
+  /* thirty-two taps on a sunflower spiral: an even disc, so a soft edge shows no rings */
+  for(int i=0;i<32;i++){ float fi=float(i); float an=fi*2.39996, rd=sqrt((fi+0.5)/32.); vec2 u1=clamp(uv+vec2(cos(an),sin(an))*r*rd,0.,1.);
+    s+=maskFor(mode,inv,u1,texture2D(uImage,vec2(u1.x,1.-u1.y)).rgb,ph); }
+  s/=33.; float t=0.5-uMaskShift*0.46, w=mix(0.05,0.5,uMaskEdge);
+  return smoothstep(t-w,t+w,s);
+}
 vec3 tanh3(vec3 x){ vec3 e=exp(2.*clamp(x,-10.,10.)); return (e-1.)/(e+1.); }
 vec3 softclip(vec3 c){ return mix(c, 0.82+0.18*tanh3((c-0.82)/0.18), step(0.82,c)); }
 /* soft proof: compress colours that CMYK inks cannot reach, ink black is not zero, paper white is slightly warm */
@@ -213,6 +226,12 @@ vec3 proofInk(vec3 c){ float l=lum(c); float mx=max(c.r,max(c.g,c.b)), mn=min(c.
 vec2 winBands(vec2 pc, float period, float e){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang));
   float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.085,period);
   return vec2(0.74*BAND(0.20,0.278)+0.6*BAND(0.326,0.352)+0.4*BAND(0.374,0.383), 0.1*BAND(0.07,0.14)+0.07*BAND(0.47,0.52)); }
+/* the card stock. q is in millimetres. Paper is a felt of fibres: short strokes lying in every direction (three stretched noises, turned), a fine tooth between
+   them, and the slow clouds of the sheet (its formation). Returns a height between 0 and 1 */
+float paperH(vec2 q){
+  float a=vnoise(rot(0.19)*q*vec2(0.55,2.6)+3.1), b=vnoise(rot(1.05)*q*vec2(0.5,2.4)+11.7), c=vnoise(rot(-1.0)*q*vec2(0.6,2.75)+27.3);
+  float fib=max(a,max(b,c)); float tooth=vnoise(q*3.7+5.3); float cloud=vnoise(q*0.3+1.9);
+  return fib*0.55+tooth*0.3+cloud*0.15; }
 /* the same window seen in a film that covers the whole card: a laminate is not a mirror, so the panes are blurred, they fade towards their ends and one is brighter
    than the other. e is the blur (small on a gloss film, wide on a matte one) */
 float winSoft(vec2 pc, float e){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang)), bl=vec2(-bd.y,bd.x);
@@ -230,15 +249,22 @@ void main(){
   vec3 H=normalize(L+V);
   vec3 N0=vec3(0.,0.,1.);
   vec3 lightCol=vec3(1.+0.12*uWarm, 1.-0.04*abs(uWarm), 1.-0.28*uWarm);
-  if(uCoat==1){ float n0h=max(dot(N0,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5);
+  if(uCoat==1){ vec3 Np=N0; float pg=0., pl=0.;
+    /* card stock grain: the fibres shade the print a little (the side turned away from the lamp is darker) and break up the glare. It fades out when a fibre
+       gets smaller than a pixel, so that small pictures of the card stay clean */
+    if(uGrain>0.){ vec2 q=pc*uGrainMM; float ppm=1./max(fwidth(q.y),1e-5); float fade=smoothstep(3.4,7.5,ppm);
+      if(fade>0.){ float h0=paperH(q); vec2 gr=vec2(paperH(q+vec2(0.12,0.))-h0, paperH(q+vec2(0.,0.12))-h0)/0.12; float k=uGrain*fade;
+        Np=normalize(vec3(-gr*0.3*k,1.)); float sh=dot(gr,normalize(L.xy+vec2(1e-4)));
+        pg=clamp(k*(0.06*(0.55-h0)+0.11*sh)+k*0.02,0.,0.3); } }
+    float n0h=max(dot(Np,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5+pl);
     /* the window on the whole card: two blurred panes that slide with the tilt and can leave the card. A veil over the print (see the blending of this pass),
        not light added to it. The crisp bands are kept for varnished zones, which are the only mirror-like surface of a card */
-    float va=0.;
+    float va=pg;
     if(uBeams>0.){ float mt=1.-smoothstep(0.08,0.45,uGlare); float ws=winSoft(pc, mix(0.02,0.075,mt));
-      float w=clamp(ws*uBeams*0.42*mix(1.,0.5,mt)*(1.+0.3*pow(1.-ndv,2.)),0.,0.8); cc+=lightCol*w; va=w; }
+      float w=clamp(ws*uBeams*0.42*mix(1.,0.5,mt)*(1.+0.3*pow(1.-ndv,2.)),0.,0.8); cc+=lightCol*w; va=max(va,w); }
     if(uEnv==1){ cc*=vec3(0.22,0.12,0.5); va*=0.3; } else if(uEnv==2){ cc*=0.03; va*=0.03; } gl_FragColor=vec4(cc,va); return; }
   /* layer space */
-  vec2 lp=rot(-uRot)*((cuv-uCenter)*vec2(uAspect,1.));
+  vec2 lp=rot(-uRot)*((cuv-uCenter)*vec2(uAspect,1.))*uFlip; /* uFlip mirrors the picture, its masks and its relief together */
   vec2 luv0=lp/(2.*uHalf)+0.5;
   float inside=step(0.,luv0.x)*step(luv0.x,1.)*step(0.,luv0.y)*step(luv0.y,1.);
   if(inside<0.5){ gl_FragColor=vec4(0.); return; }
@@ -259,7 +285,12 @@ void main(){
   /* improved illustration: read one finer level than the screen asks for, then give back the detail a coarser level lacks. The gain is clamped so that
      edges do not ring and flat tints keep their noise level */
   if(uSharp>0.){ vec3 fine=texture2D(uImage, vec2(uv.x,1.-uv.y), -0.55).rgb, coarse=texture2D(uImage, vec2(uv.x,1.-uv.y), 1.4).rgb; tex.rgb=clamp(fine+clamp((fine-coarse)*uSharp,-0.09,0.09),0.,1.); }
-  vec3 raw=tex.rgb; vec3 img=uProof>0.5?proofInk(raw):raw; float a=tex.a*uOpacity;
+  /* raw feeds the masks (they must not move when the picture is adjusted); what is shown and printed is the adjusted picture.
+     uAdj = brightness, contrast, saturation, temperature, each from -1 to 1 */
+  vec3 raw=tex.rgb; vec3 adj=raw;
+  if(dot(abs(uAdj),vec4(1.))>0.){ adj*=vec3(1.+0.16*uAdj.w, 1.+0.02*uAdj.w, 1.-0.18*uAdj.w); adj=pow(clamp(adj,0.,1.), vec3(exp(-uAdj.x*0.62)));
+    adj=(adj-0.5)*(1.+uAdj.y*(uAdj.y>0.?0.9:0.7))+0.5; adj=mix(vec3(lum(adj)), adj, 1.+uAdj.z); adj=clamp(adj,0.,1.); }
+  vec3 img=uProof>0.5?proofInk(adj):adj; float a=tex.a*uOpacity;
   float edge=edgeAt(uv);
   /* where the relief applies: everywhere, on the detected subject, on the contours, or on a painted zone */
   float rz=1.; if(uReliefZone==1) rz=smoothstep(0.35,0.65,aux2(uv).r); else if(uReliefZone==2) rz=smoothstep(0.06,0.3,edge); else if(uReliefZone==3) rz=texture2D(uReliefTex, vec2(uv.x,1.-uv.y)).r;
@@ -267,14 +298,16 @@ void main(){
   vec2 p=rot(uAngle)*pcp*uScale;
   float ph; vec2 np; float pedge; float phase;
   pattern(p, cuv, ph, np, pedge, phase);
-  float m=maskFor(uMaskMode, uMaskInvert, uv, raw, ph);
+  float m=maskRef(uMaskMode, uMaskInvert, uv, raw, ph);
   if(uView==1){ gl_FragColor=vec4(img*a,a); return; }
-  if(uView==3){ gl_FragColor=vec4(mix(img*0.25, vec3(1.), m)*a,a); return; }
+  /* the zone on the card: the picture stays readable, the zone is tinted, the rest is dimmed */
+  if(uView==3){ gl_FragColor=vec4(mix(img*0.38, mix(img, vec3(1.,0.16,0.52), 0.52), m)*a,a); return; }
   if(uView==5){ gl_FragColor=vec4(vec3(heightAt(uv))*a,a); return; }
   if(uView==6){ gl_FragColor=vec4(vec3(edge)*a,a); return; }
   if(uView==7){ gl_FragColor=vec4(mix(img*0.25, vec3(1.), thresh(aux2(uv).r))*a,a); return; }
-  if(uView==9){ gl_FragColor=vec4(vec3(m)*a,a); return; }
-  if(uView==10){ float ma=uAccentOn>0.5?maskFor(uAccentMask, uAccentInvert, uv, raw, ph)*mix(1.,m,uAccentWithin):0.; gl_FragColor=vec4(vec3(ma)*a,a); return; }
+  /* printer masks: one grey level of noise on the soft parts only, so that a long soft edge does not come out in stripes of 8 bit steps; pure black and pure white stay pure */
+  if(uView==9){ float md=m+(hash21(gl_FragCoord.xy)+hash21(gl_FragCoord.yx+17.31)-1.)/255.*step(0.004,m)*step(m,0.996); gl_FragColor=vec4(vec3(clamp(md,0.,1.))*a,a); return; }
+  if(uView==10){ float ma=uAccentOn>0.5?maskFor(uAccentMask, uAccentInvert, uv, raw, ph)*mix(1.,m,uAccentWithin):0.; ma=clamp(ma+(hash21(gl_FragCoord.xy)+hash21(gl_FragCoord.yx+17.31)-1.)/255.*step(0.004,ma)*step(ma,0.996),0.,1.); gl_FragColor=vec4(vec3(ma)*a,a); return; }
   float flat_=1.-uFlatOnly*smoothstep(0.05,0.35,edge);
 #ifdef HAS_DERIV
   float cellsPx=1./max(fwidth(p.x)+fwidth(p.y), 1e-5);
@@ -284,13 +317,13 @@ void main(){
 #endif
   vec2 nP=np*uBump*0.35*flat_*aaF; pedge=mix(1., pedge, aaF);
   vec2 tx=vec2(uAuxTexel.x,0.), ty=vec2(0.,uAuxTexel.y);
-  vec2 gH=(vec2(heightAt(uv+tx)-heightAt(uv-tx), heightAt(uv+ty)-heightAt(uv-ty))*0.62+vec2(heightAt(uv+tx*2.5)-heightAt(uv-tx*2.5), heightAt(uv+ty*2.5)-heightAt(uv-ty*2.5))*0.152)*vec2(1.,-1.);
-  vec2 gE=vec2(edgeAt(uv+tx)-edgeAt(uv-tx), edgeAt(uv+ty)-edgeAt(uv-ty))*vec2(1.,-1.);
+  vec2 gH=(vec2(heightAt(uv+tx)-heightAt(uv-tx), heightAt(uv+ty)-heightAt(uv-ty))*0.62+vec2(heightAt(uv+tx*2.5)-heightAt(uv-tx*2.5), heightAt(uv+ty*2.5)-heightAt(uv-ty*2.5))*0.152)*vec2(1.,-1.)*uFlip;
+  vec2 gE=vec2(edgeAt(uv+tx)-edgeAt(uv-tx), edgeAt(uv+ty)-edgeAt(uv-ty))*vec2(1.,-1.)*uFlip;
   vec2 n=vec2(0.);
   if(uReliefSrc==0) n=nP;
   else if(uReliefSrc==1) n=-gH*uImgRelief*14.;
   else if(uReliefSrc==2) n=gE*uImgRelief*10.;
-  else if(uReliefSrc==3){ vec2 gM=vec2(maskFor(uMaskMode,uMaskInvert,uv+tx*2., raw, ph)-maskFor(uMaskMode,uMaskInvert,uv-tx*2., raw, ph), maskFor(uMaskMode,uMaskInvert,uv+ty*2., raw, ph)-maskFor(uMaskMode,uMaskInvert,uv-ty*2., raw, ph))*vec2(1.,-1.); n=-gM*uImgRelief*6.; }
+  else if(uReliefSrc==3){ vec2 gM=vec2(maskFor(uMaskMode,uMaskInvert,uv+tx*2., raw, ph)-maskFor(uMaskMode,uMaskInvert,uv-tx*2., raw, ph), maskFor(uMaskMode,uMaskInvert,uv+ty*2., raw, ph)-maskFor(uMaskMode,uMaskInvert,uv-ty*2., raw, ph))*vec2(1.,-1.)*uFlip; n=-gM*uImgRelief*6.; }
   else if(uReliefSrc==4){ float lm=aux(uv).b; float t=p.y; float f=fract(t); float w=0.15+0.7*(1.-lm); float line=smoothstep(w+0.08,w,abs(f-0.5)*2.); n=vec2(0., (f<0.5?1.:-1.)*line*2.)*uBump*0.35; pedge=mix(1.,0.75,line); phase=0.02*floor(t); ph=line; }
   else if(uReliefSrc==5) n=nP-gH*uImgRelief*14.;
   else n=gE*uImgRelief*8.-gH*uImgRelief*8.;

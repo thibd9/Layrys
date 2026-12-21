@@ -10,7 +10,7 @@
   function addTokenText(kind) {
     const doc = curDoc(); const l = newLayer("text", kind === "serial" ? "Numéro de série" : "Nom de la carte");
     if (kind === "serial") { Object.assign(l.text, { text: "{n}/{total}", font: "JetBrains Mono", weight: "700", size: 3.4, spacing: 1, upper: false, shadow: true }); l.x = 0.5 + 0.34; l.y = 0.5 + 0.455; applyPreset(l, "i-none"); }
-    else { Object.assign(l.text, { text: "{nom}", font: "Unbounded", weight: "700", size: 6, spacing: 1, upper: true, shadow: true }); l.y = 0.5 + 0.4; applyPreset(l, "f-gold"); }
+    else { Object.assign(l.text, { text: "{nom}", font: "Unbounded", weight: "700", size: 6, spacing: 1, upper: true, shadow: true }); l.y = 0.5 + 0.4; applyPreset(l, "i-none"); }
     doc.layers.push(l); regen(l); ui.selDoc = doc.id; ui.selId = l.id; refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit();
   }
 
@@ -20,7 +20,7 @@
     if (l.maskImg) { const w = l.maskImg.naturalWidth || l.maskImg.width, h = l.maskImg.naturalHeight || l.maskImg.height; const [m, x] = cv(w, h); x.drawImage(l.maskImg, 0, 0); m.dataset.brush = "1"; c.maskImg = m; }
     return c;
   }
-  function cloneCard(c, name) { return { id: uid(), name, thumb: "", pre: null, front: { id: "front", stock: c.front.stock, coat: c.front.coat, layers: c.front.layers.map(cloneLayer) }, back: { id: "back", stock: c.back.stock, coat: c.back.coat, layers: c.back.layers.map(cloneLayer) } }; }
+  function cloneCard(c, name) { return { id: uid(), name, rarity: c.rarity || "", qty: c.qty == null ? 1 : c.qty, notes: c.notes || "", thumb: "", pre: null, front: { id: "front", stock: c.front.stock, fill: c.front.fill || "", coat: c.front.coat, layers: c.front.layers.map(cloneLayer) }, back: { id: "back", stock: c.back.stock, fill: c.back.fill || "", coat: c.back.coat, layers: c.back.layers.map(cloneLayer) } }; }
   /* the illustration of a card is the image layer one actually sees: the top-most visible one */
   function mainLayer(card) { const imgs = card.front.layers.filter(l => l.kind === "image"); return [...imgs].reverse().find(l => l.src && l.visible) || imgs.find(l => l.src) || imgs[0] || null; }
   function setCard(i) {
@@ -28,7 +28,7 @@
     if (ui.face === "back") { ensureBack(); ensureBackLayer(); }
     ui.selDoc = ui.face === "back" ? "back" : "front"; const doc = project[ui.selDoc]; ui.selId = doc.layers[doc.layers.length - 1]?.id || null;
     history.stack = []; history.idx = -1; history.muted = false; setPicking(0); setBrush(false);
-    refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(false); if (ui.compare) updateCmp(); if (ui.page === "plans") { renderDieline(); renderPreflight(); } mockInvalidate(true); ui.dirty = true; commit();
+    refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(false); if (ui.compare) updateCmp(); if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } mockInvalidate(true); ui.dirty = true; commit();
   }
   function duplicateCard(i) { const src = project.cards[i]; const c = cloneCard(src, src.name + " copie"); project.cards.splice(i + 1, 0, c); regenTokens(); setCard(i + 1); autosave(); toast("Carte dupliquée"); }
   function deleteCard(i) {
@@ -58,47 +58,76 @@
     renderSeries(true); autosave(); toast(`Finitions de « ${src.name} » appliquées à ${project.cards.length - 1} carte(s)`);
   }
   function newCard() {
-    const src = curCard(); const used = new Set(project.cards.flatMap(c => c.front.layers.map(l => l.assetId).filter(Boolean))); const art = ART_LIBRARY.find(a => !used.has(a.id)) || ART_LIBRARY[project.cards.length % ART_LIBRARY.length];
-    const c = cloneCard(src, "Carte " + (project.cards.length + 1)); let l = mainLayer(c);
-    loadArt(art).then(im => {
-      if (!l) { l = newLayer("image", art.name); applyPreset(l, "h-rainbow"); c.front.layers.push(l); }
-      setSrc(l, im); l.assetId = art.id; l.name = art.name; fitLayer(l, "cover"); if (l.fx.mask === 4) { const cat = (PRESET_BY_ID[l.presetId] || {}).cat; l.fx.mask = (cat === "foil" || cat === "varnish" || cat === "emboss") ? 10 : 0; l.maskImg = null; }
-      project.cards.push(c); regenTokens(); setCard(project.cards.length - 1); autosave(); toast("Nouvelle carte : " + art.name + ". Change son image à l'étape Illustration.");
-    }).catch(() => toast("Illustration indisponible"));
+    const src = curCard(); const c = cloneCard(src, "Carte " + (project.cards.length + 1)); c.front.layers = []; c.rarity = ""; c.qty = 1; c.notes = "";
+    project.cards.push(c); regenTokens(); renderSeries.focus = [project.cards.length - 1, "name"]; setCard(project.cards.length - 1); autosave(); toast(c.name + " ajoutée. Elle est vide : choisis son illustration.");
   }
   function cardsFromFiles(files) {
-    const list = [...files].filter(f => f.type.startsWith("image/")); if (!list.length) return; const tpl = curCard(); let left = list.length;
+    const list = [...files].filter(f => f.type.startsWith("image/")); if (!list.length) return; const tpl = curCard(); let left = list.length, fill = !cardHasArt(tpl);
     list.forEach(f => loadFile(f, (im, name) => {
-      const nm = name.replace(/\.[^.]+$/, "").slice(0, 32); const c = cloneCard(tpl, nm); let l = mainLayer(c); if (!l) { l = newLayer("image", nm); applyPreset(l, "h-rainbow"); c.front.layers.push(l); }
+      const nm = name.replace(/\.[^.]+$/, "").slice(0, 32); const onTpl = fill; fill = false; const c = onTpl ? tpl : cloneCard(tpl, nm); if (onTpl) { if (/^Carte \d+$/.test(c.name)) c.name = nm; c.thumb = ""; c.pre = null; }
+      let l = mainLayer(c); if (!l) { l = newLayer("image", nm); applyPreset(l, "i-none"); c.front.layers.push(l); }
       setSrc(l, im); delete l.assetId; l.name = nm; fitLayer(l, "cover"); if (l.fx.mask === 4) { const cat = (PRESET_BY_ID[l.presetId] || {}).cat; l.fx.mask = (cat === "foil" || cat === "varnish" || cat === "emboss") ? 10 : 0; l.maskImg = null; }
-      project.cards.push(c); if (--left === 0) { regenTokens(); renderSeries(true); autosave(); toast(`${list.length} carte(s) ajoutée(s) avec le traitement de « ${tpl.name} »`); }
+      if (!onTpl) project.cards.push(c);
+      if (--left === 0) { regenTokens(); setCard(project.cardIndex); renderSeries(true); autosave(); toast(`${list.length} image${list.length > 1 ? "s" : ""} : une carte chacune, avec les finitions de la carte active`); }
     }));
   }
   function finishSummary(c) {
     const names = []; for (const l of c.front.layers) { if (!l.visible) continue; const p = PRESET_BY_ID[l.presetId]; if (p && p.id !== "i-none" && !names.includes(p.label)) names.push(p.label); if (l.fx.accent) { const a = ACCENTS.find(a => a.type === l.fx.accentType); if (a && !names.includes(a.label)) names.push(a.label); } }
     return names.length ? names.join(" + ") : "Impression seule";
   }
-  function updateCardNav() { const n = project.cards.length, i = project.cardIndex; $("#cardNavName").textContent = n > 1 ? `Carte ${i + 1}/${n} · ${curCard().name}` : curCard().name; $("#cardPrev").disabled = i <= 0; $("#cardNext").disabled = i >= n - 1; if (ui.page === "atelier") { renderCardList(); renderSheet(); } checkStray(); }
+  function updateCardNav() { const n = project.cards.length, i = project.cardIndex; { const b = $("#cardNavName"), nm = curCard().name; b.textContent = n > 1 ? `${i + 1}/${n} · ${nm}` : nm; b.title = (n > 1 ? `Carte ${i + 1} sur ${n} : ${nm}. ` : "") + "Ouvrir la série"; } $("#cardPrev").disabled = i <= 0; $("#cardNext").disabled = i >= n - 1; if (ui.page === "atelier") { renderCardList(); renderSheet(); } checkStray(); }
   function syncBacks() { for (const c of project.cards) { if (c.back === project.back) continue; for (const l of c.back.layers) if (l.kind === "back") regen(l); c.thumb = ""; } }
+  /* ---- Série (v67): the cards of the set as a list. One row per card: order, number, thumbnail, name, rarity, copies to print, state, actions ---- */
+  const cardQty = c => c.qty == null ? 1 : Math.max(0, c.qty | 0);
+  function serieSum() {
+    const n = project.cards.length, total = project.cards.reduce((s, c) => s + cardQty(c), 0), d = fmtDims(), L = imposeLayout(project.impose.sheet, d.w, d.h, project.print.bleed), sheets = L.per ? Math.ceil(total / L.per) : 0, fr = v => v.toLocaleString("fr-FR");
+    const sheetName = { A4: "A4", A3: "A3", SRA3: "SRA3", LETTER: "Lettre" }[project.impose.sheet] || project.impose.sheet;
+    $("#serieSum").innerHTML = `<div><dt>${fr(n)}</dt><dd>carte${n > 1 ? "s" : ""} dans la série</dd></div><div><dt>${fr(total)}</dt><dd>exemplaire${total > 1 ? "s" : ""} à imprimer</dd></div><div title="Estimation : ${L.per || 0} cartes par feuille ${sheetName}, recto verso. La feuille se choisit dans Planche d'imposition."><dt>${L.per ? "≈ " + fr(sheets) : "–"}</dt><dd>feuille${sheets > 1 ? "s" : ""} ${sheetName}${L.per ? ", " + L.per + " cartes par feuille" : ""}</dd></div>`;
+    $("#serieCount").textContent = `· ${n}`; $("#serieCurName").textContent = `${pad3(project.cardIndex + 1)} ${curCard().name}`;
+    const one = n === 1, empty = !cardHasArt(curCard());
+    $("#serieHint").textContent = one && empty ? "Ta série contient une carte, encore vide. Choisis son illustration, puis ajoute les autres cartes ici." : one ? "Ta série contient une seule carte. Ajoute les autres une par une, ou crée-les d'un coup avec « Une carte par image », plus bas." : "La carte active, surlignée, est celle que montrent Illustration, Finitions, Impression et les maquettes. Clique sur une vignette pour en changer.";
+  }
   function renderSeries(full) {
     updateCardNav(); if (ui.page !== "serie") return; renderPull();
-    const el = $("#contact"); el.innerHTML = ""; const n = project.cards.length; $("#serieCount").textContent = `· ${n} carte${n > 1 ? "s" : ""}`;
-    if (document.activeElement !== $("#serieTitle")) $("#serieTitle").value = project.title; if (document.activeElement !== $("#cardName")) $("#cardName").value = curCard().name;
+    const el = $("#contact"), n = project.cards.length; if (document.activeElement !== $("#serieTitle")) $("#serieTitle").value = project.title;
+    /* the list is rebuilt: the control that had the focus gets it back */
+    let foc = renderSeries.focus || null; renderSeries.focus = null; { const fa = document.activeElement; if (!foc && fa && el.contains(fa) && fa.closest(".srow")) foc = [+fa.closest(".srow").dataset.i, fa.dataset.k]; }
+    el.innerHTML = ""; el.setAttribute("role", "list");
+    const head = document.createElement("div"); head.className = "srow srow--head"; head.setAttribute("aria-hidden", "true"); head.innerHTML = "<span></span><span>N°</span><span></span><span>Nom</span><span>Rareté</span><span>Exemplaires</span><span>État</span><span></span>"; el.append(head);
+    const rar = RARITIES.map(r => r[0]);
+    const btn = (cls, html, title, fn, k) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.innerHTML = html; if (title) { b.title = title; b.setAttribute("aria-label", title); } b.dataset.k = k; b.addEventListener("click", fn); return b; };
+    const open = (i, p) => { if (i !== project.cardIndex) setCard(i); setPage(p); };
     project.cards.forEach((c, i) => {
-      if (T && (full || !c.thumb)) c.thumb = snapshotDoc(c.front, 320, [0.35, 0.3], [0, 0]);
-      if (full || c.pre == null) { try { c.pre = swapCard(c, () => preflightItems(true).filter(it => it.level === "warn").length); } catch (e) { c.pre = 0; } }
-      const item = document.createElement("div"); item.className = "ccard"; item.setAttribute("aria-selected", String(i === project.cardIndex));
-      const b = document.createElement("button"); b.type = "button"; b.className = "ccard__img"; b.title = "Sélectionner · double-clic pour ouvrir dans l'atelier";
-      const im = document.createElement("img"); im.alt = c.name; if (c.thumb) im.src = c.thumb; const num = document.createElement("span"); num.className = "ccard__num"; num.textContent = pad3(i + 1);
-      const pre = document.createElement("span"); pre.className = "ccard__pre " + (c.pre ? "warn" : "ok"); pre.title = c.pre ? `${c.pre} point(s) à vérifier avant impression` : "Prête pour l'impression";
-      b.append(im, num, pre); b.addEventListener("click", () => { if (i !== project.cardIndex) setCard(i); }); b.addEventListener("dblclick", () => { if (i !== project.cardIndex) setCard(i); setPage("atelier"); });
-      const meta = document.createElement("div"); meta.className = "ccard__meta"; const nb = document.createElement("b"); nb.textContent = c.name; const ns = document.createElement("span"); ns.textContent = finishSummary(c); meta.append(nb, ns);
-      const acts = document.createElement("div"); acts.className = "ccard__acts"; const mk = (t, title, fn) => { const bt = document.createElement("button"); bt.type = "button"; bt.innerHTML = ICO(t, 1); bt.title = title; bt.setAttribute("aria-label", title); bt.addEventListener("click", fn); return bt; };
-      acts.append(mk("left", "Avancer dans la série", () => moveCard(i, -1)), mk("right", "Reculer dans la série", () => moveCard(i, 1)), mk("copy", "Dupliquer", () => duplicateCard(i)), mk("edit", "Ouvrir dans Finitions", () => { if (i !== project.cardIndex) setCard(i); setPage("atelier"); }), mk("trash", "Supprimer", () => deleteCard(i)));
-      item.append(b, meta, acts); el.append(item);
+      const has = cardHasArt(c), cur = i === project.cardIndex, nm = c.name || "Carte " + (i + 1);
+      if (has && T && (full || !c.thumb)) c.thumb = snapshotDoc(c.front, 320, [0.35, 0.3], [0, 0]);
+      if (has && (full || c.pre == null)) { try { c.pre = swapCard(c, () => preflightItems(true).filter(it => it.level === "warn").length); } catch (e) { c.pre = 0; } }
+      const row = document.createElement("div"); row.className = "srow" + (has ? "" : " is-empty"); row.dataset.i = i; row.setAttribute("role", "listitem"); if (cur) row.setAttribute("aria-current", "true");
+      const ord = document.createElement("span"); ord.className = "srow__ord"; const up = btn("", ICO("up", 1), "Monter « " + nm + " » dans la série", () => { renderSeries.focus = [i - 1, "up"]; moveCard(i, -1); }, "up"), dn = btn("", ICO("down", 1), "Descendre « " + nm + " » dans la série", () => { renderSeries.focus = [i + 1, "down"]; moveCard(i, 1); }, "down"); up.disabled = i === 0; dn.disabled = i === n - 1; ord.append(up, dn);
+      const num = document.createElement("span"); num.className = "srow__num"; num.textContent = pad3(i + 1);
+      const img = btn("srow__img", "", cur ? "Carte active" : "Rendre « " + nm + " » active", () => { if (i !== project.cardIndex) setCard(i); }, "img"); img.setAttribute("aria-pressed", String(cur)); img.addEventListener("dblclick", () => open(i, has ? "atelier" : "image"));
+      if (has && c.thumb) { const im = document.createElement("img"); im.alt = ""; im.src = c.thumb; img.append(im); } else img.innerHTML = ICO("image");
+      const main = document.createElement("div"); main.className = "srow__main";
+      const name = document.createElement("input"); name.type = "text"; name.className = "srow__name"; name.maxLength = 40; name.value = c.name; name.dataset.k = "name"; name.setAttribute("aria-label", "Nom de la carte " + pad3(i + 1)); name.autocomplete = "off";
+      name.addEventListener("input", () => { c.name = name.value; updateCardNav(); if (cur) $("#serieCurName").textContent = `${pad3(i + 1)} ${c.name}`; }); name.addEventListener("change", () => { regenTokens(); autosave(); });
+      const sub = document.createElement("span"); sub.className = "srow__sub"; if (cur) { const t = document.createElement("em"); t.textContent = "Carte active"; sub.append(t); }
+      if (has) sub.append(document.createTextNode(finishSummary(c))); else sub.append(btn("link-btn", "Choisir son illustration " + ICO("right", 1), "", () => open(i, "image"), "pick"));
+      main.append(name, sub);
+      const rt = document.createElement("span"); rt.className = "rtag"; const ri = rar.indexOf(c.rarity || ""); rt.dataset.rar = ri; const dot = document.createElement("i"); const sel = document.createElement("select"); sel.dataset.k = "rar"; sel.setAttribute("aria-label", "Rareté de « " + nm + " »");
+      for (const [v, t] of [["", "Sans rareté"], ...rar.map(r => [r, r])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); } if (c.rarity && ri < 0) { const o = document.createElement("option"); o.value = c.rarity; o.textContent = c.rarity; sel.append(o); } sel.value = c.rarity || "";
+      sel.addEventListener("change", () => { c.rarity = sel.value; rt.dataset.rar = rar.indexOf(c.rarity); renderPull(); mockInvalidate(true); autosave(); }); rt.append(dot, sel);
+      const ql = document.createElement("label"); ql.className = "srow__qty"; const qi = document.createElement("input"); qi.type = "number"; qi.min = "0"; qi.max = "1000000"; qi.step = "1"; qi.value = cardQty(c); qi.dataset.k = "qty"; qi.setAttribute("aria-label", "Exemplaires à imprimer de « " + nm + " »"); const qs = document.createElement("span"); qs.textContent = "ex.";
+      qi.addEventListener("change", () => { c.qty = clamp(Math.round(+qi.value || 0), 0, 1000000); qi.value = c.qty; serieSum(); autosave(); }); ql.append(qi, qs);
+      const st = !has ? btn("stag none", "<i></i>Vide", "Sans illustration : la choisir", () => open(i, "image"), "st") : c.pre ? btn("stag warn", "<i></i>À vérifier", c.pre + " point" + (c.pre > 1 ? "s" : "") + " à vérifier avant impression : ouvrir le contrôle", () => open(i, "plans"), "st") : btn("stag ok", "<i></i>Prête", "Prête pour l'impression : ouvrir Impression", () => open(i, "plans"), "st");
+      const acts = document.createElement("span"); acts.className = "srow__acts";
+      acts.append(btn("btn small", ICO("image", 1) + "<span>Illustration</span>", "Ouvrir « " + nm + " » dans Illustration", () => open(i, "image"), "aimg"));
+      const fb = btn("btn small", ICO("atelier", 1) + "<span>Finitions</span>", has ? "Ouvrir « " + nm + " » dans Finitions" : "Choisis d'abord une illustration", () => open(i, "atelier"), "afx"); fb.disabled = !has; acts.append(fb);
+      acts.append(btn("srow__ic", ICO("copy", 1), "Dupliquer « " + nm + " »", () => { renderSeries.focus = [i + 1, "name"]; duplicateCard(i); }, "dup"));
+      const del = btn("srow__ic", ICO("trash", 1), n > 1 ? "Supprimer « " + nm + " »" : "Une série contient au moins une carte", () => { renderSeries.focus = [Math.min(i, n - 2), "img"]; deleteCard(i); }, "del"); del.disabled = n <= 1; acts.append(del);
+      row.append(ord, num, img, main, rt, ql, st, acts); el.append(row);
     });
-    const add = document.createElement("div"); add.className = "ccard add"; const ab = document.createElement("button"); ab.type = "button"; ab.className = "ccard__img"; ab.textContent = "+ Nouvelle carte"; ab.addEventListener("click", newCard); add.append(ab); el.append(add);
-    renderImposition();
+    const add = document.createElement("button"); add.type = "button"; add.className = "srow-add"; add.innerHTML = ICO("plus", 1) + " Ajouter une carte"; add.dataset.k = "add"; add.addEventListener("click", newCard); el.append(add);
+    if (foc) { const r = el.querySelector('.srow[data-i="' + foc[0] + '"]'); let t = r && r.querySelector('[data-k="' + foc[1] + '"]'); if (t && t.disabled) t = r.querySelector('[data-k="' + (foc[1] === "up" ? "down" : foc[1] === "down" ? "up" : "img") + '"]'); if (t) { t.focus({ preventScroll: foc[1] !== "name" }); if (foc[1] === "name" && t.select) t.select(); } }
+    serieSum(); renderImposition();
   }
   function renderImposition() {
     const d = fmtDims(); const o = project.impose; const L = imposeLayout(o.sheet, d.w, d.h, project.print.bleed); const count = (o.what === "card" ? 1 : project.cards.length) * Math.max(1, o.copies); const sheetsN = L.per ? Math.ceil(count / L.per) : 0;
@@ -333,29 +362,21 @@
   /* ---- keyboard shortcuts (atelier) ---- */
   document.addEventListener("keydown", e => {
     if (ME.layer || e.ctrlKey || e.metaKey || e.altKey) return; const tag = (document.activeElement && document.activeElement.tagName) || ""; if (/input|textarea|select/i.test(tag)) return; const k = e.key;
-    if (k === "f" || k === "F") setFace(ui.face === "back" ? "front" : "back"); else if (k === "r" || k === "R") setAngle(0); else if (k === "m" || k === "M") shimmer(); else if (k === "c" || k === "C") toggleCompare();
+    if (k === "f" || k === "F") { if (ui.page !== "studio" && ui.page !== "maquettes") setFace(ui.face === "back" ? "front" : "back"); } else if (k === "r" || k === "R") setAngle(0); else if (k === "m" || k === "M") shimmer(); else if (k === "c" || k === "C") toggleCompare();
     else if (k === "p" || k === "P") toggleProof(); else if (k === "l" || k === "L") { const i = LIGHTS.findIndex(x => x[0] === ui.light); setLight(LIGHTS[(i + 1) % LIGHTS.length][0]); toast("Lumière : " + LIGHTS[(i + 1) % LIGHTS.length][1]); }
     else if (k === "e" || k === "E") openMaskEditor(); else if (k === "+" || k === "=") zoomTo(ui.zoom * 1.25, 0, 0); else if (k === "-") zoomTo(ui.zoom / 1.25, 0, 0); else if (k === "0") { ui.zoom = 1; ui.panX = ui.panY = 0; applyZoom(); }
     else if (k === "PageDown" || (k === "ArrowRight" && e.shiftKey)) setCard(project.cardIndex + 1); else if (k === "PageUp" || (k === "ArrowLeft" && e.shiftKey)) setCard(project.cardIndex - 1); else return; e.preventDefault();
   });
 
-  /* ---- drag and drop to reorder layers ---- */
-  (function () {
-    const list = $("#layerList"); let dragId = null; const rows = () => $$(".layer-row", list);
-    list.addEventListener("dragstart", e => { const row = e.target.closest && e.target.closest(".layer-row"); if (!row) return; dragId = row.dataset.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragId); } catch (err) {} row.classList.add("dragging"); });
-    list.addEventListener("dragend", () => { dragId = null; for (const r of rows()) r.classList.remove("dragging", "over"); });
-    list.addEventListener("dragover", e => { if (!dragId) return; const row = e.target.closest && e.target.closest(".layer-row"); if (!row) return; e.preventDefault(); for (const r of rows()) r.classList.toggle("over", r === row && r.dataset.id !== dragId); });
-    list.addEventListener("drop", e => { const row = e.target.closest && e.target.closest(".layer-row"); if (!row || !dragId || row.dataset.id === dragId) return; e.preventDefault(); e.stopPropagation(); const doc = curDoc(); const from = doc.layers.findIndex(l => l.id === dragId), to = doc.layers.findIndex(l => l.id === row.dataset.id); if (from < 0 || to < 0) return; const [l] = doc.layers.splice(from, 1); doc.layers.splice(to, 0, l); dragId = null; refreshLayers(); ui.dirty = true; commit(); });
-  })();
+  /* (the layers are reordered in the list of stack.js) */
 
   /* ---- series page wiring ---- */
   (function () {
-    $("#serieTitle").addEventListener("input", e => { project.title = e.target.value; }); $("#serieTitle").addEventListener("change", () => { regenTokens(); renderSeries(false); autosave(); });
-    $("#cardName").addEventListener("input", e => { curCard().name = e.target.value; updateCardNav(); }); $("#cardName").addEventListener("change", () => { regenTokens(); renderSeries(false); autosave(); });
-    $("#cardDup").addEventListener("click", () => duplicateCard(project.cardIndex)); $("#cardDel").addEventListener("click", () => deleteCard(project.cardIndex)); $("#cardOpen").addEventListener("click", () => setPage("atelier"));
+    $("#serieTitle").addEventListener("input", e => { project.title = e.target.value; }); $("#serieTitle").addEventListener("change", () => { regenTokens(); railSync(); mockInvalidate(true); autosave(); });
+    for (const d of $$("#page-serie details.sadv")) d.addEventListener("toggle", () => { if (d.open && d.id === "advImp") renderImposition(); });
     $("#rarityBtn").addEventListener("click", declineRarities); $("#syncFx").addEventListener("click", syncFinishes); $("#serieNew").addEventListener("click", newCard);
     $("#serieFiles").addEventListener("change", e => { cardsFromFiles(e.target.files); e.target.value = ""; });
-    $("#impSheet").addEventListener("change", e => { project.impose.sheet = e.target.value; renderImposition(); autosave(); }); $("#impWhat").addEventListener("change", e => { project.impose.what = e.target.value; renderImposition(); autosave(); });
+    $("#impSheet").addEventListener("change", e => { project.impose.sheet = e.target.value; renderImposition(); serieSum(); autosave(); }); $("#impWhat").addEventListener("change", e => { project.impose.what = e.target.value; renderImposition(); autosave(); });
     $("#impCopies").addEventListener("change", e => { project.impose.copies = clamp(Math.round(+e.target.value || 1), 1, 200); e.target.value = project.impose.copies; renderImposition(); autosave(); }); $("#impBack").addEventListener("change", e => { project.impose.back = e.target.checked; renderImposition(); autosave(); });
     const guard = (fn, label) => () => fn().catch(err => { console.error(err); toast(label + " impossible : " + (err && err.message || err)); });
     $("#impExport").addEventListener("click", guard(exportImposition, "Planche")); $("#serieExport").addEventListener("click", guard(exportPrintFiles, "Export"));
