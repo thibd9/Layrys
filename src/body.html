@@ -31,7 +31,7 @@
           <div class="seg theme-seg" id="themeSeg"><button type="button" data-theme-set="auto"><svg class="ic s" aria-hidden="true"><use href="#i-auto"/></svg> Auto</button><button type="button" data-theme-set="light"><svg class="ic s" aria-hidden="true"><use href="#i-sun"/></svg> Clair</button><button type="button" data-theme-set="dark"><svg class="ic s" aria-hidden="true"><use href="#i-moon"/></svg> Sombre</button></div>
           <h3>Police de l'interface</h3>
           <div class="fontlist" id="fontList"></div>
-          <h3>Fluidité</h3><div class="seg perf-seg" id="perfSeg"><button type="button" data-perf-set="auto">Automatique</button><button type="button" data-perf-set="quality">Qualité</button><button type="button" data-perf-set="fluid">Fluide</button></div><p class="note" id="perfNote" aria-live="polite"></p><p class="note">Ces choix sont mémorisés sur cet appareil.</p>
+          <h3>Fluidité</h3><div class="seg perf-seg" id="perfSeg"><button type="button" data-perf-set="auto">Automatique</button><button type="button" data-perf-set="quality">Qualité</button><button type="button" data-perf-set="fluid">Fluide</button></div><p class="note" id="perfNote" aria-live="polite"></p><details class="perf-diag"><summary>Diagnostic de fluidité</summary><pre id="perfInfo" tabindex="0"></pre><button type="button" class="btn small" id="perfCopy">Copier le diagnostic</button></details><p class="note">Ces choix sont mémorisés sur cet appareil.</p>
         </div>
       </div>
       <div class="menu"><button type="button" id="helpBtn" aria-label="Aide et références" title="Aide et références"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button>
@@ -917,6 +917,8 @@
             <div class="slider small"><span>Intensité</span><output id="o-mkPower">100 %</output><input type="range" id="mkPower" min="40" max="170" value="100"></div>
             <div class="slider small"><span>Ombres portées</span><output id="o-mkShadow">100 %</output><input type="range" id="mkShadow" min="0" max="160" value="100"></div>
             <div class="slider small"><span>Reflet au sol</span><output id="o-mkMirror">100 %</output><input type="range" id="mkMirror" min="0" max="250" value="100"></div>
+            <div class="slider small"><span>Reflets du plastique et du verre</span><output id="o-mkRefl">100 %</output><input type="range" id="mkRefl" min="0" max="200" value="100"></div>
+            <div class="slider small"><span>Flou d'arrière-plan</span><output id="o-mkBlur">0 %</output><input type="range" id="mkBlur" min="0" max="100" value="0"></div>
           </div>
         </div>
         </div>

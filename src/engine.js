@@ -8,7 +8,7 @@
   function hexRgb(h) { const n = parseInt(h.replace("#", ""), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
   function hexA(h, a) { const n = parseInt(h.replace("#", ""), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
-  const UNIFORMS = ["uFlip","uAdj","uBeams","uSharp","uGrain","uGrainMM","uMaskGrow","uMaskEdge","uMaskShift","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
+  const UNIFORMS = ["uGrad","uFlip","uAdj","uBeams","uSharp","uGrain","uGrainMM","uMaskGrow","uMaskEdge","uMaskShift","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
   /* the switches that become constants, in the order of the key of a program */
   const SPEC = ["uPattern", "uBlend", "uCoat", "uMaskMode", "uAccentMask", "uReliefSrc", "uDepthSrc", "uView", "uReliefZone", "uAccentType", "uEnv"];
   function specialise(vals) {
@@ -22,16 +22,16 @@
   function makeGL(canvas) {
     if (!CORE) CORE = makeCore(); const x = canvas.getContext("2d"); if (!x) throw new Error("canvas 2D indisponible");
     return { gl: CORE.gl, canvas, cache: CORE.cache, drop: CORE.drop,
-      renderDoc(doc, o) { const w = canvas.width, h = canvas.height; if (!w || !h) return; CORE.render(doc, o, w, h); x.globalCompositeOperation = "copy"; x.drawImage(CORE.canvas, 0, 0); x.globalCompositeOperation = "source-over"; } };
+      renderDoc(doc, o) { const w = canvas.width, h = canvas.height; if (!w || !h) return false; if (CORE.render(doc, o, w, h) === false) return false; x.globalCompositeOperation = "copy"; x.drawImage(CORE.canvas, 0, 0); x.globalCompositeOperation = "source-over"; return true; } };
   }
   /* GLSL ES 1.00 to 3.00 */
   const gl3v = s => "#version 300 es\n#define attribute in\n#define varying out\n" + s;
-  const gl3f = s => "#version 300 es\n#define HAS_DERIV 1\n#define varying in\n#define texture2D texture\n#define gl_FragColor lyFrag\n" + s.replace(/#ifdef GL_OES_standard_derivatives[\s\S]*?#endif/, "").replace("precision highp float;", "precision highp float;\nout vec4 lyFrag;");
+  const gl3f = s => "#version 300 es\n#define HAS_DERIV 1\n" + (gl3f.grad ? "#define HAS_GRAD 1\n" : "") + "#define varying in\n#define texture2D texture\n#define gl_FragColor lyFrag\n" + s.replace(/#ifdef GL_OES_standard_derivatives[\s\S]*?#endif/, "").replace("precision highp float;", "precision highp float;\nout vec4 lyFrag;");
   function makeCore() {
-    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 2; const at = { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, premultipliedAlpha: true, alpha: true };
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 2; const at = { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, premultipliedAlpha: true, alpha: true, powerPreference: "high-performance" };
     const gl2 = canvas.getContext("webgl2", at), gl = gl2 || canvas.getContext("webgl", at);
     if (!gl) throw new Error("WebGL indisponible"); if (!gl2) gl.getExtension("OES_standard_derivatives");
-    const core = { gl, canvas, lost: false, onback: [], soft: false };
+    gl3f.grad = !!(gl2 && (gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))); const core = { gl, canvas, lost: false, onback: [], soft: false };
     /* a browser without its graphics card (hardware acceleration switched off, driver refused) draws everything with the processor: every page is slow, and the user can do something about it */
     try { const dx = gl.getExtension("WEBGL_debug_renderer_info"); core.soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(dx ? dx.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (e) {}
     /* a context can be taken away by the system (a driver that restarts, a laptop that wakes up): everything it held is prepared again as soon as it is given back */
@@ -41,22 +41,37 @@
        program that some drivers take many seconds to prepare, freezing the page when it opens. Here the switches of a layer become constants: the compiler drops everything
        that layer does not use, and the program is about ten times quicker to prepare. Programs are built when first needed and the least recently used are released. */
     let VS = null, progs = new Map(), U = {}, cur = null, tick = 0, whole = false;
-    const link = src => { const fs = sh(gl.FRAGMENT_SHADER, gl2 ? gl3f(src) : src), prog = gl.createProgram(); gl.attachShader(prog, VS); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-      gl.useProgram(prog); const u = {}; for (const n of UNIFORMS) u[n] = gl.getUniformLocation(prog, n); gl.uniform1i(u.uImage, 0); gl.uniform1i(u.uMask, 1); gl.uniform1i(u.uAux, 2); gl.uniform1i(u.uAux2, 3); gl.uniform1i(u.uDepthTex, 4); gl.uniform1i(u.uReliefTex, 5); gl.deleteShader(fs); return { prog, U: u, t: 0 }; };
+    /* A program is prepared in two steps. It is handed to the driver, which works on it beside the page (KHR_parallel_shader_compile); it is only used once it says it is ready.
+       Meanwhile a picture that can wait (async) keeps what it was showing: trying a new finish no longer freezes the page while its program is prepared */
+    const par = gl2 && gl.getExtension("KHR_parallel_shader_compile");
+    const start = src => { const fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs, gl2 ? gl3f(src) : src); gl.compileShader(fs); const prog = gl.createProgram(); gl.attachShader(prog, VS); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog); return { prog, fs, U: null, t: ++tick }; };
+    const finish = p => { const { prog, fs } = p; if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog) || "programme refusé");
+      gl.useProgram(prog); const u = {}; for (const n of UNIFORMS) u[n] = gl.getUniformLocation(prog, n); gl.uniform1i(u.uImage, 0); gl.uniform1i(u.uMask, 1); gl.uniform1i(u.uAux, 2); gl.uniform1i(u.uAux2, 3); gl.uniform1i(u.uDepthTex, 4); gl.uniform1i(u.uReliefTex, 5); if (u.uGrad) gl.uniform1i(u.uGrad, 6); gl.deleteShader(fs); p.fs = null; p.U = u; cur = null; };
+    function ask(vals) {
+      const key = whole ? "*" : vals.join(","); let p = progs.get(key); if (p) return p; p = start(whole ? FRAG : specialise(vals)); progs.set(key, p);
+      if (progs.size > 96) { let old = null, ok = null; for (const [k, q] of progs) if (q !== p && q !== cur && q.U && (!old || q.t < old.t)) { old = q; ok = k; } if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } return p;
+    }
+    const ready = p => !!p.U || !par || gl.getProgramParameter(p.prog, par.COMPLETION_STATUS_KHR);
     function use(vals) {
-      const key = whole ? "*" : vals.join(","); let p = progs.get(key);
-      if (!p) { try { p = link(whole ? FRAG : specialise(vals)); } catch (e) { if (whole) throw e; whole = true; console.warn("Layris : programme de carte complet utilisé", e); return use(vals); } /* a driver that refuses a specialised program gets the whole one */
-        progs.set(key, p); if (progs.size > 64) { let old = null, ok = null; for (const [k, q] of progs) if (q !== p && q !== cur && (!old || q.t < old.t)) { old = q; ok = k; } /* never the program just built: it has not been used yet, so it looked like the oldest */ if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } cur = null; }
+      const p = ask(vals); if (!p.U) try { finish(p); } catch (e) { if (whole) throw e; whole = true; console.warn("Layris : programme de carte complet utilisé", e); return use(vals); } /* a driver that refuses a specialised program gets the whole one */
       p.t = ++tick; if (cur !== p) { gl.useProgram(p.prog); cur = p; U = p.U; }
     }
     const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-    const cache = new Map(); let blank = null, bytes = 0;
+    const cache = new Map(); let blank = null, flat = null, bytes = 0;
     function init() {
-      VS = sh(gl.VERTEX_SHADER, gl2 ? gl3v(VERT) : VERT); progs = new Map(); cur = null; cache.clear(); bytes = 0;
+      VS = sh(gl.VERTEX_SHADER, gl2 ? gl3v(VERT) : VERT); progs = new Map(); cur = null; gradP = gradF = null; cache.clear(); bytes = 0;
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      blank = mkTex(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255])); /* stands for every channel a layer does not have */
+      blank = mkTex(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255])); /* stands for every channel a layer does not have */ flat = mkTex(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     }
-    const aniso = gl.getExtension("EXT_texture_filter_anisotropic") || gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic"); const maxAniso = aniso ? gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
+    /* the slopes of the relief, worked out by the graphics card when the analysis of a picture arrives (height and fine detail, in x and y) */
+    let gradP = null, gradF = null;
+    function slopes(c, w, h) {
+      if (!gl3f.grad) return; if (!gradP) { const p = gl.createProgram(); gl.attachShader(p, VS); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; uniform sampler2D t; out vec4 o; vec2 a(vec2 d){ ivec2 s = textureSize(t, 0); return texture(t, (gl_FragCoord.xy + d) / vec2(s)).rb; } void main(){ vec2 x = (a(vec2(1., 0.)) - a(vec2(-1., 0.))) * .62 + (a(vec2(2.5, 0.)) - a(vec2(-2.5, 0.))) * .152, y = (a(vec2(0., 1.)) - a(vec2(0., -1.))) * .62 + (a(vec2(0., 2.5)) - a(vec2(0., -2.5))) * .152; o = vec4(x.x, y.x, x.y, y.y); }")); gl.bindAttribLocation(p, 0, "aPos"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gradP = p; gradF = gl.createFramebuffer(); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, "t"), 2); }
+      if (!c.g) c.g = mkTex(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, c.g); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.useProgram(gradP); cur = null; gl.bindFramebuffer(gl.FRAMEBUFFER, gradF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.g, 0); const vp = gl.getParameter(gl.VIEWPORT); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(vp[0], vp[1], vp[2], vp[3]); gl.bindTexture(gl.TEXTURE_2D, c.g); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      const n = w * h * 10.7; bytes += n - (c.gb || 0); c.gb = n;
+    }
     /* the size a picture is held at. WebGL 2 takes any size: it is kept as it is, up to about four million pixels. WebGL 1 needs powers of two for its reduced copies */
     const fitCache = new WeakMap(), AREA = 4.4e6, SIDE = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
     function fitted(source) {
@@ -67,8 +82,8 @@
     }
     function upload(c, i, source) {
       gl.activeTexture(gl.TEXTURE0 + i); let t = c.t[i]; if (t === blank) { t = c.t[i] = mkTex(); c.b[i] = 0; } gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); const s = fitted(source);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxAniso));
-      const n = (s.naturalWidth || s.width) * (s.naturalHeight || s.height) * 5.34; bytes += n - c.b[i]; c.b[i] = n; }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (i === 2) slopes(c, s.naturalWidth || s.width, s.naturalHeight || s.height); const n = (s.naturalWidth || s.width) * (s.naturalHeight || s.height) * 5.34; bytes += n - c.b[i]; c.b[i] = n; }
     /* a long series does not fill the memory of the graphics card: beyond the budget, the layers that have not been shown for the longest time give their place back */
     const BUDGET = 220e6; let stamp = 0;
     function trim(keep) { if (bytes < BUDGET || cache.size < 9) return; const old = [...cache.entries()].filter(e => e[1] !== keep && stamp - e[1].at > 40).sort((a, b) => a[1].at - b[1].at); for (const [id] of old) { if (bytes < BUDGET * 0.8) break; drop(id); } }
@@ -81,9 +96,9 @@
       if (c.mv !== layer.maskVersion && layer.maskImg) { if (layer.maskImg.dataset) layer.maskImg.dataset.v = String(layer.maskVersion); upload(c, 1, layer.maskImg); c.mv = layer.maskVersion; }
       if (c.dv !== layer.depthVersion && layer.depthImg) { upload(c, 4, layer.depthImg); c.dv = layer.depthVersion; }
       if (layer.reliefImg && c.rv !== (layer.reliefVersion || 0)) { upload(c, 5, layer.reliefImg); c.rv = layer.reliefVersion || 0; }
-      for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, c.t[i]); } trim(c);
+      for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, c.t[i]); } gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, c.g || flat); trim(c);
     }
-    function drop(id) { const c = cache.get(id); if (c) { c.t.forEach((t, i) => { if (t !== blank) gl.deleteTexture(t); bytes -= c.b[i]; }); cache.delete(id); } }
+    function drop(id) { const c = cache.get(id); if (c) { c.t.forEach((t, i) => { if (t !== blank) gl.deleteTexture(t); bytes -= c.b[i]; }); if (c.g) { gl.deleteTexture(c.g); bytes -= c.gb || 0; } cache.delete(id); } }
     function setBlend(mode) {
       gl.enable(gl.BLEND);
       if (mode === "screen") gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
@@ -108,23 +123,25 @@
       const pk = new Float32Array(12); layer.picks.forEach((c, i) => { pk[i*3] = c[0]; pk[i*3+1] = c[1]; pk[i*3+2] = c[2]; }); gl.uniform3fv(U.uPicks, pk);
     }
     /* draws a card, w by h pixels, on the canvas of the engine. It is read by the caller at once: the browser empties it afterwards */
+    const keyOf = (layer, o, env) => { const m = layer.fx, view = (o.viewAll || layer.id === o.selectedId) ? o.view : 0, acc = m.accent > 0.5; return [m.pattern | 0, m.blend | 0, 0, m.mask | 0, acc ? m.accentMask | 0 : 0, m.reliefSrc | 0, m.depthSrc | 0, view | 0, (m.reliefZone === 3 && !layer.reliefImg) ? 0 : (m.reliefZone | 0), acc ? m.accentType | 0 : 0, env]; };
+    const drawn = (layer, o) => layer.visible && layer.src && layer.analysis && !(o.only && !o.only.includes(layer.id));
+    /* asks for the programs of a card. True when they can all be used at once, without making the page wait */
+    function warm(doc, o) { if (core.lost) return false; const env = o.env || 0; let ok = true; for (const l of doc.layers) if (drawn(l, o)) { const p = ask(keyOf(l, o, env)); p.t = ++tick; if (!ready(p)) ok = false; } if (o.view === 0 && !o.noCoat) { const p = ask([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); p.t = ++tick; if (!ready(p)) ok = false; } return ok; }
     function render(doc, o, w, h) {
-      if (core.lost) return; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h);
+      if (core.lost) return false; if (o.async && !warm(doc, o)) return false; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h);
       let st = o.clearColor || hexRgb(doc.fill || doc.stock || "#f6f3ec"); /* doc.fill: a printed colour behind the illustration; without it, the bare stock */ if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
       gl.disable(gl.BLEND); gl.clearColor(st[0], st[1], st[2], o.clearAlpha === undefined ? 1 : o.clearAlpha); gl.clear(gl.COLOR_BUFFER_BIT);
       const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); f1("uBeams", o.beams || 0); f1("uSharp", o.sharp != null ? o.sharp : IMG_SHARP); };
       for (const layer of doc.layers) {
-        if (!layer.visible || !layer.src || !layer.analysis) continue;
-        if (o.only && !o.only.includes(layer.id)) continue;
-        const m = layer.fx, view = (o.viewAll || layer.id === o.selectedId) ? o.view : 0, acc = m.accent > 0.5;
-        use([m.pattern | 0, m.blend | 0, 0, m.mask | 0, acc ? m.accentMask | 0 : 0, m.reliefSrc | 0, m.depthSrc | 0, view | 0, (m.reliefZone === 3 && !layer.reliefImg) ? 0 : (m.reliefZone | 0), acc ? m.accentType | 0 : 0, env]); scene();
-        ensure(layer); setLayer(layer, o, view, o.aspect); setBlend(o.blendOverride || layer.blend);
+        if (!drawn(layer, o)) continue; const view = (o.viewAll || layer.id === o.selectedId) ? o.view : 0;
+        ensure(layer); use(keyOf(layer, o, env)); scene();
+        setLayer(layer, o, view, o.aspect); setBlend(o.blendOverride || layer.blend);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
       const grain = o.grain != null ? o.grain : doc.id === "front" ? PAPER_GRAIN * PAPER_ON[0] : doc.id === "back" ? PAPER_GRAIN * 1.15 * PAPER_ON[1] : 0;
       if (((doc.coat || 0) > 0 || (o.beams || 0) > 0 || grain > 0) && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat || 0); f1("uGrain", grain); f1("uGrainMM", o.aspect > 0 ? fmtDims().h : 88); f1("uBeams", o.beams || 0); /* window light: a matte card still shows it, fainter */ f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* light is added (alpha 0); the window bands veil the print (alpha > 0) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
-    init(); return Object.assign(core, { render, drop, cache, bytes: () => bytes });
+    init(); return Object.assign(core, { render, warm, drop, cache, bytes: () => bytes });
   }
 
   /* ---- image analysis: height, edges, saturation, subject, cavity, coarse depth ---- */

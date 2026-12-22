@@ -1,10 +1,8 @@
   /* ================= Mock3T: the mock-ups drawn with three.js =================
      Same interface as Mock3D (tex, upload, mesh, draw, camera, resize) and the same scene description (a list of items: a mesh or a unit quad, a frame, a kind of
      material and its parameters), so a product moves from one engine to the other without its scene being rewritten.
-     What three.js brings: physically based materials (clear plastic that refracts what is behind it, polished metal), a studio reflected by every surface,
-     soft shadows cast by the real geometry, and the reflection of the scene in the floor.
-     How a clear object is built: its faces refract what was drawn before them. So everything that must be seen through them (the card, the screws, but also the
-     veils, the light bands of the far faces, the labels) is drawn first, with the solid objects, in the order of its layer.
+     What three.js brings: physically based materials, a studio reflected by every surface, soft shadows cast by the real geometry, and the reflection of the scene in the floor.
+     Clear objects have their own material (clear3.js), which follows the light through the solid. They are laid over what was drawn before them, the card and the labels first.
      Units are millimetres, y is up, z points to the viewer. */
   const Mock3T = (() => {
     const D = Math.PI / 180;
@@ -28,44 +26,9 @@
       vec3 fv = normalize(cameraPosition - vWp); vec2 ru = vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y), re = 3.4 / uRes; vec4 rf = (texture2D(uRefl, ru, 1.3) * 2.0 + texture2D(uRefl, ru + re, 1.3) + texture2D(uRefl, ru - re, 1.3) + texture2D(uRefl, ru + vec2(re.x, -re.y), 1.3) + texture2D(uRefl, ru + vec2(-re.x, re.y), 1.3)) / 6.0;
       c = mix(c, pow(max(rf.rgb, 0.0), vec3(0.4545)), clamp(rf.a, 0.0, 1.0) * clamp(uMir * (0.7 + 1.5 * pow(1.0 - max(fv.y, 0.0), 3.0)), 0.0, 0.9)); c += pow(max(rf.rgb, 0.0), vec3(0.4545)) * (1.0 - clamp(rf.a, 0.0, 1.0)) * uMir * 0.6;
       gl_FragColor = vec4(s2l(mix(bgc, c, fall)), 1.0); }`;
-    /* what a thick clear plate adds to the light: bright bands where the light it pipes comes out along its edges, a soft streak sliding over its faces, and on its
-       polished sides the wavy glints of the inside. These layers are drawn before the refracting surfaces, so the far ones are seen, bent, through the near ones. */
-    const OV_V = "varying vec2 vU; varying vec3 vN, vW; void main(){ vU = uv; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
-    const OV_H = "varying vec2 vU; varying vec3 vN, vW; uniform vec4 uEs, uR, uP; uniform vec3 uTint, uKeyD, uDimK; uniform float uEa, uGl, uA;\nfloat rr(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }\nfloat ln(float dd, float w, float px){ return 1.-smoothstep(w, w+px, abs(dd)); }\nvoid main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N; vec3 Rf = reflect(-V, N); float lit = 0.74 + 0.26 * max(dot(N, uKeyD), 0.0);\n";
-    const OV_FACE = OV_H + `vec2 ep = abs((vU - 0.5) * uEs.xy) - (uEs.xy * 0.5 - uEs.z); float ed = uEs.z - length(max(ep, 0.0)) - min(max(ep.x, ep.y), 0.0); float eg = uEs.w > 0.0 ? smoothstep(uEs.w, 0.0, ed) : 0.0;
-      float tt = (vU.x - 0.5) + (vU.y - 0.5) * 0.6 + Rf.x * 1.6 + Rf.y * 0.9; float shn = uGl * (exp(-pow((tt - 0.15) * 4.5, 2.0)) + 0.5 * exp(-pow((tt + 0.42) * 9.0, 2.0)));
-      gl_FragColor = vec4(uTint * uDimK * lit, clamp(eg * eg * uEa * 0.8 + shn * 0.04, 0.0, 1.0));\n #include <encodings_fragment>\n }`;
-    const OV_EDGE = OV_H + `float e = abs(vU.y - 0.5) * 2.0, l2 = smoothstep(0.5, 1.0, e), pipe = 0.5 + 0.5 * sin(vU.x * 31.4 + Rf.x * 5.0 + Rf.z * 4.0), fres = pow(1.0 - abs(dot(N, V)), 4.0);
-      gl_FragColor = vec4((uTint * lit + vec3(pow(pipe, 6.0) * 0.22)) * uDimK, clamp(uA * (0.5 + 0.8 * pipe) + l2 * 0.46 + fres * 0.25, 0.0, 0.9));\n #include <encodings_fragment>\n }`;
-    /* moulded clear shells: what is engraved in them is drawn as fine light lines with their shadow line, over a body that is clearer above the card.
-       12: a magnetic holder (well, inner step, side rails, clips, pull tab, magnet seat). 14: a graded slab (card well with its step, label window, inner rim). */
-    const OV_SHEEN = "float tt = (vU.x - 0.5) + (vU.y - 0.5) * 0.6 + Rf.x * 1.6 + Rf.y * 0.9; float sheen = exp(-pow((tt - 0.15) * 4.5, 2.0)) + 0.45 * exp(-pow((tt + 0.42) * 9.0, 2.0));\n";
-    const OV_OUT = "gl_FragColor = vec4(uTint * uDimK * lit * sa / max(al, 1e-4), al);\n #include <encodings_fragment>\n }";
-    const OV_OT = OV_H + `vec2 q = (vU - 0.5) * uEs.xy, hs = uEs.xy * 0.5; float d = rr(q, hs, uEs.z), cy = uR.z; vec2 wh = uR.xy; float top = cy + wh.y, px = max(fwidth(q.x), fwidth(q.y)) * 1.1;
-      float dW = rr(q - vec2(0., cy), wh, 1.2);
-      float dIn = min(rr(q - vec2(0., (top - hs.y + 1.8) * 0.5), vec2(hs.x - 1.8, (top + hs.y - 1.8) * 0.5), 1.3), rr(q - vec2(0., top + 1.6), vec2(hs.x - 7.4, 2.2), 0.9));
-      float dRail = rr(vec2(abs(q.x) - (hs.x - 3.35), q.y - cy), vec2(0.7, wh.y - 7.), 0.6), dClip = rr(vec2(abs(q.x) - hs.x * 0.48, q.y + hs.y - 4.3), vec2(2.9, 2.1), 0.6);
-      float dTab = rr(q - vec2(0., hs.y - 0.4), vec2(7.6, 1.5), 0.7), dSeat = length(q - vec2(0., hs.y - 5.2)) - 2.05;
-      float lb = max(max(ln(dW, 0.15, px), ln(dIn, 0.12, px)), max(max(ln(dRail, 0.1, px), ln(dClip, 0.12, px)), max(ln(dTab, 0.11, px), ln(dSeat, 0.13, px))));
-      float o2 = 0.34, ld = max(max(ln(dW - o2, 0.2, px), ln(dIn + o2, 0.16, px)), max(max(ln(dRail + o2, 0.12, px), ln(dClip + o2, 0.14, px)), max(ln(dTab + o2, 0.12, px), ln(dSeat - o2, 0.16, px))));
-      float outl = smoothstep(-1., 0., d), outd = ln(d + 1.5, 0.3, px), fr = smoothstep(-px, px, dW), seat = (1. - smoothstep(-px, px, dSeat)) * 0.2;
-      ` + OV_SHEEN + `float sa = clamp(mix(uP.w, uP.z, fr) + seat + outl * 0.42 + lb * uP.y + sheen * 0.03, 0., 1.), al = clamp(sa + (ld * 0.26 + outd * 0.2) * (1. - lb), 0., 1.);
-      ` + OV_OUT;
-    const OV_SLAB = OV_H + `vec2 q = (vU - 0.5) * uEs.xy, hs = uEs.xy * 0.5; float d = rr(q, hs, uEs.z), px = max(fwidth(q.x), fwidth(q.y)) * 1.1;
-      float dW = rr(q - vec2(0., uR.z), uR.xy, 2.6), dW2 = rr(q - vec2(0., uR.z), uR.xy + vec2(2.4), 3.4), dL = rr(q - vec2(0., uR.w), vec2(hs.x - 4.1, 11.9), 1.3), dR = d + 3.2;
-      float lb = max(max(ln(dW, 0.14, px), ln(dW2, 0.1, px)), max(ln(dL, 0.14, px), ln(dR, 0.12, px))), o2 = 0.34, ld = max(max(ln(dW - o2, 0.2, px), ln(dW2 + o2, 0.14, px)), max(ln(dL - o2, 0.2, px), ln(dR + o2, 0.16, px)));
-      float clear = min(smoothstep(-px, px, dW), smoothstep(-px, px, dL));
-      ` + OV_SHEEN + `float sa = clamp(mix(uP.w, uP.z, clear) + lb * uP.y + sheen * 0.03, 0., 1.), al = clamp(sa + ld * 0.24 * (1. - lb), 0., 1.);
-      ` + OV_OUT;
     /* light coming out of a lit base and fading up a clear plate */
+    const OV_V = "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
     const OV_GLOW = GLSL + "varying vec2 vU; uniform vec3 uTint; uniform vec4 uP;\nvoid main(){ float gy = uP.z > 0.5 ? 1.0 - vU.y : vU.y; float g = pow(clamp(gy, 0., 1.), uP.y) * smoothstep(0., 0.06, vU.x) * smoothstep(1., 0.94, vU.x); gl_FragColor = vec4(s2l(clamp(uTint * uP.x * g, 0., 1.)), 1.0);\n #include <encodings_fragment>\n }";
-    /* soft sleeves, toploaders, semi-rigid holders: a thin clear sheet with its welded border (a band, and the line of the weld), and the lip of its opening */
-    const OV_PLAST = OV_H + `vec2 q = (vU - 0.5) * uEs.xy; float d = rr(q, uEs.xy * 0.5, uEs.z), edge = uP.y > 0. ? smoothstep(-uP.y, 0., d) : 0.;
-      float sx = uEs.x * 0.5 - abs(q.x), sb = q.y + uEs.y * 0.5, st = uEs.y * 0.5 - q.y, si = uR.y;
-      float band = si > 0. ? max(1. - smoothstep(si - 0.2, si + 0.2, sx), 1. - smoothstep(si * 0.8 - 0.2, si * 0.8 + 0.2, sb)) : 0.;
-      float l2 = si > 0. ? max(exp(-pow((sx - si) / 0.3, 2.)), exp(-pow((sb - si * 0.8) / 0.3, 2.))) : 0.; if (uR.w > 0.) l2 = max(l2, exp(-pow((st - uR.w) / 0.32, 2.)) * step(si, sx));
-      ` + OV_SHEEN + `float sa = clamp(uA + band * uR.z * 0.45 + uP.w + edge * uP.z + l2 * uR.z + sheen * uR.x * 0.1, 0., 1.), al = sa;
-      ` + OV_OUT;
     /* a mat board with its window cut on a bevel (the white core of the board shows), and a foil pack with its crimped, zig-zag cut ends */
     const HOOK_V = ["varying vec2 vCu;\n", "#include <begin_vertex>\n vCu = uv;"], HOOK_F = "varying vec2 vCu; uniform vec4 uCp, uCr; uniform vec2 uCs; uniform vec3 uCc; float lyIn, lyRidge;\nfloat rr(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }\n";
     const MAT8 = `{ vec2 q = (vCu - 0.5) * uCs; float dh = rr(q, uCr.xy, uCr.z), cov = clamp(0.5 + dh / max(fwidth(dh), 1e-4), 0., 1.); if (cov <= 0.003) discard;
@@ -105,7 +68,7 @@
     /* ---- framing: from a direction of view, the centre and the distance at which everything on stage just fits, whatever its shape. Things that come in from outside the picture are marked free ---- */
     function points(scene, boxOf, out = []) {
       const add8 = (f, a) => { for (let i = 0; i < 8; i++) { const x = a[i & 1 ? 3 : 0], y = a[i & 2 ? 4 : 1], z = a[i & 4 ? 5 : 2]; out.push([f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z]); } };
-      for (const q of scene.items) { if (q.free || q.kind === 5 || q.kind === 3 || q.kind === 10 || q.kind === 15) continue; if (q.leaf) { const g = [-1, 0, 1]; for (const i of g) for (const j of g) { const p = bendAt(q.bend, i * q.W / 2, j * q.H / 2); add8(q.f, [p[0], p[1], p[2], p[0], p[1], p[2]]); } continue; }
+      for (const q of scene.items) { if (q.free || q.kind === 16 || q.kind === 5 || q.kind === 3 || q.kind === 10 || q.kind === 15) continue; if (q.leaf) { const g = [-1, 0, 1]; for (const i of g) for (const j of g) { const p = bendAt(q.bend, i * q.W / 2, j * q.H / 2); add8(q.f, [p[0], p[1], p[2], p[0], p[1], p[2]]); } continue; }
         if (!q.mesh || q.mesh === "quad") { add8(q.f, [-(q.w || 1) / 2, -(q.h || 1) / 2, 0, (q.w || 1) / 2, (q.h || 1) / 2, 0]); continue; } const b = boxOf(q.mesh); if (b) add8(q.f, b); }
       return out;
     }
@@ -119,7 +82,10 @@
     function create(target) {
       if (!CORE3) CORE3 = makeStage(); const K = CORE3, x = target.getContext("2d");
       return { three: true, canvas: target, core: K, boxOf: k => { const m = K.mesh(k, null); return m ? m.box() : null; }, tex: K.tex, upload: K.upload, face: K.face, mesh: K.mesh, camera: K.camera,
-        resize(scale, lq) { const dpr = Math.min(window.devicePixelRatio || 1, 2) * (scale || 1), w = Math.max(2, Math.round(target.clientWidth * dpr)), h = Math.max(2, Math.round(target.clientHeight * dpr)); K.quality(lq === undefined ? 1 : lq ? 0 : 1); if (target.width !== w || target.height !== h) { target.width = w; target.height = h; return true; } return false; },
+        /* scale 0: the resolution of a movement, chosen by the regulator */
+        resize(scale, lq) { let dpr = Math.min(window.devicePixelRatio || 1, 2); dpr *= scale || paceScale(target.clientWidth * dpr, target.clientHeight * dpr, true); const w = Math.max(2, Math.round(target.clientWidth * dpr)), h = Math.max(2, Math.round(target.clientHeight * dpr)); K.quality(lq === undefined ? 1 : lq ? 0 : 1); if (target.width !== w || target.height !== h) { target.width = w; target.height = h; return true; } return false; },
+        /* one more exposure of the picture at rest: false when there is nothing more to gain */
+        refine(n) { if (!K.refine(target.width, target.height, n)) return false; x.globalCompositeOperation = "copy"; x.drawImage(K.canvas, 0, 0, target.width, target.height); x.globalCompositeOperation = "source-over"; return true; },
         draw(scene, view, L, moving, steps) { const w = target.width, h = target.height; if (K.draw(scene, view, L, w, h, moving, steps) === false) return false; x.globalCompositeOperation = "copy"; x.drawImage(K.canvas, 0, 0, w, h); x.globalCompositeOperation = "source-over"; return x; } };
     }
     function makeStage() {
@@ -129,8 +95,8 @@
          the clear surfaces read and the one the floor reflects included, then uses the same programs: there are half as many to prepare when the page opens.
          The tone curve keeps colours as they are and only rolls off the highlights, so the backdrop and the artwork keep the colours that were chosen. */
       const at = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }, ctx = canvas.getContext("webgl2", at) || canvas.getContext("webgl", at); if (!ctx) throw new Error("WebGL indisponible");
-      const R = new T.WebGLRenderer({ canvas, context: ctx, antialias: true /* three.js smooths the picture its clear surfaces read only when this is set: without it the thin edge of a card breaks into dashes */, alpha: false });
-      R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.VSMShadowMap; R.shadowMap.autoUpdate = false; /* the shadows only change with the scene or the light, not with the point of view */ R.setClearColor(0x000000, 0);
+      const R = new T.WebGLRenderer({ canvas, context: ctx, antialias: false, alpha: false });
+      R.debug.checkShaderErrors = /[?&]debug=1/.test(location.search); /* asking about each program would make the page wait for it */ R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.VSMShadowMap; R.shadowMap.autoUpdate = false; /* the shadows only change with the scene or the light, not with the point of view */ R.setClearColor(0x000000, 0);
       const gl2 = R.capabilities.isWebGL2, hf = gl2 && (R.extensions.has("EXT_color_buffer_half_float") || R.extensions.has("EXT_color_buffer_float"));
       const main = new T.WebGLRenderTarget(4, 4, { type: hf ? T.HalfFloatType : T.UnsignedByteType, samples: gl2 ? 4 : 0, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
       const post = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { tMap: { value: main.texture }, uExp: { value: 1 }, uVg: { value: 0.3 }, uGr: { value: 0 }, uT: { value: 0 }, uAs: { value: 1 } }, depthTest: false, depthWrite: false, vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
@@ -186,12 +152,23 @@
       /* a see-through layer drawn with the solid objects, in the order of its layer: it is then part of what the refracting surfaces show */
       const blend = m => { m.transparent = false; m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.depthWrite = false; return m; };
       const glows = []; /* objects standing on a lit base: in a dark room they keep at least the light of their LEDs */
-      const over = (frag, u) => blend(new T.ShaderMaterial({ vertexShader: OV_V, fragmentShader: frag, uniforms: Object.assign({ uEs: { value: new T.Vector4(1, 1, 0, 0) }, uR: { value: new T.Vector4(0, 0, 0, 0) }, uP: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uEa: { value: 0 }, uGl: { value: 1 }, uA: { value: 0.3 }, uKeyD: keyU, uDimK: dimU }, u), side: T.DoubleSide }));
+      /* clear objects: one program for all of them, the values change */
+      const lampU = { uLp: { value: [] }, uLu: { value: [] }, uLv: { value: [] }, uLn: { value: [] }, uLc: { value: [] }, uLk: { value: [] }, uCam: { value: new T.Vector3(0, 0, 1) }, uRoom: { value: new T.Vector3() }, uFlo: { value: new T.Vector3() }, uRef: { value: 0.6 } }; for (let i = 0; i < 5; i++) { for (const n of ["uLp", "uLu", "uLv", "uLn", "uLc"]) lampU[n].value.push(new T.Vector3()); lampU.uLk.value.push(new T.Vector4(0.1, 0, 0, 0)); }
+      const white = (() => { const [c, x] = cv2(4, 4); x.fillStyle = "#8a8890"; x.fillRect(0, 0, 4, 4); return new T.CanvasTexture(c); })();
+      function clearMat(q) {
+        const cl = q.cl, b = q.box, v = ClearMat.values(cl, b), V4 = a => new T.Vector4(a[0] || 0, a[1] || 0, a[2] || 0, a[3] || 0), V3 = a => new T.Vector3(...a), st = cl.steps ? (typeof cl.steps === "function" ? cl.steps(...(b || q.size || [10, 10])) : cl.steps) : [], cd = b && cl.card, tint = cl.tone ? ClearMat.hex(cl.tone) : [0.93, 0.95, 0.97];
+        const u = { uBox: { value: b ? new T.Vector4(b[0] / 2, b[1] / 2, b[2] / 2, b[3]) : new T.Vector4(1, 1, cl.shell ? -1 : 0, 0) }, uWv: { value: new T.Vector4(v.wave, cl.waveF || 0.09, cl.blur || 0, cl.seam || 0) }, uFr: { value: new T.Vector4(v.frost, cl.win ? 1 : 0, cl.win || 0, 0) }, uCr: { value: V4(cd || cl.at || [0, 0, 1, 1]) }, uC2: { value: V4(cl.at2 || []) }, uS: { value: [0, 1, 2, 3].map(i => V4(st[i] ? st[i][0] : [])) }, uT: { value: [0, 1, 2, 3].map(i => V4(st[i] ? st[i][1] : [])) }, uSz: { value: V4([0, 1, 2, 3].map(i => st[i] ? st[i][2] || 0 : 0)) },
+          uAbs: { value: V3(v.abs) }, uTin: { value: V3(tint) }, uGlo: { value: V3(v.glo) }, uPip: { value: V3(cl.pipe || [0, 0, 0]) }, uN: { value: v.n }, uCz: { value: cl.cz || 0 }, uCd: { value: cd ? 1 : 0 }, uIri: { value: v.irid }, uA0: { value: cl.veil || 0 }, uC0: { value: cd && cl.tex ? mapFor({ tex: cl.tex[0] }) : white }, uC1: { value: cd && cl.tex ? mapFor({ tex: cl.tex[1] }) : white }, uBg: bgU, uGl: glU, uGc: gcU, uHl: hlU, uRes: resU, uDimK: dimU, ...lampU };
+        const m = new T.ShaderMaterial({ uniforms: u, vertexShader: ClearMat.V, fragmentShader: GLSL + BACK + ClearMat.STUDIO + ClearMat.F, side: b ? T.FrontSide : T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, extensions: { derivatives: true } }); m.userData.clear = true; m.userData.tex = cd && cl.tex; return m;
+      }
+      /* a texture drawn by the card engine replaces the one a clear object was given: it is read again before each picture */
+      const clearTex = m => { const t = m.userData.tex; if (!t) return; m.uniforms.uC0.value = mapFor({ tex: t[0] }); m.uniforms.uC1.value = mapFor({ tex: t[1] }); };
       /* one material per distinct description */
+      const clSig = q => { const c = q.cl, b = q.box; return [c.m, c.look, c.col, c.frost, c.win, c.wave, c.waveF, c.blur, c.veil, c.dense, c.shell, c.seam, c.tone, c.pipe, c.cz, c.card, c.at, c.at2, c.tex ? c.tex.map(t => t.key) : "", c.steps ? (typeof c.steps === "function" ? c.steps(...(b || q.size || [10, 10])) : c.steps) : "", b].join("/"); };
       function material(q) {
         const k = q.kind, p = q.p || [0, 0, 0, 0], c = q.color || [1, 1, 1, 1];
-        const sig = [k, c.map(v => (+v).toFixed(3)).join(), p.map(v => (+v).toFixed(3)).join(), q.tex ? q.tex.key : "", q.uv ? q.uv.join() : "", q.size ? q.size.map(v => v.toFixed(1)).join() : "", (q.rad || 0).toFixed(2), q.glow ? q.glow.join() : "", q.layer, q.w || 1, q.h || 1].join("|");
-        let m = mats.get(sig); if (m) return m; const sc = Math.max(q.w || 1, q.h || 1), mm = v => v / sc; /* a quad is a unit square scaled to its size: three.js multiplies the thickness by that scale */
+        const sig = [k, c.map(v => (+v).toFixed(3)).join(), p.map(v => (+v).toFixed(3)).join(), q.tex ? q.tex.key : "", q.uv ? q.uv.join() : "", q.size ? q.size.map(v => v.toFixed(1)).join() : "", (q.rad || 0).toFixed(2), q.glow ? q.glow.join() : "", q.layer, k === 2 ? clSig(q) : "", k === 2 ? "" : q.w || 1, k === 2 ? "" : q.h || 1].join("|");
+        let m = mats.get(sig); if (m) return m;
         if (k === 0) { m = new T.MeshPhysicalMaterial({ map: mapFor(q), roughness: 0.62 - 0.3 * p[0], metalness: 0, clearcoat: 0.45 * p[0], clearcoatRoughness: 0.16, envMapIntensity: 0.42, side: T.DoubleSide });
           /* a printed picture keeps its colours under any lighting: strong lights add gloss, they do not wash the ink out */
           m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;", "vec3 totalDiffuse = min(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, diffuseColor.rgb * 1.08);").replace("vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;", "vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular; totalSpecular = totalSpecular / (1.0 + totalSpecular / 0.07);").replace("clearcoatSpecular * material.clearcoat;", "min(clearcoatSpecular * material.clearcoat, vec3(0.085));"); }; m.customProgramCacheKey = () => "ly-print"; }
@@ -201,15 +178,8 @@
           else if ((q.uv && q.uv[3] > 1.5) || p[1] !== 0) { const uv = q.uv || [0, 0, 0, 0], u = { uPc: { value: new T.Vector3(c[0], c[1], c[2]) }, uPp: { value: new T.Vector4(p[0], p[1], p[2], p[3]) }, uPu: { value: new T.Vector4(uv[0], uv[1], uv[2], uv[3] > 1.5 ? uv[3] : 0) }, uPs: { value: new T.Vector2(q.size ? q.size[0] : 0, q.size ? q.size[1] : 0) } };
             m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = "varying vec2 vPu; varying vec3 vPw;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPu = uv; vPw = (modelMatrix * vec4(position, 1.0)).xyz;");
               sh.fragmentShader = "varying vec2 vPu; varying vec3 vPw; uniform vec3 uPc; uniform vec4 uPp, uPu; uniform vec2 uPs; float lyGl;\n" + GLSL + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + PAT).replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(lyGl) * 0.6;"); }; m.customProgramCacheKey = () => "ly-pat"; } }
-        else if (k === 2) { const frost = p[3], body = c[3], t = 0.12 + 0.88 * Math.min(1, body * 2.2), solidM = q.mesh && q.mesh !== "quad";
-          m = new T.MeshPhysicalMaterial({ color: col([1 - (1 - c[0]) * t, 1 - (1 - c[1]) * t, 1 - (1 - c[2]) * t]), transmission: 1 - Math.min(0.6, Math.max(0, body - 0.07) * 1.2), thickness: mm(solidM ? 4.5 + frost * 4 : 1.2 + frost * 5), ior: 1.49, roughness: frost > 0.01 ? 0.03 + frost * 0.6 : 0, metalness: 0, envMapIntensity: 1.05 * (p[0] || 1), side: T.DoubleSide });
-          if (q.size && frost < 0.2) m.userData.over = over(OV_FACE, { uEs: { value: new T.Vector4(q.size[0], q.size[1], q.rad || 0, p[1]) }, uEa: { value: p[2] }, uGl: { value: p[0] || 0 }, uTint: { value: col([1 - (1 - c[0]) * 0.3, 1 - (1 - c[1]) * 0.3, 1 - (1 - c[2]) * 0.3]) } }); }
-        else if (k === 13) { m = new T.MeshPhysicalMaterial({ color: col([1 - (1 - c[0]) * 0.3, 1 - (1 - c[1]) * 0.3, 1 - (1 - c[2]) * 0.3]), transmission: 1, thickness: mm(3), ior: 1.49, roughness: 0.1, metalness: 0, envMapIntensity: 1.2, side: T.DoubleSide });
-          m.userData.over = over(OV_EDGE, { uA: { value: c[3] }, uTint: { value: col(c) } }); }
-        else if (k === 12 || k === 14) { m = new T.MeshPhysicalMaterial({ color: col([1 - (1 - c[0]) * 0.15, 1 - (1 - c[1]) * 0.15, 1 - (1 - c[2]) * 0.15]), transmission: 1, thickness: mm(1.8), ior: 1.49, roughness: 0, metalness: 0, envMapIntensity: 1.05 * (p[0] || 1), side: T.DoubleSide });
-          if (q.size) m.userData.over = over(k === 12 ? OV_OT : OV_SLAB, { uEs: { value: new T.Vector4(q.size[0], q.size[1], q.rad || 0, 0) }, uR: { value: new T.Vector4(...(q.uv || [0, 0, 0, 0])) }, uP: { value: new T.Vector4(p[0], p[1], p[2], p[3]) }, uTint: { value: col(c) } }); }
-        else if (k === 11) { const fr = p[3]; m = new T.MeshPhysicalMaterial({ color: col([1 - (1 - c[0]) * 0.2, 1 - (1 - c[1]) * 0.2, 1 - (1 - c[2]) * 0.2]), transmission: 1, thickness: mm(0.6), ior: 1.5, roughness: fr > 0.02 ? Math.min(0.5, 0.04 + fr * 3) : 0, metalness: 0, envMapIntensity: 1.05 * (p[0] || 0.3), side: T.DoubleSide });
-          if (q.size) m.userData.over = over(OV_PLAST, { uEs: { value: new T.Vector4(q.size[0], q.size[1], q.rad || 0, 0) }, uR: { value: new T.Vector4(...(q.uv || [0, 0, 0, 0])) }, uP: { value: new T.Vector4(p[0], p[1], p[2], p[3]) }, uA: { value: c[3] }, uTint: { value: col(c) } }); }
+        else if (k === 2) m = clearMat(q);
+        else if (k === 16) { m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide }); } /* only there for its shadow */
         else if (k === 8 || k === 9) { const uv = q.uv || [0, 0, 0, 0], u = { uCp: { value: new T.Vector4(p[0], p[1], p[2], p[3]) }, uCr: { value: new T.Vector4(uv[0], uv[1], uv[2], uv[3]) }, uCs: { value: new T.Vector2(q.size ? q.size[0] : 1, q.size ? q.size[1] : 1) }, uCc: { value: new T.Vector3(c[0], c[1], c[2]) } };
           if (k === 8) { m = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.3, side: T.DoubleSide }); blend(m); m.depthWrite = true; }
           else m = new T.MeshPhysicalMaterial({ map: mapFor({ tex: q.tex }), roughness: 0.3, metalness: 0.25, clearcoat: 0.6 * p[0], clearcoatRoughness: 0.2, envMapIntensity: 0.9, side: T.DoubleSide });
@@ -221,7 +191,7 @@
           if (p[1] > 1.5) { const u = { uN: { value: p[1] } }; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = "varying vec2 vPu;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPu = uv;");
             /* the cards of a pile are never perfectly even: each has its own tone and a dark line between it and the next. Too small to be drawn, the lines melt into their average */
             sh.fragmentShader = "varying vec2 vPu; uniform float uN;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n { float qn = vPu.y * uN, id = floor(qn), fr = fract(qn), hh = fract(sin(id * 91.7 + 3.1) * 4375.5), ln = smoothstep(0.0, 0.2, fr) * smoothstep(1.0, 0.8, fr); float fw = 0.0;\n#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300\n fw = fwidth(qn);\n#endif\n diffuseColor.rgb *= mix((0.55 + 0.45 * ln) * (0.84 + 0.2 * hh), 0.8 + 0.022 * sin(vPu.y * 23.0) + 0.02 * sin(vPu.y * 61.0 + 1.3), smoothstep(0.45, 1.3, fw)); }").replace("vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;", "vec3 totalDiffuse = min(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, diffuseColor.rgb * 0.92);"); }; m.customProgramCacheKey = () => "ly-pile6"; } }
-        else if (k === 7) m = blend(new T.MeshBasicMaterial({ map: mapFor(q), opacity: c[3], toneMapped: false, side: T.DoubleSide }));
+        else if (k === 7) { m = blend(new T.MeshBasicMaterial({ map: mapFor(q), opacity: c[3], toneMapped: false, side: T.DoubleSide, alphaTest: 0.02 })); m.depthWrite = true; }
         else if (k === 3) m = blend(new T.MeshBasicMaterial({ color: col(c), alphaMap: patch(q.size ? q.size[0] : 10, q.size ? q.size[1] : 10, q.rad || 1, p[0] || 1), opacity: Math.min(1, c[3] * 0.6), toneMapped: false }));
         else if (k === 4) m = [new T.MeshPhysicalMaterial({ color: col(c, 0.95), roughness: 0.2, metalness: 1, envMap: chrome, envMapIntensity: 1.1 }), new T.MeshPhysicalMaterial({ color: new T.Color(0.045, 0.045, 0.05), roughness: 0.6, metalness: 0.7, envMapIntensity: 0.6 })];
         else if (k === 5) { m = new T.ShadowMaterial(); m.transparent = false; m.toneMapped = false; const u = { uCol: { value: new T.Color(c[0], c[1], c[2]) }, uSt: { value: p[3] }, uRad: { value: p[2] || 300 }, uPl: { value: p[0] }, uBg: bgU, uGl: glU, uGc: gcU, uHl: hlU, uCtr: ctrU, uLit: litU, uSh: shU, uMir: mirU, uRes: resU, uRefl: reflU };
@@ -238,7 +208,7 @@
           else m = new T.MeshBasicMaterial({ color: col(c, Math.max(0.4, p[0])), toneMapped: false, side: T.DoubleSide }); }
         else { m = new T.MeshPhysicalMaterial({ color: col(c), roughness: 0.5, metalness: 0, opacity: c[3], side: T.DoubleSide }); if (c[3] < 1) blend(m); }
         if (q.glow) for (const x of Array.isArray(m) ? m : [m]) { if (x.emissive && !x.transmission) { if (x.map) { x.emissiveMap = x.map; x.emissive = new T.Color(1, 1, 1); } else x.emissive = x.color.clone(); x.emissiveIntensity = 0; glows.push({ m: x, g: q.glow }); }
-          const ov = x.userData.over; if (ov) { ov.uniforms.uDimK = { value: new T.Vector3(1, 1, 1) }; glows.push({ u: ov.uniforms.uDimK, g: q.glow, m: x }); } }
+          if (x.userData.clear) { x.uniforms.uDimK = { value: new T.Vector3(1, 1, 1) }; glows.push({ u: x.uniforms.uDimK, g: q.glow, m: x }); } }
         mats.set(sig, m); return m;
       }
       let cur = null, ents = [], lows = [], clears = [], used = new Set(), shKey = "", shNew = false, qual = 1, mirFresh = false;
@@ -256,19 +226,18 @@
         turn++; const was = live; live = []; ents = []; lows = []; clears = []; used = new Set();
         for (const q of scene.items) {
           if (q.leaf) { const mts = LK.map(([n]) => q[n] ? material(q[n]) : null), key = "leaf:" + [q.W, q.H, q.R, q.T, q.nx, q.ny].join() + ":" + mts.map(m => m ? idOf(m) : 0).join() + (q.cast === 0 ? "n" : ""), e = take(key, () => makeLeaf(q, mts)), b = q.bend, bk = b && Math.abs(b.k) > 1e-6 ? [b.k, b.a, b.c, b.s].join() : "0"; if (bk !== e.bk) { leafFill(e.g, b, q.T / 2, e.pos.array, e.nor.array, null); e.pos.needsUpdate = e.nor.needsUpdate = true; e.bk = bk; } for (const o of e.all) { setM(o, q.f, 1, 1); o.renderOrder = q.layer || 2; } for (const m of mts) if (m) used.add(m); continue; }
-          const k = q.kind, c = q.color || [1, 1, 1, 1], p = q.p || [0, 0, 0, 0]; if (k === 2 && c[3] < 0.004 && p[3] < 0.01 && q.mesh === "quad") continue; /* a sheen with no body: the reflections of the real surface already give it */
+          const k = q.kind, c = q.color || [1, 1, 1, 1], p = q.p || [0, 0, 0, 0]; 
           const mt = material(q), g = k === 4 ? null : geometry(q); if (k !== 4 && !g) continue; const ly = q.layer === undefined ? 2 : q.layer, cast = q.cast === undefined ? (ly === 2 ? 1 : 0) : q.cast;
           const e = take((g ? idOf(g) : 0) + ":" + idOf(mt) + ":" + ly + ":" + (cast >= 0.5 ? 1 : 0), () => { let o, all;
             if (k === 4) { o = new T.Group(); const a = new T.Mesh(screwDome, mt[0]), b = new T.Mesh(screwHex, mt[1]); a.castShadow = true; a.frustumCulled = b.frustumCulled = false; o.add(a, b); all = [o]; }
-            else { o = new T.Mesh(g, mt); o.castShadow = cast >= 0.5 && k !== 3 && k !== 5 && k !== 10 && k !== 15 && k !== 8 /* the window of a mat is cut in the picture, not in the shape: its shadow would cover the card */; o.receiveShadow = k === 5 || k === 0 || k === 6 || k === 8 || k === 9 || (k === 1 && c[3] >= 1); o.frustumCulled = false; all = [o];
-              if (mt.userData.over) { const ov = new T.Mesh(g, mt.userData.over); ov.frustumCulled = false; ov.matrixAutoUpdate = false; ov.renderOrder = ly + 0.5; o.userData.ov = ov; all.push(ov); } }
+            else { o = new T.Mesh(g, mt); o.castShadow = cast >= 0.5 && k !== 3 && k !== 5 && k !== 10 && k !== 15 && k !== 8 /* the window of a mat is cut in the picture, not in the shape: its shadow would cover the card */; o.receiveShadow = k === 5 || k === 0 || k === 6 || k === 8 || k === 9 || (k === 1 && c[3] >= 1); o.frustumCulled = false; all = [o]; }
             o.matrixAutoUpdate = false; o.renderOrder = ly; return { all, o }; });
-          const o = e.o; o.visible = true; setM(o, q.f, q.w || 1, q.h || 1); if (o.isMesh && mt.transmission > 0) clears.push(o); if (o.userData.ov) o.userData.ov.matrix.copy(o.matrix); ents.push({ o, q }); if (ly < 2) lows.push(o); for (const x of Array.isArray(mt) ? mt : [mt]) used.add(x); }
+          const o = e.o; o.visible = true; setM(o, q.f, q.w || 1, q.h || 1); if (k === 2) clears.push(o); ents.push({ o, q }); if (ly < 2) lows.push(o); for (const x of Array.isArray(mt) ? mt : [mt]) used.add(x); }
         for (const e of was) if (e.turn !== turn) { for (const o of e.all) root.remove(o); e.on = false; }
         if (turn % 240 === 0) for (const [key, l] of pool) { const keep = l.filter(e => e.on || turn - e.turn < 240); if (keep.length !== l.length) for (const e of l) if (!keep.includes(e) && e.pos) for (const o of e.all) o.geometry.dispose(); if (keep.length) pool.set(key, keep); else pool.delete(key); }
       }
       /* scenes that move describe new materials at every step (a gradient that follows a lid, a pack that opens): those no scene uses any more are released */
-      function purge() { if (mats.size < 260) return; for (const [sig, m] of mats) { const list = Array.isArray(m) ? m : [m]; if (list.some(x => used.has(x))) continue; for (const x of list) { if (x.userData.over) x.userData.over.dispose(); x.dispose(); } mats.delete(sig); }
+      function purge() { if (mats.size < 260) return; for (const [sig, m] of mats) { const list = Array.isArray(m) ? m : [m]; if (list.some(x => used.has(x))) continue; for (const x of list) x.dispose(); mats.delete(sig); }
         const alive = new Set(); for (const m of mats.values()) for (const x of Array.isArray(m) ? m : [m]) alive.add(x); for (let i = glows.length - 1; i >= 0; i--) if (!alive.has(glows[i].m)) glows.splice(i, 1); }
       function camera(view) {
         const y = view.yaw * D, p = view.pitch * D, tgt = [view.tx, view.ty, view.tz], back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)], eye = add(tgt, mul(back, view.dist));
@@ -293,6 +262,13 @@
         else { R.shadowMap.needsUpdate = true; R.render(S, cam); shDone = true; shNew = false; } /* the shadows, everything in place: the picture that follows has them ready */
         if (dust) dust.visible = dv; R.setRenderTarget(null); fence = G0.fenceSync(G0.SYNC_GPU_COMMANDS_COMPLETE, 0); G0.flush(); return false;
       }
+      /* the lamps the clear surfaces mirror, at their place around the scene. Turning the key light turns them all */
+      function lamps(L, tg, Rr, c, bg, dim, scene) {
+        const rig = ClearMat.RIGS[L.rig] || ClearMat.RIGS.studio, k = L.power === undefined ? 1 : 0.35 + 0.65 * L.power, turn = (L.turn || 0) * D, dkb = (bg[0] + bg[1] + bg[2]) / 3;
+        rig.forEach(([az, el, ds, hw, hh, tl, br, cl, soft, nx, ny, round], i) => { const a = az * D + turn, e = Math.min(89, Math.max(-89, el)) * D, n = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], r0 = norm(cross([0, 1, 0], n)), u0 = cross(n, r0), t = tl * D, ct = Math.cos(t), st = Math.sin(t), r = add(mul(r0, ct), mul(u0, st)), u = sub(mul(u0, ct), mul(r0, st)), R0 = Rr;
+          lampU.uLp.value[i].set(tg[0] + n[0] * ds * R0, tg[1] + n[1] * ds * R0, tg[2] + n[2] * ds * R0); lampU.uLu.value[i].set(...mul(r, hw ? 1 / (hw * R0) : 0)); lampU.uLv.value[i].set(...mul(u, hh ? 1 / (hh * R0) : 0)); lampU.uLn.value[i].set(...n); lampU.uLc.value[i].set(cl[0] * br * k, cl[1] * br * k, cl[2] * br * k); lampU.uLk.value[i].set(soft, nx || 0, ny || 1, round || 0); });
+        lampU.uCam.value.set(c.back[0], c.back[1], c.back[2]); const rm = 0.16 + 0.12 * dkb; lampU.uRoom.value.set(...bg.map((v, i) => s2l(Math.min(1, v * dim[i])) * rm)); const fc = scene.floorCol || bg; lampU.uFlo.value.set(...fc.map((v, i) => s2l(Math.min(1, v * dim[i])) * 0.86)); lampU.uRef.value = L.refl === undefined ? 0.6 : L.refl; for (const m of used) if (m.userData.clear) clearTex(m);
+      }
       function draw(scene, view, L, w, h, moving, steps) {
         if (canvas.width !== w || canvas.height !== h) R.setSize(w, h, false); const c = camera(view); if (scene !== cur) { rebuild(scene); purge(); cur = scene; shKey = ""; }
         cam.fov = view.fov || 26; cam.aspect = w / Math.max(1, h); cam.near = Math.max(4, view.dist * 0.04); cam.far = view.dist * 5 + 3000; cam.position.set(c.eye[0], c.eye[1], c.eye[2]); cam.up.set(0, 1, 0); cam.lookAt(c.tgt[0], c.tgt[1], c.tgt[2]); cam.updateProjectionMatrix();
@@ -308,9 +284,9 @@
         /* the floor, as the first engine lights it */
         const up = i => (0.5 + 0.5 * (L.keyCol[i] * Math.max(0, L.key[1]) + L.fillCol[i] * (0.5 + 0.5 * fd[1]) + L.ambCol[i])) * dim[i] * ex; litU.value.setRGB(up(0), up(1), up(2)); dimU.value.set(dim[0] * ex, dim[1] * ex, dim[2] * ex); keyU.value.set(L.key[0], L.key[1], L.key[2]);
         for (const e of glows) { const g = e.g; if (e.u) e.u.value.set(Math.max(dim[0], g[0]) * ex, Math.max(dim[1], g[1]) * ex, Math.max(dim[2], g[2]) * ex); else e.m.emissiveIntensity = Math.max(0, (g[0] + g[1] + g[2]) / 3 - dk) * 0.9; } shU.value = (L.shadow === undefined ? 0.5 : L.shadow) * 0.42; resU.value.set(w, h);
-        const env = (L.env === undefined ? 1 : L.env) * dk; for (const mt of used) if (mt.envMapIntensity !== undefined) { if (mt.userData.e0 === undefined) mt.userData.e0 = mt.envMapIntensity; mt.envMapIntensity = mt.userData.e0 * env; }
+        lamps(L, tg, Rr, c, bg, dim, scene); const env = (L.env === undefined ? 1 : L.env) * dk; for (const mt of used) if (mt.envMapIntensity !== undefined) { if (mt.userData.e0 === undefined) mt.userData.e0 = mt.envMapIntensity; mt.envMapIntensity = mt.userData.e0 * env; }
         for (const { o, q } of ents) if (q.cull) { const z = q.f.z, e = q.f.o; o.visible = z[0] * (c.eye[0] - e[0]) + z[1] * (c.eye[1] - e[1]) + z[2] * (c.eye[2] - e[2]) > 0; }
-        const above = c.eye[1] > fy + 0.5, mir = above ? (L.mirror || 0) : 0; if (steps && !ready()) return false; { const aa = gl2 ? (moving && CORE && CORE.soft ? 0 : 4) : 0; if (main.samples !== aa) { main.samples = aa; main.dispose(); } /* smooth edges are what costs most without a graphics card: they come back at rest */ } if (main.width !== w || main.height !== h) main.setSize(w, h);
+        const above = c.eye[1] > fy + 0.5, mir = above ? (L.mirror || 0) : 0; if (steps && !ready()) return false; { const lv = paceLevel(), aa = gl2 ? (CORE && CORE.soft ? (moving ? 0 : 4) : lv > 2 ? 0 : lv ? 2 : 4) : 0; if (main.samples !== aa) { main.samples = aa; main.dispose(); } /* smooth edges cost a lot: fewer samples on the lower steps, the long exposure at rest makes up for them */ } if (main.width !== w || main.height !== h) main.setSize(w, h);
         /* what the floor reflects: the scene seen from the point of view mirrored under the floor (the picture comes out upside down, the floor reads it so).
            Nothing is moved, so the shadows are not computed again. The clear surfaces are left out: under a blur, at a fifth of its strength, what they
            bend cannot be told, and the pass they need is the costly one. */
@@ -320,7 +296,21 @@
           back.visible = false; for (const o of lows) o.visible = false; const hid = clears.filter(o => o.visible); for (const o of hid) o.visible = false; if (dust) dust.visible = false; R.setRenderTarget(refl); R.clear(); R.render(S, vcam); back.visible = true; for (const o of hid) o.visible = true; if (dust) dust.visible = dustOn; };
         const full = () => { for (const o of lows) o.visible = above; mirU.value = mirFresh ? mir : 0; R.setRenderTarget(main); R.clear(); R.render(S, cam); };
         const shadowed = !shNew; if (!shadowed) shNew = false; dustSet(scene);
-        if (moving && mirFresh) { full(); mirror(); } else { if (!shadowed) full(); /* new shadows are computed with everything in place */ mirror(); full(); } R.setRenderTarget(null); post.material.uniforms.uExp.value = ex; R.render(postS, postC);
+        if (moving && mirFresh) { full(); mirror(); } else { if (!shadowed) full(); /* new shadows are computed with everything in place */ mirror(); full(); } R.setRenderTarget(null); post.material.uniforms.uExp.value = ex; R.render(postS, postC); still = { i: 0, scene, w, h, c, L, Rr, tg, view: { ...view } };
+      }
+      /* The picture at rest gets better by itself, like a long exposure: the scene is drawn again a number of times, each time with the camera moved by a fraction of a pixel, the lamp by a few
+         centimetres, and, if a blur is asked for, from another point of the lens. The average has smooth edges, shadows that soften with distance and a real depth of field. One exposure per
+         screen refresh, a couple of dozen in all, and none as soon as something moves */
+      let still = null, acc = null, accQ = null;
+      const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+      function refine(w, h, n) {
+        if (!still || !hf || still.scene !== cur || still.w !== w || still.h !== h || still.i >= n || canvas.width !== w) return false; const s = still, i = s.i++, { c, L, Rr, tg, view } = s;
+        if (!acc) { acc = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); accQ = new T.Mesh(post.geometry, new T.ShaderMaterial({ uniforms: { tMap: { value: null }, uK: { value: 1 } }, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: "varying vec2 vU; uniform sampler2D tMap; uniform float uK; void main(){ gl_FragColor = vec4(min(texture2D(tMap, vU).rgb, vec3(6.0)), uK); }" })); accQ.frustumCulled = false; }
+        if (acc.width !== w || acc.height !== h) acc.setSize(w, h);
+        const a = halton(i + 1, 2), b = halton(i + 1, 3), disc = (u, v, r) => { const q = Math.sqrt(u) * r, t = v * 6.28318; return [Math.cos(t) * q, Math.sin(t) * q]; }, [ex, ey] = disc(halton(i + 1, 5), halton(i + 1, 7), view.dist * 0.024 * (L.blur || 0)), k = L.key, r = norm(cross(Math.abs(k[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0], k)), u = cross(k, r), [lx, ly] = disc(b, a, Rr * 0.42 * (L.soft === undefined ? 1 : L.soft)), eye = add(c.eye, add(mul(c.right, ex), mul(c.up, ey)));
+        cam.position.set(eye[0], eye[1], eye[2]); cam.lookAt(c.tgt[0], c.tgt[1], c.tgt[2]); cam.setViewOffset(w, h, a - 0.5, b - 0.5, w, h); key.position.set(tg[0] + k[0] * Rr * 3 + r[0] * lx + u[0] * ly, tg[1] + k[1] * Rr * 3 + r[1] * lx + u[1] * ly, tg[2] + k[2] * Rr * 3 + r[2] * lx + u[2] * ly); key.shadow.radius = [3, 3, 4][qual]; R.shadowMap.needsUpdate = true; shKey = "";
+        R.setRenderTarget(main); R.clear(); R.render(S, cam); cam.clearViewOffset(); accQ.material.uniforms.tMap.value = main.texture; accQ.material.uniforms.uK.value = 1 / (i + 1); const ac = R.autoClear; R.autoClear = false; R.setRenderTarget(acc); R.render(accQ, postC); R.autoClear = ac;
+        R.setRenderTarget(null); post.material.uniforms.tMap.value = acc.texture; R.render(postS, postC); post.material.uniforms.tMap.value = main.texture; return true;
       }
       /* specks of dust floating in the light */
       let dust = null, dustOn = false;
@@ -328,8 +318,8 @@
           vertexShader: "uniform float uT, uS; uniform vec3 uB, uC; varying float vA; void main(){ vec3 q = position; vec3 v = vec3(fract(q.x + uT * 0.010 * (q.z - 0.5)), fract(q.y + uT * 0.014 * (0.4 + q.x)), fract(q.z + uT * 0.008 * (q.y - 0.5))); vec3 w = uC + (v - vec3(0.5, 0.0, 0.5)) * uB; w.x += sin(uT * 0.6 + q.y * 40.0) * 4.0; vec4 m = modelViewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * m; float s = 0.35 + 0.65 * fract(q.x * 17.0 + q.y * 5.0); gl_PointSize = max(1.0, uS * s * projectionMatrix[1][1] * 300.0 / -m.z); vA = (0.35 + 0.65 * sin(uT * (0.7 + q.z) + q.x * 30.0)) * sin(3.1416 * v.y); }",
           fragmentShader: "uniform vec3 uK; uniform float uA; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uK * uA * max(vA, 0.0) * pow(max(0.0, 1.0 - r), 2.0), 1.0); }" }); dust = new T.Points(g, m); dust.frustumCulled = false; dust.renderOrder = 9; S.add(dust); }
         dust.visible = true; const u = dust.material.uniforms; u.uT.value = d.time || 0; u.uB.value.set(...(d.box || [260, 220, 200])); u.uC.value.set(...(d.at || [0, 0, 0])); u.uA.value = d.amt === undefined ? 0.5 : d.amt; u.uS.value = canvas.height / 260; if (d.color) u.uK.value.setRGB(...d.color); }
-      canvas.addEventListener("webglcontextlost", () => { for (const t of texes.values()) { t.raw = null; t.set = false; } maps.clear(); mats.clear(); pool.clear(); root.clear(); live = []; cur = null; mirFresh = false; met = new WeakSet(); fence = null; batch = 1; });
-      const api = { canvas, tex, upload, face, mesh, draw, camera, quality, onback: [], info: R.info }; canvas.addEventListener("webglcontextrestored", () => setTimeout(() => { for (const fn of api.onback) try { fn(); } catch (e) { console.error(e); } }, 60)); return api;
+      canvas.addEventListener("webglcontextlost", () => { for (const t of texes.values()) { t.raw = null; t.set = false; } maps.clear(); mats.clear(); pool.clear(); root.clear(); live = []; cur = null; still = null; mirFresh = false; met = new WeakSet(); fence = null; batch = 1; });
+      const api = { canvas, tex, upload, face, mesh, draw, refine, camera, quality, onback: [], info: R.info }; canvas.addEventListener("webglcontextrestored", () => setTimeout(() => { for (const fn of api.onback) try { fn(); } catch (e) { console.error(e); } }, 60)); return api;
     }
     const KEY = 1.5, FILL = 0.9, RIM = 0.9, AMB = 0.75;
     return { create, bendAt, leafGrid, leafFill, fit, points };

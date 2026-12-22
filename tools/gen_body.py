@@ -784,6 +784,8 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="slider small"><span>Intensité</span><output id="o-mkPower">100 %</output><input type="range" id="mkPower" min="40" max="170" value="100"></div>
             <div class="slider small"><span>Ombres portées</span><output id="o-mkShadow">100 %</output><input type="range" id="mkShadow" min="0" max="160" value="100"></div>
             <div class="slider small"><span>Reflet au sol</span><output id="o-mkMirror">100 %</output><input type="range" id="mkMirror" min="0" max="250" value="100"></div>
+            <div class="slider small"><span>Reflets du plastique et du verre</span><output id="o-mkRefl">100 %</output><input type="range" id="mkRefl" min="0" max="200" value="100"></div>
+            <div class="slider small"><span>Flou d'arrière-plan</span><output id="o-mkBlur">0 %</output><input type="range" id="mkBlur" min="0" max="100" value="0"></div>
           </div>
         </div>
         </div>
@@ -850,7 +852,7 @@ _q = '<label class="field">Qualité du rendu<select id="quality"><option value="
 assert out.count(_q) == 1; out = out.replace(_q, "")
 _n = '<p class="note">Le choix est mémorisé sur cet appareil.</p>'
 assert out.count(_n) == 1
-out = out.replace(_n, '<h3>Fluidité</h3><div class="seg perf-seg" id="perfSeg"><button type="button" data-perf-set="auto">Automatique</button><button type="button" data-perf-set="quality">Qualité</button><button type="button" data-perf-set="fluid">Fluide</button></div><p class="note" id="perfNote" aria-live="polite"></p>' + _n.replace("Le choix est mémorisé", "Ces choix sont mémorisés"))
+out = out.replace(_n, '<h3>Fluidité</h3><div class="seg perf-seg" id="perfSeg"><button type="button" data-perf-set="auto">Automatique</button><button type="button" data-perf-set="quality">Qualité</button><button type="button" data-perf-set="fluid">Fluide</button></div><p class="note" id="perfNote" aria-live="polite"></p><details class="perf-diag"><summary>Diagnostic de fluidité</summary><pre id="perfInfo" tabindex="0"></pre><button type="button" class="btn small" id="perfCopy">Copier le diagnostic</button></details>' + _n.replace("Le choix est mémorisé", "Ces choix sont mémorisés"))
 for _a, _b in [('aria-label="Apparence : thème et police" title="Apparence"', 'aria-label="Affichage : thème, police et fluidité" title="Affichage"')]:
     assert out.count(_a) == 1, _a; out = out.replace(_a, _b)
 for _a, _b in [("ouvrir dans l'atelier", "ouvrir dans Finitions"), ("Ouvrir dans l'atelier", "Ouvrir dans Finitions"), ("modifiable dans l'atelier", "modifiable dans Finitions"), ("dans l'atelier", "dans Finitions")]: out = out.replace(_a, _b)

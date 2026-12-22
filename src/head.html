@@ -11,7 +11,7 @@
   --sel: #e2590a; --sel-soft: #fff0e0; --sel-ink: #8a3400;
   --hot: linear-gradient(135deg, #ff6a00 0%, #ff961f 55%, #ffc24a 100%); --hot-ink: #261200;
   --rail: #17150f; --rail-ink: #f4f1ea; --rail-muted: #a8a294; --rail-line: #2e2b22;
-  --stage: #dcd9d1; --stage-2: #efede7; --stage-ink: #26231b; --stage-muted: #6a655a; --stage-chip: rgba(255,255,255,.72); --stage-line: rgba(24,22,15,.12); --stage-dot: rgba(24,22,15,.07);
+  --stage: #dcd9d1; --stage-2: #efede7; --stage-ink: #26231b; --stage-muted: #6a655a; --stage-chip: rgba(255,255,255,.93); --stage-line: rgba(24,22,15,.12); --stage-dot: rgba(24,22,15,.07);
   --ok: #17703d; --ok-soft: #e2f4e8; --warn: #985000; --warn-soft: #fdeed7; --err: #c2372a; --err-soft: #fbe5e1;
   --p-foil: #c08a1e; --p-holo: #7a5cf0; --p-varnish: #1e9bb0; --p-emboss: #6f7a8c; --p-ink: #d23c97; --p-none: #9a9486;
   --shadow: 0 1px 2px rgba(30,24,10,.05), 0 6px 18px -10px rgba(30,24,10,.18); --shadow-pop: 0 2px 4px rgba(30,24,10,.06), 0 18px 44px -14px rgba(30,24,10,.32);
@@ -24,7 +24,7 @@
   --ink: #f3f1ea; --muted: #aaa69b; --faint: #7b786f;
   --sel: #ff8a2b; --sel-soft: #2f1f10; --sel-ink: #ffc28a;
   --rail: #09090a; --rail-ink: #f3f1ea; --rail-muted: #8f8b81; --rail-line: #232327;
-  --stage: #09090b; --stage-2: #1b1b20; --stage-ink: #ecebe6; --stage-muted: #9a978e; --stage-chip: rgba(255,255,255,.09); --stage-line: rgba(255,255,255,.13); --stage-dot: rgba(255,255,255,.06);
+  --stage: #09090b; --stage-2: #1b1b20; --stage-ink: #ecebe6; --stage-muted: #9a978e; --stage-chip: rgba(38,38,45,.94); --stage-line: rgba(255,255,255,.13); --stage-dot: rgba(255,255,255,.06);
   --ok: #4fc784; --ok-soft: #13291c; --warn: #f0a544; --warn-soft: #2e2110; --err: #ff7466; --err-soft: #331613;
   --p-foil: #e2b250; --p-holo: #a08bff; --p-varnish: #4cc3d6; --p-emboss: #98a3b5; --p-ink: #f06cba; --p-none: #77746c;
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 20px -12px rgba(0,0,0,.7); --shadow-pop: 0 2px 4px rgba(0,0,0,.4), 0 20px 46px -14px rgba(0,0,0,.85);
@@ -144,7 +144,7 @@ table.ref td { padding: 5px 8px; border-bottom: 1px solid var(--line); } table.r
 .logo__tile svg { width: 23px; height: 26px; }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
-.top { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 14px; padding: 9px 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); min-height: 56px; }
+.top { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 14px; padding: 9px 20px; background: var(--bg); border-bottom: 1px solid var(--line); min-height: 56px; }
 .logo__word { height: 14px; width: auto; color: var(--ink); flex: none; }
 .top__title { min-width: 0; display: grid; gap: 1px; padding-left: 14px; border-left: 1px solid var(--line-2); }
 .top__title p { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -188,12 +188,12 @@ details .inner { display: grid; gap: 12px; padding: 0 0 14px; } details.acc .inn
 .stage { position: relative; height: clamp(440px, calc(100dvh - 318px), 780px); display: grid; place-items: center; overflow: hidden; touch-action: none; color: var(--stage-ink); background-color: var(--stage); background-image: radial-gradient(var(--stage-dot) 1px, transparent 1.3px), radial-gradient(circle at 50% 38%, var(--stage-2), var(--stage) 72%); background-size: 22px 22px, 100% 100%; border-block: 1px solid var(--line); }
 .stage.dropping { outline: 2px dashed var(--sel); outline-offset: -10px; }
 .stage.picking { cursor: crosshair; } .stage.brushing { cursor: cell; } .stage.panning { cursor: grab; }
-.stage__tag { position: absolute; left: 12px; top: 12px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--stage-chip); border: 1px solid var(--stage-line); color: var(--stage-ink); font-size: 12px; font-weight: 600; backdrop-filter: blur(6px); max-width: 62%; }
+.stage__tag { position: absolute; left: 12px; top: 12px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--stage-chip); border: 1px solid var(--stage-line); color: var(--stage-ink); font-size: 12px; font-weight: 600; max-width: 62%; }
 .stage__tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--p-foil); flex: none; }
 .stage__tag span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage__info { position: absolute; left: 14px; bottom: 10px; font-size: 11.5px; color: var(--stage-muted); pointer-events: none; z-index: 3; }
 .stage__hint { position: absolute; right: 14px; bottom: 10px; font-size: 11.5px; color: var(--stage-muted); pointer-events: none; z-index: 3; }
-.stage__zoom { position: absolute; right: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 1px; padding: 3px; border-radius: 9px; background: var(--stage-chip); border: 1px solid var(--stage-line); backdrop-filter: blur(6px); color: var(--stage-ink); }
+.stage__zoom { position: absolute; right: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 1px; padding: 3px; border-radius: 9px; background: var(--stage-chip); border: 1px solid var(--stage-line); color: var(--stage-ink); }
 .stage__zoom button { width: 28px; height: 28px; border: 0; background: none; border-radius: 6px; color: inherit; display: grid; place-items: center; }
 .stage__zoom button:hover, .stage__zoom button[aria-pressed="true"] { background: var(--stage-line); }
 .stage__zoom output { font-size: 11.5px; font-weight: 600; min-width: 44px; text-align: center; }
@@ -361,7 +361,7 @@ img { -webkit-user-drag: none; }
 /* a preparation shorter than a blink shows nothing: the previous picture stays until the new one is there */
 .mock__stage.is-prep .mock__wait { opacity: 1; transition: opacity .16s ease-out .14s; } .mock__stage.is-prep #mkCanvas { opacity: 0; transition: opacity .16s ease-out .14s; }
 .mock__hint { position: absolute; left: 14px; bottom: 10px; font-size: 11.5px; color: var(--stage-muted); pointer-events: none; }
-.mock__cap { position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 8px; background: var(--stage-chip); border: 1px solid var(--stage-line); font-size: 12px; font-weight: 600; backdrop-filter: blur(6px); max-width: calc(100% - 170px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.mock__cap { position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 8px; background: var(--stage-chip); border: 1px solid var(--stage-line); font-size: 12px; font-weight: 600; max-width: calc(100% - 170px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .slots { display: flex; gap: 8px; padding: 0 14px 12px; overflow-x: auto; }
 .thk { display: grid; gap: 2px; margin: 2px 0 4px; max-width: 460px; }
 .artlist { display: grid; gap: 6px; margin: 4px 0 2px; }
@@ -777,7 +777,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 @media (max-width: 520px) { .show .tool { grid-template-columns: minmax(0, 1fr) 36%; padding: 18px; min-height: 0; } .slab .jc { height: 96px; } .tool--studio .tool__fan { display: block; } .show .tool--studio { grid-template-columns: minmax(0, 1fr) 36%; } }
 @media (prefers-reduced-motion: reduce) { .jc, .jv--fx .jc::after, .slab { transition: none; } }
 /* ---- v47: a dark stage, where a film shows best ---- */
-.stage[data-dark="1"] { --stage: #07070a; --stage-2: #1c1a26; --stage-ink: #ecebe6; --stage-muted: #9a978e; --stage-chip: rgba(255,255,255,.09); --stage-line: rgba(255,255,255,.14); --stage-dot: rgba(255,255,255,.05);
+.stage[data-dark="1"] { --stage: #07070a; --stage-2: #1c1a26; --stage-ink: #ecebe6; --stage-muted: #9a978e; --stage-chip: rgba(38,38,45,.94); --stage-line: rgba(255,255,255,.14); --stage-dot: rgba(255,255,255,.05);
   background-image: radial-gradient(var(--stage-dot) 1px, transparent 1.3px), radial-gradient(42% 46% at 50% 46%, rgba(126,96,255,.2), transparent 70%), radial-gradient(circle at 50% 38%, var(--stage-2), var(--stage) 72%); background-size: 22px 22px, 100% 100%, 100% 100%; }
 .stage__zoom #stageDark[aria-pressed="true"] { color: #ffb061; }
 /* ---- v49: the Recto / Verso switch keeps its full width; when the bar is short of room, the views (Rendu, Image, Masque…) scroll instead ---- */
@@ -1035,7 +1035,7 @@ button.plrow__main { cursor: pointer; } button.plrow__main:hover { background: v
 @media (max-width: 980px) { .mkpane { max-height: 70vh; } .mkgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .mkt { transition: none; } .mkt:hover { transform: none; } .mkset__body { scroll-behavior: auto; } }
 .mock__foot { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 10px; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
-.mock__foot .seg { pointer-events: auto; max-width: 100%; background: var(--stage-chip); border: 1px solid var(--stage-line); backdrop-filter: blur(6px); }
+.mock__foot .seg { pointer-events: auto; max-width: 100%; background: var(--stage-chip); border: 1px solid var(--stage-line); }
 .mock__foot .mock__hint { position: static; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mock__stage.is-fs.fs-idle .mock__foot { opacity: 0; } .mock__stage.is-fs .mock__foot { transition: opacity .25s ease-out; }
 .mknav__t h2 { font-size: 16px; } #mkMotion { width: auto; max-width: 168px; }
@@ -1043,13 +1043,13 @@ button.plrow__main { cursor: pointer; } button.plrow__main:hover { background: v
 /* ---- v67: full screen for the Studio, the Maquettes view and the card stage (real full screen when the browser allows it, the whole window otherwise) ---- */
 .has-fs, .has-fs body { overflow: hidden; }
 .is-fs { position: fixed !important; inset: 0 !important; z-index: 4000; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
-.fsx { position: absolute; z-index: 6; top: 12px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 12px 6px 14px; white-space: nowrap; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(18,16,12,.8); color: #f4f1ea; font-size: 13px; font-weight: 600; cursor: pointer; backdrop-filter: blur(8px); transition: opacity .25s ease-out, background-color .16s ease-out; }
+.fsx { position: absolute; z-index: 6; top: 12px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 12px 6px 14px; white-space: nowrap; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(18,16,12,.8); color: #f4f1ea; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .25s ease-out, background-color .16s ease-out; }
 .fsx:hover { background: rgba(40,36,28,.92); } .fsx:focus-visible { outline: 2px solid #ffb061; outline-offset: 2px; } .fsx[hidden] { display: none; }
 .fsx kbd { font: inherit; font-size: 11px; padding: 1px 7px; border-radius: 6px; background: rgba(255,255,255,.14); color: #d8d2c4; }
 .is-fs.fs-idle { cursor: none; } .is-fs.fs-idle > .fsx { opacity: 0; pointer-events: none; }
 .studio.is-fs > .stagebar { display: none; }
 .studio.is-fs .studio__view { min-height: 0; padding: 0; background: #0b0a08; }
-.studio.is-fs .studio__bar { position: absolute; z-index: 5; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(760px, calc(100% - 32px)); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; background: rgba(18,16,12,.8); color: #f4f1ea; backdrop-filter: blur(8px); transition: opacity .25s ease-out; }
+.studio.is-fs .studio__bar { position: absolute; z-index: 5; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(760px, calc(100% - 32px)); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; background: rgba(18,16,12,.8); color: #f4f1ea; transition: opacity .25s ease-out; }
 .studio.is-fs .studio__bar output, .studio.is-fs .studio__bar .check { color: #d8d2c4; }
 .studio.is-fs .studio__bar .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); color: #fff; } .studio.is-fs .studio__bar .btn:hover { background: rgba(255,255,255,.2); }
 .studio.is-fs.fs-idle .studio__bar { opacity: 0; pointer-events: none; }
@@ -1167,6 +1167,7 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 #grain:disabled { opacity: .4; }
 .perf-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .perf-seg button { justify-content: center; }
 #perfNote { min-height: 2.9em; }
+.perf-diag { margin: 2px 0 10px; } .perf-diag summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 6px 0; } .perf-diag pre { margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk, var(--bg)); font: 500 11.5px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 /* ---- v70 (bug hunt): the chips of the stage stay legible over any card, zoomed or light ---- */
 .stage__zoom, .stage__tag { background: color-mix(in srgb, var(--stage) 84%, transparent); }
 .stage__hint, .stage__info { z-index: 5; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--stage) 80%, transparent); color: var(--stage-ink); }

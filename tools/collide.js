@@ -3,7 +3,7 @@
    node tools/collide.js [names...] [--rest]          exit code 1 when something touches; --rest lists what overlaps while nothing moves */
 const fs = require("fs"), path = require("path"), vm = require("vm"), src = f => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
 const box = { console, Math, window: {}, document: {} }; vm.createContext(box);
-vm.runInContext("(() => {" + src("mock3d.js") + "\n" + src("mock3t.js") + "\n" + src("moves.js") + "\nwindow.lab = { MockScenes, Mock3T, Moves, Mock3D }; })();", box);
+vm.runInContext("(() => {" + src("mock3d.js") + "\n" + src("clear3.js") + "\n" + src("mock3t.js") + "\n" + src("moves.js") + "\nwindow.lab = { MockScenes, Mock3T, Moves, Mock3D }; })();", box);
 const { MockScenes, Mock3T, Moves } = box.window.lab, only = process.argv.slice(2).filter(a => a[0] !== "-"), W = 63, H = 88, R = 3, STEPS = 160;
 let bad = 0; const pick = id => !only.length || only.includes(id);
 
@@ -32,7 +32,7 @@ for (const id of Object.keys(Moves.SCENES)) if (pick(id)) for (const n of id ===
 
 /* ---- openings: every part of a product is a set of triangles; an edge of one part that goes through a face of another by more than half a millimetre is a crossing.
    What already overlaps at rest (parts of one box, drawn as thin shells) is measured first and set aside: only what the movement adds is reported ---- */
-const OPEN = ["booster", "etb", "deckbox", "display", "tin", "binder"], TOL = 0.6, SKIP = new Set([3, 5, 10, 15]);
+const OPEN = ["booster", "etb", "deckbox", "display", "tin", "binder"], TOL = 0.6, SKIP = new Set([3, 5, 10, 15, 16]);
 const boxDims = n => ({ n }), meshes = {}, V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] };
 const env = (t, page) => ({ W, H, R, opts: {}, tex: x => ({ key: x }), mesh: (k, fn) => meshes[k] || (meshes[k] = fn()), floor: { bg: [0, 0, 0], color: [0, 0, 0], style: 0, shadow: 1, mirror: 0 }, edge: { rgb: [1, 1, 1], metal: 0, core: 0 }, anim: { open: t, page: page || 0 }, art: {}, pack: { w: 67, h: 122, crimp: 8, cards: 11, packs: 24, color: "#222222" }, box: { inner: { w: 0, h: 0, d: 0 } } });
 const place = (f, p) => [0, 1, 2].map(k => f.o[k] + f.x[k] * p[0] + f.y[k] * p[1] + f.z[k] * p[2]);

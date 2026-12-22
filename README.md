@@ -21,7 +21,7 @@ La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Pr�
 
 **Présenter**
 
-- **Maquettes** : booster, display, slab gradé (étiquette LAYRIS par défaut), cadre, classeur, en 3D.
+- **Maquettes** : booster, display, slab gradé, toploader, boîtiers à aimant ou à vis, blocs et vitrines en plexiglas, cadre, classeur, en 3D et aux cotes réelles. Neuf matières au choix (comme en vrai, plexiglas, verre, plastique injecté, givré, fumé, teinté, fluo, irisé), vue éclatée, neuf ambiances de lumière, flou d'arrière-plan, photo haute définition. L'étiquette de gradation LAYRIS porte un vrai code-barres et un vrai QR code, et s'exporte en PDF à la taille réelle pour l'imprimer.
 - **Studio** : 29 mouvements de présentation (une carte, plusieurs cartes, deck, mouvement personnalisé par poses) dans la même scène 3D que les maquettes, choix des cartes sur scène, enchaînements, décors, quatre types de sol, 12 effets, image PNG et vidéo calculée image par image à 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
 
 Et aussi :
@@ -76,6 +76,8 @@ node tools/perf.js
 
 Mesure page par page : délai avant de pouvoir agir, tâches longues, durée des images pendant le geste type, rendus par seconde au repos, mémoire. `node tools/perf.js <index.html> <nom>` mesure une autre version pour comparer ; `PERF_MODE=quality` ou `PERF_MODE=fluid` force le réglage Fluidité. `PERF_ONLY=Maquettes,Studio` ne mesure que ces pages.
 
+Un seul régulateur règle la netteté de tout ce qui bouge (`perfFeed`, `paceScale` dans `app.js`) : cinq paliers, choisis d'après la durée des dernières images. À l'arrêt, tout est redessiné à pleine résolution, puis les maquettes s'affinent en une pose longue (contours, ombres douces, flou). Affichage > Diagnostic de fluidité donne la carte graphique utilisée et la vitesse de chaque page, à copier pour signaler une lenteur.
+
 Sans carte graphique (accélération coupée dans le navigateur), l'app s'en aperçoit, s'allège seule et le dit sur l'accueil. `?soft=0` dans l'adresse ignore cette détection, pour les tests.
 
 ## Organisation des sources
@@ -86,7 +88,9 @@ Sans carte graphique (accélération coupée dans le navigateur), l'app s'en ape
 | `data.js`, `assets.js` | finitions, formats, illustrations d'exemple, dos officiel |
 | `app.js`, `extras.js` | logique de l'application, calques, éditeur de zone, série |
 | `mock3d.js`, `mock_ui.js`, `mockups.js` | scènes des maquettes, premier moteur 3D et interface |
-| `mock3t.js` | moteur des maquettes, sur three.js : plastique transparent qui réfracte, métal poli, sachet métallisé, passe-partout biseauté, ombres portées, reflet dans le sol. Il dessine tous les produits ; le premier moteur (`mock3d.js`) reste le secours si three.js échoue, et un produit listé dans `MK1` (`mock_ui.js`) y retourne. Les dimensions des produits viennent des sources listées dans `SOURCES` (`data.js`) |
+| `clear3.js` | matières transparentes : chaque plaque est suivie par un rayon qui se réfracte, rebondit sur les chants et s'atténue selon l'épaisseur (plexiglas, verre, polystyrène, PVC), éclairée par des lampes rectangulaires |
+| `label.js` | étiquette de gradation : mise en page, code 128, QR code, PDF |
+| `mock3t.js` | moteur des maquettes, sur three.js : métal poli, sachet métallisé, passe-partout biseauté, ombres portées, reflet dans le sol. Il dessine tous les produits ; le premier moteur (`mock3d.js`) reste le secours si three.js échoue, et un produit listé dans `MK1` (`mock_ui.js`) y retourne. Les dimensions des produits viennent des sources listées dans `SOURCES` (`data.js`) |
 | `vendor/three.min.js` | three.js r149 (licence MIT, voir `vendor/THREE-LICENSE`), inclus tel quel dans la page |
 | `moves.js`, `studio.js`, `video.js` | mouvements des cartes, scène d'animation, fichiers vidéo (MP4 et WebM) |
 | `thumbs.js` | vignettes des maquettes, refaites par `tools/gen_thumbs.js` avec le moteur 3D de l'app |

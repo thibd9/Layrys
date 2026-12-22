@@ -8,6 +8,9 @@
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D uImage, uMask, uAux, uAux2, uDepthTex, uReliefTex;
+#ifdef HAS_GRAD
+uniform sampler2D uGrad;
+#endif
 uniform vec2 uRes, uPointer, uTilt, uAuxTexel, uCenter, uHalf;
 uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpecPow, uFoilAmt, uSat, uGlare, uBump, uHueShift, uRelief, uInk, uImgRelief, uDepth, uEdgeFoil, uFlatOnly, uPickTol, uMaskInvert, uDetail, uCavity, uLightZ, uWarm, uMaskThr, uMaskSoft, uAccentOn, uAccentAmt, uAccentRelief, uAccentInvert, uAccentWithin, uRot, uOpacity, uProof;
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
@@ -318,8 +321,16 @@ void main(){
 #endif
   vec2 nP=np*uBump*0.35*flat_*aaF; pedge=mix(1., pedge, aaF);
   vec2 tx=vec2(uAuxTexel.x,0.), ty=vec2(0.,uAuxTexel.y);
-  vec2 gH=(vec2(heightAt(uv+tx)-heightAt(uv-tx), heightAt(uv+ty)-heightAt(uv-ty))*0.62+vec2(heightAt(uv+tx*2.5)-heightAt(uv-tx*2.5), heightAt(uv+ty*2.5)-heightAt(uv-ty*2.5))*0.152)*vec2(1.,-1.)*uFlip;
-  vec2 gE=vec2(edgeAt(uv+tx)-edgeAt(uv-tx), edgeAt(uv+ty)-edgeAt(uv-ty))*vec2(1.,-1.)*uFlip;
+  /* the slope of the relief. With WebGL 2 it was worked out once, when the picture arrived (uGrad): one reading instead of eight for each pixel of each frame */
+  vec2 gH=vec2(0.), gE=vec2(0.); bool fullN=(uBlend==2&&uReliefSrc==0)||uAccentOn>0.5;
+  if(fullN||uReliefSrc==1||uReliefSrc>=5){
+#ifdef HAS_GRAD
+    vec4 gt=texture2D(uGrad, vec2(uv.x,1.-uv.y)); gH=mix(gt.xy,gt.zw,uDetail)*uFlip;
+#else
+    gH=(vec2(heightAt(uv+tx)-heightAt(uv-tx), heightAt(uv+ty)-heightAt(uv-ty))*0.62+vec2(heightAt(uv+tx*2.5)-heightAt(uv-tx*2.5), heightAt(uv+ty*2.5)-heightAt(uv-ty*2.5))*0.152)*vec2(1.,-1.)*uFlip;
+#endif
+  }
+  if(fullN||uReliefSrc==2||uReliefSrc>5) gE=vec2(edgeAt(uv+tx)-edgeAt(uv-tx), edgeAt(uv+ty)-edgeAt(uv-ty))*vec2(1.,-1.)*uFlip;
   vec2 n=vec2(0.);
   if(uReliefSrc==0) n=nP;
   else if(uReliefSrc==1) n=-gH*uImgRelief*14.;

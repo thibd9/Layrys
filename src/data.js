@@ -21,7 +21,7 @@
   const PROTECTIONS = [
     { id:"none", name:"Aucune", sub:"carte nue", dims:"—" },
     { id:"sleeve", name:"Pochette souple", sub:"66 × 91 mm", dims:"Standard 66 × 91 mm (≈ 2 ⅝ × 3 ⅝ po) · japonais 62 × 89 mm · perfect fit intérieur 64 × 89 mm · finitions brillante, mate ou colorée" },
-    { id:"toploader", name:"Toploader", sub:"76 × 101 mm · 35 pt", dims:"Extérieur 76 × 101 mm · intérieur ≈ 70 × 98 mm · 35 pt (≈ 0,9 mm) pour une carte en pochette · 55 pt et 130 pt pour les cartes épaisses" },
+    { id:"toploader", name:"Toploader", sub:"76 × 103 mm · 35 pt", dims:"Extérieur 76,2 × 103,2 mm · intérieur 69,9 × 98,4 mm (BCW 3 × 4) · 35 pt (≈ 0,9 mm) pour une carte en pochette · 55 pt et 130 pt pour les cartes épaisses" },
     { id:"onetouch", name:"One-touch magnétique", sub:"74 × 110 mm", dims:"Extérieur ≈ 74 × 110 mm · intérieur ≈ 68 × 95 mm · 35 pt carte nue ou en pochette, 55 pt foil épais ou perfect fit, 100 pt et plus pour les patchs" },
     { id:"slab", name:"Slab gradé", sub:"≈ 80 × 135 mm", dims:"PSA ≈ 80,5 × 136 × 6,25 mm · CGC ≈ 80 × 135 × 7,5 mm · BGS ≈ 83 × 131 × 8,5 mm (mesures relevées au pied à coulisse, variables selon les sources)" },
     { id:"binder", name:"Page de classeur", sub:"9 pochettes", dims:"9 pochettes (3 × 3) ≈ 360 cartes pour 20 pages · 12 pochettes (4 × 3) ≈ 480 · chargement latéral conseillé pour les cartes de valeur" },
@@ -35,6 +35,13 @@
   ];
 
   const SOURCES = [
+    ["Toploader 3 × 4, rigid PVC, interior and exterior size (BCW)", "https://www.bcwsupplies.com/3x4-topload-card-holder?acc=sci"],
+    ["Magnetic card holder 35 pt, exterior size (BCW, US Plastic)", "https://www.usplastic.com/catalog/item.aspx?itemid=160187"],
+    ["Recessed 4-screw card holder 1-4SR, polystyrene (BCW)", "https://bc.bcwsupplies.com/1-4SR"],
+    ["Acrylic case for a boxed set, interior size (Ultra PRO, Pastime Sports)", "https://pastimesports.ca/products/ultra-pro-acrylic-pokemon-booster-box-display-case"],
+    ["Acrylic case, 8 mm walls, magnetic lid (Midwest Cards)", "https://www.midwestcards.com/products/premium-acrylic-case-for-pokemon-booster-box-with-magnetic-top-8mm-thick"],
+    ["Refractive indices of glass and plastics (Wikipedia)", "https://en.wikipedia.org/wiki/List_of_refractive_indices"],
+    ["Glazing comparison: acrylic, glass, polycarbonate (CAMEO, Museum of Fine Arts Boston)", "https://cameo.mfa.org/wiki/Glazing_comparison"],
     ["PSA slab dimensions (Card Capsule)", "https://cardcapsule.com/blogs/blog/psa-slab-dimensions"],
     ["Slab dimensions: PSA, BGS, SGC, CGC, TAG (Slabster)", "https://slabster.co/pages/slab-dimensions-psa-bgs-sgc-cgc-tag"],
     ["Graded slab dimensions: PSA, BGS, CGC, SGC, TAG (PreGrade Cards)", "https://pregradecards.com/blog/graded-slab-dimensions-2026-psa-bgs-cgc-sgc-tag-fit-guide"],

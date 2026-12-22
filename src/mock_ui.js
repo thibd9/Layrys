@@ -2,7 +2,7 @@
   const PRODUCTS = [
     ["Cartes", [["card", "Carte seule", "épaisseur 0,33 mm", "card", 1], ["fan", "Éventail", "2 à 9 cartes", "fan", 0], ["row", "Rangée", "2 à 7 cartes", "row", 0], ["stack", "Pile de cartes", "tranche réelle", "pile", 0]]],
     ["Protections", [["sleeve", "Pochette", "souple", "card", 1], ["toploader", "Toploader", "rigide 3 × 4", "case", 1], ["semi", "Semi-rigide", "envoi en gradation", "case", 1], ["onetouch", "Boîtier magnétique", "one-touch 35 pt", "case", 1], ["slab", "Slab gradé", "PSA, BGS, CGC, SGC, TAG", "slab", 1]]],
-    ["Présentation", [["stand", "Supports", "chevalets et socles", "case", 1], ["riser", "Gradins", "6 slabs", "slab", 6], ["wall9", "Cadre mural 3 × 3", "9 slabs", "grid", 9], ["led14", "Vitrine LED", "14 slabs éclairés", "slab", 14], ["acryl1", "Bloc acrylique", "1 carte, 4 vis", "block", 1], ["acryl3", "Bloc triple", "3 cartes, 6 vis", "block", 3], ["frame1", "Carte encadrée", "passe-partout", "frame", 1], ["frame3", "Cadre triptyque", "3 boîtiers", "frame", 3], ["binder", "Classeur", "s'ouvre, 9 pochettes", "grid", 9]]],
+    ["Présentation", [["stand", "Supports", "chevalets et socles", "case", 1], ["riser", "Gradins", "6 slabs", "slab", 6], ["wall9", "Cadre mural 3 × 3", "9 slabs", "grid", 9], ["led14", "Vitrine LED", "14 slabs éclairés", "slab", 14], ["screw4", "Boîtier à vis", "4 vis en laiton", "case", 1], ["casebox", "Vitrine de coffret", "plexiglas 5 mm", "cube", 0], ["acryl1", "Bloc acrylique", "1 carte, 4 vis", "block", 1], ["acryl3", "Bloc triple", "3 cartes, 6 vis", "block", 3], ["frame1", "Carte encadrée", "passe-partout", "frame", 1], ["frame3", "Cadre triptyque", "3 boîtiers", "frame", 3], ["binder", "Classeur", "s'ouvre, 9 pochettes", "grid", 9]]],
     ["Accessoires", [["playmat", "Tapis de jeu", "610 × 343 mm, néoprène", "mat", 5], ["coin", "Pièce de jeu", "Ø 34 mm", "coin", 0], ["storage", "Boîte de rangement", "400 ou 800 cartes", "boxo", 1]]],
     ["Emballages", [["tin", "Boîte métal", "couvercle illustré", "tin", 1], ["booster", "Booster", "sachet soudé", "booster", 0], ["blister", "Blister", "booster sous coque", "booster", 0], ["display", "Display", "24, 30 ou 36 boosters", "cube", 0], ["etb", "Coffret", "boîte fermée", "cube", 0], ["deckbox", "Deck box", "100 cartes et plus", "cube", 0]]],
   ];
@@ -21,7 +21,7 @@
   const MK = { dims: {}, r: null, failed: false, scene: null, view: { yaw: -18, pitch: 6, dist: 420, tx: 0, ty: 0, tz: 0, fov: 26 }, home: null, goal: null, dirty: true, texDirty: true, queue: [], vkey: "", raf: 0, last: 0, slotSel: 0, demo: new Map(), stamp: 1, drag: null, pointers: new Map(), pinch: null, packDoc: null, texSize: 512, anim: { open: 1, lin: 1, goal: 1, page: 0, pageGoal: 0 }, userMoved: false, labelImg: null, labelSrc: "", texReady: new Set(), art: new Map(), artKey: "", mo: { t: 0, yaw: 0, ty: 0, pitch: 0 } };
   const mkProd = () => { for (const [, list] of PRODUCTS) for (const p of list) if (p[0] === project.mock.product) return p; return PRODUCTS[2][1][2]; };
   const mkOpts = () => (project.mock.opts[project.mock.product] = project.mock.opts[project.mock.product] || {});
-  function mkSlotCount() { const id = mkProd()[0], o = mkOpts(); if (id === "fan") return clamp(o.count || 5, 2, 9); if (id === "row") return clamp(o.count || 4, 2, 7); if (id === "stack") return 1 + clamp(o.loose === undefined ? 2 : o.loose, 0, 3); if (id === "booster") return o.open ? 5 : 0; if (id === "etb") return 1; if (id === "tin") return 2; if (id === "display") return (o.cards === "0" || o.closed) ? 0 : 3; if (id === "binder") { const g = MockScenes.binderGrid(o); return 2 * g[0] * g[1] * clamp(Math.round(o.sheets || 2), 1, 3); } if (id === "playmat") return 1 + clamp(Math.round(o.count || 4), 1, 5); if (id === "deckbox") return 3; return mkProd()[4]; }
+  function mkSlotCount() { const id = mkProd()[0], o = mkOpts(); if (id === "fan") return clamp(o.count || 5, 2, 9); if (id === "row") return clamp(o.count || 4, 2, 7); if (id === "stack") return 1 + clamp(o.loose === undefined ? 2 : o.loose, 0, 3); if (id === "booster") return o.open ? 5 : 0; if (id === "etb" || id === "casebox") return 1; if (id === "tin") return 2; if (id === "display") return (o.cards === "0" || o.closed) ? 0 : 3; if (id === "binder") { const g = MockScenes.binderGrid(o); return 2 * g[0] * g[1] * clamp(Math.round(o.sheets || 2), 1, 3); } if (id === "playmat") return 1 + clamp(Math.round(o.count || 4), 1, 5); if (id === "deckbox") return 3; return mkProd()[4]; }
   const isSlabProd = id => id === "slab" || id === "riser" || id === "wall9" || id === "led14";
   function mkPool() {
     const cards = project.cards, i0 = project.cardIndex; const used = new Set(cards.map(c => (mainLayer(c) || {}).assetId).filter(Boolean));
@@ -51,7 +51,7 @@
     const p = project.pack, d = fmtDims(); const bo = [["booster.front", "Face avant du sachet", p.boosterW, p.boosterH], ["booster.back", "Dos du sachet", p.boosterW, p.boosterH]];
     if (id === "booster") return bo; if (id === "blister") return [["blister.card", "Carton du blister", p.boosterW + 36, p.boosterH + 70], ...bo];
     if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs: p.packs }); return [["display.lid", "Fronton (intérieur du couvercle)", D.TW, D.TD], ["display.top", "Dessus du couvercle", D.TW, D.TD], ["display.front", `Face avant (ouvert, seuls les ${D.hf} mm du bas restent)`, D.TW, D.hb], ["display.side", "Côtés", D.TD, D.hb], ...bo]; }
-    if (id === "etb") return [["etb.front", "Faces avant et arrière", 188, 166], ["etb.side", "Côtés", 90, 166], ["etb.top", "Dessus", 188, 90]];
+    if (id === "etb" || id === "casebox") return [["etb.front", "Faces avant et arrière", 188, 166], ["etb.side", "Côtés", 90, 166], ["etb.top", "Dessus", 188, 90]];
     if (id === "deckbox") return [["deck.front", "Faces avant et arrière", 76, 98.5], ["deck.side", "Côtés", 75, 98.5], ["deck.top", "Dessus", 76, 75]];
     if (id === "playmat") return [["playmat.face", "Face du tapis", 610, 343]]; if (id === "tin") return [["tin.lid", "Couvercle", 172, 117]]; if (id === "coin") return [["coin.front", "Côté face", 34, 34], ["coin.back", "Côté pile", 34, 34]]; if (id === "sleeve") return [["sleeve.back", "Dos de la pochette", d.w + 3.7, d.h + 4.1]];
     if (id === "binder") { const B = MockScenes.binderDims(d.w, d.h, ...MockScenes.binderGrid(mkOpts())); return [["binder.cover", "Couverture", B.CW, B.CH], ["binder.spine", "Dos du classeur", B.S, B.CH]]; }
@@ -70,7 +70,7 @@
 
   /* ---- textures drawn on a 2D canvas: slab labels, binder covers, box faces ---- */
   function potFrom(c, pw, ph) { const [o, x] = cv(pw, ph); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, pw, ph); return o; }
-  function logoPaths(x, px, py, h, color) { const paths = $$(".logo__tile svg path").map(p => p.getAttribute("d")); x.save(); x.translate(px, py); x.scale(h / 100, h / 100); x.fillStyle = color; for (const d of paths) { try { x.fill(new Path2D(d)); } catch (e) {} } x.restore(); }
+  const logoPaths = (x, px, py, h, color) => Label.mark(x, px, py, h, color);
   function boxArt(aspectWH, band) {
     const p = project.pack; const ml = mainLayer(curCard()); const c = packCanvas({ title: p.title, sub: p.sub, cards: p.cards, c1: p.boxColor, c2: "#3a2f6b" }, ml && ml.src ? ml.src : null, aspectWH);
     if (band) { const x = c.getContext("2d"); const W = c.width, H = c.height; x.fillStyle = "rgba(0,0,0,.62)"; x.fillRect(0, H * 0.935, W, H * 0.065); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `700 ${Math.round(H * 0.034)}px Figtree, sans-serif`; x.fillText(band, W / 2, H * 0.968); }
@@ -113,48 +113,21 @@
     x.fillStyle = "#fff"; x.fillRect(156, 800, 200, 96); x.fillStyle = "#111"; for (let i = 0, bx = 168; bx < 344; i++) { const w = 2 + ((i * 5) % 4) * 2; x.fillRect(bx, 810, w, 66); bx += w + 3 + (i % 2) * 2; }
     return c;
   }
-  const LABEL_STYLES = { layris: ["#161514", "#f6f3ee", "#b9b4ab"], blanc: ["#fbfaf6", "#17150f", "#645e51"], noir: ["#131316", "#f4f1ea", "#b3aea2"], or: ["#e9c468", "#1c1304", "#5b4410"] };
   function labelRatio() { const d = fmtDims(); return (MockScenes.slabDims(mkOpts(), d.w, d.h)[0] - 9) / MockScenes.labelH(mkOpts(), d.w, d.h); }
-  /* the LAYRIS label: a black head with the logo and the grade, an orange line that steps down under the grade, then the card's lines, a barcode and the certificate number on light grey */
-  function layrisLabel(x, W, H, o, card, idx, cert) {
-    const ink = "#161514", paper = "#dbd7d5", orange = "#ee8c1f", dark = "#1f1d1c", F = "Inter, Figtree, Helvetica, Arial, sans-serif"; x.fillStyle = paper; x.fillRect(0, 0, W, H);
-    const y1 = H * 0.372, y2 = H * 0.53, r = H * 0.075, step = () => { x.moveTo(0, y1); x.arcTo(W * 0.773, y1, W * 0.773 + (y2 - y1) * 0.95, y2, r); x.arcTo(W * 0.773 + (y2 - y1) * 0.95, y2, W, y2, r); x.lineTo(W, y2); };
-    x.beginPath(); step(); x.lineTo(W, 0); x.lineTo(0, 0); x.closePath(); x.fillStyle = ink; x.fill(); x.beginPath(); step(); x.strokeStyle = orange; x.lineWidth = H * 0.017; x.stroke();
-    /* logo: the mark in orange, the word in white */
-    const ih = H * 0.218, ix = W * 0.043, iy = y1 / 2 - ih / 2 - H * 0.004; const own = mkArtImg("label.logo");
-    if (o.logo === "0") { x.fillStyle = "#fff"; x.textAlign = "left"; x.textBaseline = "middle"; x.font = "700 " + (H * 0.15) + "px " + F; x.fillText((o.grader === undefined ? "LAYRIS" : o.grader).toUpperCase(), ix, y1 / 2, W * 0.5); }
-    else if (own) mkContain(x, own, ix, H * 0.05, W * 0.4, y1 - H * 0.1);
-    else { logoPaths(x, ix, iy, ih, orange); const wp = $$(".logo__word path").map(p => p.getAttribute("d")), wh = H * 0.108, k = wh / 11.873; x.save(); x.translate(ix + ih * 0.88 + H * 0.055, y1 / 2 - wh / 2); x.scale(k, k); x.translate(-26.66, -5.775); x.fillStyle = "#fff"; for (const d of wp) { try { x.fill(new Path2D(d)); } catch (e) {} } x.restore(); }
-    const fit = (t, xx, yy, size, weight, max, color, align) => { let fs = size; x.textAlign = align; x.textBaseline = "alphabetic"; x.fillStyle = color; x.font = weight + " " + fs + "px " + F; while (x.measureText(t).width > max && fs > size * 0.55) { fs *= 0.96; x.font = weight + " " + fs + "px " + F; } x.fillText(t, xx, yy, max); };
-    const rx = W * 0.957, gs = String(o.grade || "10"); fit((o.mention || "GEM MT").toUpperCase(), rx, H * 0.156, H * 0.118, 600, W * 0.3, "#fff", "right"); fit(gs, rx, H * 0.428, H * (gs.length > 2 ? 0.2 : 0.275), 600, W * 0.2, "#f6f3ee", "right");
-    const year = new Date().getFullYear(), serie = o.line2 === undefined ? (project.title || "") : o.line2;
-    fit(o.line3 || (year + " " + serie).trim(), ix, H * 0.575, H * 0.122, 500, W * 0.7, dark, "left"); fit("#" + pad3(idx + 1) + " " + (o.title || card.name || "Carte") + (card.rarity ? " - " + card.rarity : ""), ix, H * 0.712, H * 0.122, 500, W * 0.9, dark, "left");
-    if (o.barcode !== "0") { x.fillStyle = dark; const bw = W * 0.267, by = H * 0.807, bh = H * 0.136; for (let i = 0, bx = ix; bx < ix + bw - 4; i++) { const w = Math.max(2, Math.round(W * (0.0022 + ((i * 7) % 4) * 0.0016))); x.fillRect(bx, by, Math.min(w, ix + bw - bx), bh); bx += w + Math.max(2, Math.round(W * (0.0026 + (i % 3) * 0.0013))); } }
-    fit(cert, rx, H * 0.905, H * 0.122, 500, W * 0.5, dark, "right"); x.strokeStyle = "rgba(0,0,0,.28)"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, W - 3, H - 3);
+  /* everything written on a label: what was typed, otherwise what the card and the project say */
+  function labelData(slot) {
+    const o = mkOpts(), ref = mkAssign()[slot] || mkAssign()[0], card = mkCardFor(ref), at = ref && ref[0] === "d" ? -1 : project.cards.indexOf(card), idx = at < 0 ? slot : at, lib = at < 0 && ref && ref[0] === "d" ? (mkRefInfo(ref) || {}).name : "", style = o.label || "layris", grader = (o.grader === undefined ? "LAYRIS" : o.grader).toUpperCase(), cert = o.cert ? o.cert + (mkSlotCount() > 1 ? "-" + (slot + 1) : "") : "LYR-" + String(148275 + idx * 137).padStart(8, "0"), year = new Date().getFullYear(), serie = o.line2 === undefined ? (project.title || "") : o.line2;
+    const auto = ["N° " + pad3(idx + 1) + (project.cards.length > idx && project.cards.length > 1 ? "/" + pad3(project.cards.length) : ""), card.rarity, card.type].filter(Boolean).join(" · ");
+    return { style, bg: o.labelBg, logo: o.logo !== "0", img: mkArtImg("label.logo"), grader, sub: (o.graderSub === undefined ? "GRADING" : o.graderSub).toUpperCase(), title: o.title || lib || card.name || "Carte", line2: serie && o.line2 === undefined ? serie + " · " + year : serie, line3: o.line3 || auto, mention: (o.mention === undefined ? "GEM MINT" : o.mention).toUpperCase(), grade: o.grade || "10", cert, barcode: o.barcode !== "0", subs: subsOn(o) ? mkSubGrades(o, parseFloat(String(o.grade || "10").replace(",", ".")) || 10).filter(s => s[0] || s[1]) : null, back: o.backLine === undefined ? "Authentification" : o.backLine, qr: o.qr === undefined || o.qr === "" ? cert : o.qr };
   }
-  function slabLabel(slot, back) {
-    const o = mkOpts(); const W = 1400, H = Math.round(W / labelRatio()), k = H / 413; const [c, x] = cv(W, H); const card = mkCardFor(mkAssign()[slot] || mkAssign()[0]); const idx = Math.max(0, project.cards.indexOf(card)); const style = o.label || "layris"; const [bg, fg, mut] = o.label === "custom" ? (() => { const b = o.labelBg || "#1f56c9", dk = lumHex(b) < 0.55; return [b, dk ? "#ffffff" : "#15130d", dk ? "rgba(255,255,255,.74)" : "rgba(20,18,12,.62)"]; })() : (LABEL_STYLES[style] || LABEL_STYLES.blanc);
-    const grader = (o.grader === undefined ? "LAYRIS" : o.grader).toUpperCase(), gsub = (o.graderSub === undefined ? "GRADING" : o.graderSub).toUpperCase(), logo = o.logo !== "0"; const cert = o.cert ? o.cert + (mkSlotCount() > 1 ? "-" + (slot + 1) : "") : style === "layris" ? "LYR-" + String(148275 + idx * 137).padStart(8, "0") : "LY" + String(20260000 + idx * 137 + 4219);
-    if (style === "layris" && !back) { layrisLabel(x, W, H, o, card, idx, cert); return potFrom(c, 1024, 512); }
-    x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = fg; x.lineWidth = 6; x.strokeRect(12, 12, W - 24, H - 24); x.fillStyle = fg; x.textBaseline = "alphabetic";
-    if (back) {
-      const bx = logo ? 80 + H * 0.72 : 80; const ownB = mkArtImg("label.logo"); if (logo && ownB) { x.fillRect(80, H * 0.16, H * 0.6, H * 0.68); mkContain(x, ownB, 80 + H * 0.06, H * 0.23, H * 0.48, H * 0.54); } else if (logo) logoPaths(x, 80, H * 0.16, H * 0.68, fg); x.font = `700 ${78 * k}px Sora, Figtree, sans-serif`; x.fillText(grader, bx, H * 0.47, W * 0.5); x.font = `600 ${38 * k}px Figtree, sans-serif`; x.fillText((gsub ? gsub + " · " : "") + (o.backLine === undefined ? "AUTHENTIFICATION" : o.backLine).toUpperCase(), bx, H * 0.62, W * 0.5);
-      x.font = `500 ${32 * k}px Figtree, sans-serif`; x.fillStyle = mut; x.fillText("Certificat " + cert, bx, H * 0.78, W * 0.5);
-      let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const q = 13, cell = Math.floor(H * 0.052), qx = W - 70 - q * cell, qy = Math.round((H - q * cell) / 2); x.fillStyle = fg;
-      for (let i = 0; i < q; i++) for (let j = 0; j < q; j++) { const fi = i < 4 ? i : i > q - 5 ? i - (q - 4) : -1, fj = j < 4 ? j : j > q - 5 ? j - (q - 4) : -1; const finder = fi >= 0 && fj >= 0 && !(i > q - 5 && j > q - 5); if (finder ? (fi === 0 || fi === 3 || fj === 0 || fj === 3) : rnd() > 0.52) x.fillRect(qx + i * cell, qy + j * cell, cell, cell); }
-      return potFrom(c, 1024, 512);
-    }
-    const lw = Math.round(H * 0.56); x.fillRect(30, 30, lw, H - 60); const own = mkArtImg("label.logo"); if (logo) { const lh = (H - 60) * 0.5; if (own) mkContain(x, own, 30 + 14, 30 + (H - 60) * 0.11, lw - 28, lh); else logoPaths(x, 30 + (lw - lh * 0.88) / 2, 30 + (H - 60) * 0.11, lh, bg); } /* the mark is 88 wide for 100 high: centred in the block */ x.fillStyle = bg; x.textAlign = "center"; x.font = `700 ${(logo ? 40 : 52) * k}px Sora, Figtree, sans-serif`; x.fillText(grader, 30 + lw / 2, H * (logo ? 0.76 : 0.5), lw - 16); x.font = `600 ${26 * k}px Figtree, sans-serif`; x.fillText(gsub, 30 + lw / 2, H * (logo ? 0.86 : 0.62), lw - 16);
-    x.textAlign = "left"; x.fillStyle = fg; const tx = 30 + lw + 34, gw = Math.round(H * 0.66), tw = W - tx - gw - 40; const fit = (t, y, font) => { x.font = font; let s = t; while (x.measureText(s).width > tw && s.length > 4) s = s.slice(0, -2); x.fillText(s === t ? t : s.trimEnd() + "…", tx, y); };
-    fit((o.title || card.name || "Carte").toUpperCase(), H * 0.25, `700 ${54 * k}px Sora, Figtree, sans-serif`); fit((o.line2 === undefined ? (project.title || "") : o.line2).toUpperCase(), H * 0.39, `600 ${38 * k}px Figtree, sans-serif`);
-    x.fillStyle = mut; fit(o.line3 || `${new Date().getFullYear()} · ${fmt().game} · N° ${pad3(idx + 1)}/${pad3(project.cards.length)}${card.rarity ? " · " + card.rarity.toUpperCase() : ""}`, H * 0.52, `500 ${32 * k}px Figtree, sans-serif`);
-    x.fillStyle = fg; x.fillRect(tx, H * 0.58, tw, 3); const g = parseFloat(String(o.grade || "10").replace(",", ".")) || 10;
-    if (o.subs === "0") { x.font = `600 ${34 * k}px Figtree, sans-serif`; x.fillStyle = mut; x.fillText("CERTIFICAT", tx, H * 0.71); x.font = `700 ${40 * k}px Sora, Figtree, sans-serif`; x.fillStyle = fg; x.fillText(cert, tx, H * 0.84, tw); }
-    else mkSubGrades(o, g).forEach(([n, v], i) => { if (!n && !v) return; const cx = tx + (i % 2) * (tw / 2), cy = H * (0.71 + Math.floor(i / 2) * 0.13); x.font = `600 ${30 * k}px Figtree, sans-serif`; x.fillStyle = mut; x.fillText(String(n).toUpperCase(), cx, cy, tw / 2 - 110); x.font = `700 ${34 * k}px Sora, Figtree, sans-serif`; x.fillStyle = fg; x.fillText(String(v).replace(".", ","), cx + tw / 2 - 96, cy); });
-    if (o.barcode !== "0") for (let i = 0, bx = tx; bx < tx + tw - 8; i++) { const w = 3 + ((i * 7) % 5) * 2; x.fillRect(bx, H * 0.9, w, H * 0.055); bx += w + 4 + (i % 3) * 3; }
-    x.fillRect(W - gw - 22, 30, 4, H - 60); x.textAlign = "center"; const gs = String(o.grade || "10"); x.font = `700 ${(gs.length > 2 ? 150 : 215) * k}px Sora, Figtree, sans-serif`; x.fillText(gs, W - gw / 2 - 16, H * 0.62);
-    x.font = `700 ${40 * k}px Figtree, sans-serif`; x.fillText((o.mention || "GEM MINT").toUpperCase(), W - gw / 2 - 16, H * 0.84, gw - 30);
-    return potFrom(c, 1024, 512);
+  const subsOn = o => o.subs === "1" || (o.subs === "" && (o.label || "layris") !== "layris");
+  function slabLabel(slot, back, wide) { const W = wide || (mkSlotCount() > 1 ? 1024 : 1536), H = Math.round(W / labelRatio()), [c, x] = cv(W, H); Label[back ? "back" : "front"](x, W, H, labelData(slot)); return c; }
+  function labelMm() { const d = fmtDims(), o = mkOpts(); return [MockScenes.slabDims(o, d.w, d.h)[0] - 9, MockScenes.labelH(o, d.w, d.h)]; }
+  /* the labels as a printer wants them: real size at 600 dpi, 2 mm of bleed, crop marks, front then back */
+  function labelPdf() {
+    const [w, h] = labelMm(), b = 2, s = 600 / 25.4, W = Math.round(w * s), H = Math.round(h * s), B = Math.round(b * s), pages = [], seen = new Set();
+    for (let i = 0; i < mkSlotCount(); i++) { const d = { ...labelData(i), noEdge: true }, k = d.cert + d.title; if (seen.has(k)) continue; seen.add(k); for (const side of ["front", "back"]) { const [l, x] = cv(W, H); Label[side](x, W, H, d); const [c, y] = cv(W + 2 * B, H + 2 * B); /* the bleed carries on what touches the edge, straight out */ y.imageSmoothingEnabled = false; for (const [sx, sw, dx, dw] of [[0, 1, 0, B], [0, W, B, W], [W - 1, 1, B + W, B]]) for (const [sy, sh, dy, dh] of [[0, 1, 0, B], [0, H, B, H], [H - 1, 1, B + H, B]]) y.drawImage(l, sx, sy, sw, sh, dx, dy, dw, dh); const bin = atob(c.toDataURL("image/jpeg", 0.96).split(",")[1]), data = Uint8Array.from(bin, q => q.charCodeAt(0)); pages.push({ g: sheetGeom(w, h, b), image: { px: c.width, py: c.height, cs: "DeviceRGB", filter: "DCTDecode", data }, slug: `${d.cert} - ${side === "front" ? "recto" : "verso"} - ${w.toFixed(1)} x ${h.toFixed(1)} mm` }); } }
+    saveFile("etiquette-layris.pdf", buildPdf(pages, { title: "Étiquettes de gradation" }));
   }
   /* the four sub-grades: labels and values can be typed; an empty value follows the main grade */
   function mkSubGrades(o, g) { const L = o.subL || [], V = o.subV || [], dv = [Math.min(10, g), Math.min(10, g), Math.min(10, g), Math.min(10, g + 0.5)]; return ["Centrage", "Coins", "Côtés", "Surface"].map((n, i) => [L[i] === undefined ? n : L[i], (V[i] === undefined || V[i] === "") ? String(dv[i]) : V[i]]); }
@@ -202,7 +175,7 @@
   }
   function mkStatic() {
     if (!MK.r) return; const id = mkProd()[0], r = MK.r, p = project.pack;
-    if (isSlabProd(id)) { const n = mkSlotCount(); for (let i = 0; i < n; i++) r.upload(r.tex("label" + i), slabLabelTex(i)); r.upload(r.tex("labelb"), slabLabel(0, true)); }
+    if (isSlabProd(id)) { const n = mkSlotCount(); for (let i = 0; i < n; i++) r.upload(r.tex("label" + i), slabLabelTex(i)); for (let i = 0; i < n; i++) r.upload(r.tex("labelb" + i), slabLabel(i, true, n > 6 ? 768 : 1024)); }
     if (id === "booster" || id === "display" || id === "blister") {
       const ca = p.boosterW / p.boosterH; const ml = mainLayer(curCard()); if (!MK.packLayer) MK.packLayer = newLayer("image", "Booster"); const l = MK.packLayer; const own = mkArtImg("booster.front");
       setSrc(l, own ? coverTo(own, p.boosterW, p.boosterH, 768, Math.round(768 / ca)) : packCanvas({ title: p.title, sub: p.sub, cards: p.cards, c1: p.boxColor, c2: "#3a2f6b" }, ml && ml.src ? ml.src : null, ca)); l.scale = 1; l.x = 0.5; l.y = 0.5; l.rot = 0; applyPreset(l, PRESET_BY_ID[p.finish] ? p.finish : "h-oil"); l.fx.mask = 0;
@@ -210,8 +183,8 @@
     } else MK.packDoc = null;
     if (id === "blister") r.upload(r.tex("blister"), faceTex("blister.card", p.boosterW + 36, p.boosterH + 70, blisterCard));
     if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs: p.packs }); r.upload(r.tex("boxf"), faceTex("display.lid", D.TW, D.TD, () => boxArt(D.TW / D.TD, `${D.N} BOOSTERS · ${p.cards} CARTES`))); r.upload(r.tex("boxtop"), faceTex("display.top", D.TW, D.TD, () => boxPlain(D.TW, D.TD, p.title, p.sub || `${D.N} boosters`), 1024, 512)); r.upload(r.tex("boxfront"), faceTex("display.front", D.TW, D.hb, () => displayFront(D), 1024, 512)); r.upload(r.tex("boxs"), faceTex("display.side", D.TD, D.hb, () => boxPlain(D.TD, D.hb, p.sub || p.title), 1024, 512)); }
-    if (id === "etb") { r.upload(r.tex("boxf"), faceTex("etb.front", 188, 166, () => boxArt(188 / 166, "COFFRET"))); r.upload(r.tex("boxs"), faceTex("etb.side", 90, 166, () => boxPlain(90, 166, p.title, p.sub), 512, 1024)); r.upload(r.tex("boxt"), faceTex("etb.top", 188, 90, () => boxPlain(188, 90, p.title, "boosters, pochettes, dés"), 1024, 512)); }
-    if (id === "etb") r.upload(r.tex("sleeves"), sleevesBox());
+    if (id === "etb" || id === "casebox") { r.upload(r.tex("boxf"), faceTex("etb.front", 188, 166, () => boxArt(188 / 166, "COFFRET"))); r.upload(r.tex("boxs"), faceTex("etb.side", 90, 166, () => boxPlain(90, 166, p.title, p.sub), 512, 1024)); r.upload(r.tex("boxt"), faceTex("etb.top", 188, 90, () => boxPlain(188, 90, p.title, "boosters, pochettes, dés"), 1024, 512)); }
+    if (id === "etb" || id === "casebox") r.upload(r.tex("sleeves"), sleevesBox());
     if (id === "deckbox") { r.upload(r.tex("boxdeck"), faceTex("deck.front", 76, 98.5, () => boxArt(76 / 98.5, "DECK"))); r.upload(r.tex("boxs"), faceTex("deck.side", 75, 98.5, () => boxPlain(75, 98.5, p.title), 512, 1024)); r.upload(r.tex("boxt"), faceTex("deck.top", 76, 75, () => boxPlain(76, 75, p.title), 1024, 1024)); }
     if (id === "frame1" && mkOpts().plate) r.upload(r.tex("plate"), plateTex());
     if (id === "playmat") r.upload(r.tex("mat"), faceTex("playmat.face", 610, 343, matDefault, 2048, 1024));
@@ -238,19 +211,21 @@
   function mkLight() {
     const st = project.mock.light = project.mock.light || {}; const A = mkAmb()[2]; const num = (v, d) => (v === undefined || v === null ? d : v);
     const az = num(st.az, A.az) * Math.PI / 180, el = clamp(num(st.el, A.el), 12, 88) * Math.PI / 180, pw = num(st.power, 1);
-    return { key: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], keyCol: A.key.map(v => v * A.ki * pw), fillCol: A.fill.map(v => v * (0.55 + 0.45 * pw)), ambCol: A.amb, rimCol: A.rim, env: A.env, exp: 1, dim: A.dim || [1, 1, 1], shadow: Math.min(0.95, A.sh * num(st.shadow, 1) * mkFloor().shadow), soft: 1, mirror: mkFloor().mirror * num(st.mirror, 1), card: { warm: A.warm, z: A.z, env: mkSelfLit() && A.cenv === 2 ? 0 : (A.cenv || 0) } };
+    return { key: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], keyCol: A.key.map(v => v * A.ki * pw), fillCol: A.fill.map(v => v * (0.55 + 0.45 * pw)), ambCol: A.amb, rimCol: A.rim, env: A.env, exp: 1, dim: A.dim || [1, 1, 1], shadow: Math.min(0.95, A.sh * num(st.shadow, 1) * mkFloor().shadow), soft: 1, mirror: mkFloor().mirror * num(st.mirror, 1), rig: mkAmb()[0], turn: num(st.az, A.az) - A.az, power: pw, blur: num(st.blur, 0), refl: 0.6 * num(st.refl, 1), card: { warm: A.warm, z: A.z, env: mkSelfLit() && A.cenv === 2 ? 0 : (A.cenv || 0) } };
   }
   /* ---- animations: products that open, and a motion of the whole mockup ---- */
   const MK_OPEN = { binder: 1.7, booster: 4.2, display: 3, etb: 3, deckbox: 2, tin: 3 };
   const mkAnimated = () => project.mock.animate !== false && !reduceMotion;
   function mkAnimInit(play) {
     const id = mkProd()[0], o = mkOpts(); clearTimeout(MK.animTimer); let g = 1; if (id === "booster" || id === "etb" || id === "deckbox" || id === "tin") g = o.open ? 1 : 0; else if (id === "display") g = o.closed ? 0 : 1;
-    MK.anim = { open: g, lin: g, goal: g, page: 0, pageGoal: 0 }; if (id === "binder" && play && mkAnimated()) { MK.anim.open = MK.anim.lin = MK.anim.goal = 0; MK.animTimer = setTimeout(() => binderPlay(1), 650); }
+    MK.anim = { open: g, lin: g, goal: g, page: 0, pageGoal: 0, ex: mkEx() }; if (id === "binder" && play && mkAnimated()) { MK.anim.open = MK.anim.lin = MK.anim.goal = 0; MK.animTimer = setTimeout(() => binderPlay(1), 650); }
   }
   function mkToggleOpen() {
     const id = mkProd()[0], o = mkOpts(); const open = !(MK.anim.goal > 0.5); if (id === "booster" || id === "etb" || id === "deckbox" || id === "tin") o.open = open; if (id === "display") o.closed = !open; if (id === "binder" && !open) { MK.anim.page = 0; MK.anim.pageGoal = 0; }
     clearTimeout(MK.animTimer); MK.anim.goal = open ? 1 : 0; if (!mkAnimated()) { MK.anim.lin = MK.anim.goal; MK.anim.open = MK.anim.goal; } const n = mkSlotCount(); MK.slotSel = Math.min(MK.slotSel, Math.max(0, n - 1)); mockGeometry(); $("#mkCaption").textContent = MK.scene.caption; MK.dirty = true; renderMkSlots(); renderMkPicker(); renderMkFields(); mkTabsSync(); autosave();
   }
+  /* what the clear products accept: another material, a view with their parts taken apart */
+  const MK_LOOK = new Set(["onetouch", "slab", "riser", "wall9", "led14", "acryl1", "acryl3", "screw4", "casebox", "stand"]), MK_EX = new Set(["onetouch", "slab", "acryl1", "acryl3", "screw4", "casebox"]); const mkEx = () => { const id = mkProd()[0], o = mkOpts(); return MK_EX.has(id) && !(id === "slab" && o.guard) ? clamp(+o.ex || 0, 0, 1) : 0; };
   const mkMoReset = () => { MK.mo.yaw = MK.mo.ty = MK.mo.pitch = 0; };
   /* motion is applied as an offset on the view, so the mockup can still be turned by hand while it moves */
   function mkMotion(dt) {
@@ -306,14 +281,14 @@
     const V = Mock3D.V; const toEye = V.norm(V.sub(eye, frame.c)); const vl = [V.dot(toEye, frame.r), V.dot(toEye, frame.u), V.dot(toEye, frame.n)], ll = [V.dot(lt.key, frame.r), V.dot(lt.key, frame.u), V.dot(lt.key, frame.n)];
     const lz = Math.max(ll[2], 0.14), z = 0.6 * (lt.card.z || 1); const pointer = [clamp(0.5 + (ll[0] / lz) * z / (1.1 * aspectWH), -1.5, 2.5), clamp(0.5 + (ll[1] / lz) * z / 1.1, -1.5, 2.5)];
     if (sw > 0 && sw < 1) { const k0 = Math.min(1, 5 * sw, 5 * (1 - sw)), k = k0 * k0 * (3 - 2 * k0); pointer[0] += (-0.35 + 1.7 * sw - pointer[0]) * k; pointer[1] += (1.0 - 0.8 * sw - pointer[1]) * k; }
-    if (!CORE || CORE.lost) return; CORE.render(doc, { pointer, tilt: [Math.asin(clamp(vl[0], -0.95, 0.95)), Math.asin(clamp(vl[1], -0.95, 0.95))], aspect: aspectWH, intensity: ui.intensity * (ll[2] > 0 ? 1 : 0.35) * (lt.calm || 1), seed: ui.seed, selectedId: null, view: 0, light: { warm: lt.card.warm || 0, z: lt.card.z || 1, soft: lt.card.soft || 0 }, proof: ui.proof, env: lt.card.env || 0 }, w, h);
-    K.face(key, CORE.canvas);
+    if (!CORE || CORE.lost) return false; if (CORE.render(doc, { async: !!lt.wait, pointer, tilt: [Math.asin(clamp(vl[0], -0.95, 0.95)), Math.asin(clamp(vl[1], -0.95, 0.95))], aspect: aspectWH, intensity: ui.intensity * (ll[2] > 0 ? 1 : 0.35) * (lt.calm || 1), seed: ui.seed, selectedId: null, view: 0, light: { warm: lt.card.warm || 0, z: lt.card.z || 1, soft: lt.card.soft || 0 }, proof: ui.proof, env: lt.card.env || 0 }, w, h) === false) return false;
+    K.face(key, CORE.canvas); return true;
   }
   function mkRenderSlot(i, cam, lt) {
-    const s = MK.scene.slots[i]; if (!s) return; const c = mkCardFor(mkAssign()[i]); const V = Mock3D.V; const front = !!s.warm || V.dot(V.sub(cam.eye, s.c), s.n) >= 0;
+    const s = MK.scene.slots[i]; if (!s) return true; const c = mkCardFor(mkAssign()[i]); const V = Mock3D.V; const front = !!s.warm || V.dot(V.sub(cam.eye, s.c), s.n) >= 0;
     /* while the picture is lowered, a card larger than what is seen of it would be work for nothing. The full one comes back at rest */
-    const th = MK.lowRes && !MK.prep ? Math.min(MK.texSize, ui.low ? 384 : 640) : MK.texSize; if (th < MK.texSize) MK.texLow = true;
-    const fr = front ? s : { c: s.c, r: V.mul(s.r, -1), u: s.u, n: V.mul(s.n, -1) }; mkRenderTex(fr, front ? c.front : c.back, "s" + i + (front ? "f" : "b"), cam, lt, aspect(), Math.round(th * aspect() / 4) * 4, th); MK.texReady.add("s" + i + (front ? "f" : "b"));
+    const th = MK.lowRes && !MK.prep ? Math.min(MK.texSize, [1024, 768, 640, 512, 384][paceLevel()]) : MK.texSize; if (th < MK.texSize) MK.texLow = true;
+    const fr = front ? s : { c: s.c, r: V.mul(s.r, -1), u: s.u, n: V.mul(s.n, -1) }; if (mkRenderTex(fr, front ? c.front : c.back, "s" + i + (front ? "f" : "b"), cam, lt, aspect(), Math.round(th * aspect() / 4) * 4, th) === false) return false; MK.texReady.add("s" + i + (front ? "f" : "b")); return true;
   }
   const easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const mkTexKey = (i, cam) => { const s = MK.scene.slots[i], V = Mock3D.V; return "s" + i + (s.warm || V.dot(V.sub(cam.eye, s.c), s.n) >= 0 ? "f" : "b"); };
@@ -323,17 +298,18 @@
     const pid = mkProd()[0]; let rebuilt = false;
     if (MK.anim.lin !== MK.anim.goal && !MK.prep) { const dur = MK_OPEN[pid]; MK.anim.lin = dur && mkAnimated() ? clamp(MK.anim.lin + Math.sign(MK.anim.goal - MK.anim.lin) * real / dur, 0, 1) : MK.anim.goal; MK.anim.open = pid === "binder" ? easeIO(MK.anim.lin) : MK.anim.lin; rebuilt = true; if (MK.anim.lin === MK.anim.goal) renderMkFields(); }
     if (pid === "binder" && MK.anim.page !== MK.anim.pageGoal) { const d = MK.anim.pageGoal - MK.anim.page, st = real / 0.95; MK.anim.page = (!mkAnimated() || Math.abs(d) <= st) ? MK.anim.pageGoal : MK.anim.page + Math.sign(d) * st; rebuilt = true; }
+    if (MK.anim.ex !== mkEx() && !MK.prep) { const d = mkEx() - (MK.anim.ex || 0); MK.anim.ex = !mkAnimated() || Math.abs(d) < 0.004 ? mkEx() : (MK.anim.ex || 0) + d * (1 - Math.exp(-real * 7)); rebuilt = true; }
     if (rebuilt) { mockGeometry(); if (!MK.userMoved) { Object.assign(v, MK.home); mkMoReset(); } $("#mkCaption").textContent = MK.scene.caption; moving = true; MK.animating = true; }
     else if (MK.animating) { MK.animating = false; MK.texDirty = true; moving = true; }
     if (MK.goal) { const k = 1 - Math.exp(-dt * 9); let far = 0; for (const key of ["yaw", "pitch", "dist", "tx", "ty", "tz"]) { const d = MK.goal[key] - v[key]; v[key] += d * k; far = Math.max(far, Math.abs(d) / (key === "dist" ? v.dist * 0.01 : 0.2)); } if (far < 1) { Object.assign(v, MK.goal); MK.goal = null; } moving = true; }
     if (MK.inertia && !MK.drag) { const f = dt * 60, k = Math.exp(-dt * 4.2); v.yaw += MK.inertia.yaw * f; v.pitch = clamp(v.pitch + MK.inertia.pitch * f, -89, 89); MK.inertia.yaw *= k; MK.inertia.pitch *= k; if (Math.abs(MK.inertia.yaw) + Math.abs(MK.inertia.pitch) < 0.02) MK.inertia = null; moving = true; }
     if (!MK.prep && mkMotion(dt)) moving = true;
-    const lt = mkLight();
+    const lt = mkLight(); lt.wait = true;
     /* slow frames: the picture is lighter while something moves, then full again once at rest */
     if ((moving || MK.drag) && !MK.prep) perfFeed(raw * 1000);
     /* the light form lowers the picture as soon as something moves; the shadows keep one quality (set by the form), so a movement never rebuilds them */
-    if (!moving && !MK.drag) { MK.lowRes = false; if (MK.texLow) { MK.texLow = false; MK.texDirty = true; MK.dirty = true; } } else if (MK.ft > 0.05 || ui.low) MK.lowRes = true;
-    if (MK.r.resize(MK.lowRes ? 0.6 : 1, ui.low)) { MK.dirty = true; if (MK.home) { const h = mkHome(MK.anim.open); delete h.r; MK.home = h; if (!MK.userMoved && !MK.goal) for (const k of ["dist", "tx", "ty", "tz"]) v[k] = h[k]; } }
+    if (!moving && !MK.drag) { MK.lowRes = false; if (MK.texLow) { MK.texLow = false; MK.texDirty = true; MK.dirty = true; } } else MK.lowRes = ui.perf !== "quality";
+    if (MK.r.resize(MK.lowRes ? 0 : 1, ui.low)) { MK.dirty = true; if (MK.home) { const h = mkHome(MK.anim.open); delete h.r; MK.home = h; if (!MK.userMoved && !MK.goal) for (const k of ["dist", "tx", "ty", "tz"]) v[k] = h[k]; } }
     if (MK.settle && !moving && !MK.drag && !MK.queue.length) { MK.settle = false; MK.dirty = true; } /* one last picture at rest, with everything up to date */
     const warmOnly = !moving && !MK.drag && !MK.dirty && !MK.queue.length && MK.warmLeft > 0;
     if (warmOnly && now < (MK.warmNext || 0)) { MK.raf = requestAnimationFrame(mockFrame); return; }
@@ -348,12 +324,14 @@
       const fresh = vis.filter(i => !MK.texReady.has(mkTexKey(i, cam))); if (fresh.length) MK.queue = fresh.concat(MK.queue.filter(i => fresh.indexOf(i) < 0));
       const warm = all.filter(i => MK.scene.slots[i].warm && !MK.texReady.has(mkTexKey(i, cam))); MK.warmLeft = warm.length; if (!MK.queue.length && warm.length && !MK.animating) MK.queue.push(warm[0]);
       let budget = ui.low ? 1 : (MK.ft > 0.026 ? 1 : MK.ft > 0.02 ? 2 : 3); if (MK.animating) budget = 1; if (MK.prep) budget = 1; else if (fresh.length) budget = Math.max(budget, Math.min(fresh.length, MK.animating ? 2 : (ui.low ? 2 : 4)));
-      while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, { ...lt, calm: 0.45 }, MK.packAspect || p.boosterW / p.boosterH, ui.low ? 384 : 512, ui.low ? 768 : 1024); } else if (MK.scene.slots[i]) mkRenderSlot(i, cam, lt); }
+      while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; if (mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, { ...lt, calm: 0.45 }, MK.packAspect || p.boosterW / p.boosterH, ui.low ? 384 : 512, ui.low ? 768 : 1024) === false) { MK.queue.unshift(i); break; } } else if (MK.scene.slots[i] && mkRenderSlot(i, cam, lt) === false) { MK.queue.unshift(i); break; } } /* its programs are still being prepared: again at the next frame */
       /* getting ready: one picture of a card per frame, then the surfaces of the product a few at a time. The page answers in between */
-      if (MK.prep && MK.queue.length && MK.prepN++ < 40) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; }
+      if (MK.prep && MK.queue.length && MK.prepN++ < 300) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; }
       try { if (MK.r.draw(MK.scene, v, lt, moving || !!MK.drag || MK.queue.length > 0, MK.prep) === false) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; } if (MK.prep) mkPrep(false); MK.dirty = false; MK.settle = moving || !!MK.drag || MK.queue.length > 0; } catch (e) { MK.dirty = false; if (!MK.err) { MK.err = true; console.error(e); toast("La maquette n'a pas pu s'afficher : " + (e && e.message || e)); } }
-      if (warmOnly) { const cost = performance.now() - f0; MK.warmNext = performance.now() + (cost > 24 ? Math.min(500, cost * 1.5) : 0); }
+      MK.shots = 0; if (warmOnly) { const cost = performance.now() - f0; MK.warmNext = performance.now() + (cost > 24 ? Math.min(500, cost * 1.5) : 0); }
     }
+    /* at rest: the picture settles into its final quality. A device that takes too long for one exposure gets fewer of them, or none */
+    else if (MK.shots >= 0 && !MK.settle && !MK.drag && !MK.prep && !ui.busy && !document.hidden) { if (MK.shots > 1) MK.shotMs = MK.shotMs === undefined ? raw * 1000 : MK.shotMs * 0.7 + Math.min(400, raw * 1000) * 0.3; const max = MK.shots > 2 && MK.shotMs > 110 ? 0 : MK.shotMs > 45 ? 8 : 28; MK.shots = MK.r.refine(max) ? MK.shots + 1 : -1; }
     MK.raf = requestAnimationFrame(mockFrame);
   }
   function mockDirty() { MK.dirty = true; }
@@ -373,9 +351,11 @@
     project.mock.product = id; MK.slotSel = 0; mkAnimInit(true);
     mockBuild(true); autosave();
   }
+  /* the picture to keep: larger than the screen, and exposed for longer. It gives the page back between two exposures and stops after eight seconds at most */
   async function mockCapture() {
-    if (!MK.r || !MK.scene) return; MK.r.draw(MK.scene, MK.view, mkLight()); $("#captureImg").src = MK.r.canvas.toDataURL("image/png"); $("#captureBox").hidden = false;
-    const blob = await toBlob(MK.r.canvas); if (blob) saveFile("layris-maquette-" + slugify(mkProd()[1]) + ".png", blob);
+    if (!MK.r || !MK.scene || MK.shooting) return; MK.shooting = true; const K = MK.r.core, a = MK.r.canvas, k = ui.low ? 1 : clamp(2600 / Math.max(a.width, a.height), 1, 2.4), W = Math.round(a.width * k), H = Math.round(a.height * k), [c, x] = cv(W, H), t0 = performance.now(), name = "layris-maquette-" + slugify(mkProd()[1]) + ".png"; const held = ui.busy; ui.busy = true; toast("Photo en cours…");
+    try { K.quality(ui.low ? 1 : 2); K.draw(MK.scene, MK.view, mkLight(), W, H, false); x.drawImage(K.canvas, 0, 0); for (let i = 0; i < (ui.low ? 6 : 40) && performance.now() - t0 < 8000; i++) { if (!K.refine(W, H, 99)) break; x.drawImage(K.canvas, 0, 0); await new Promise(r => setTimeout(r, 0)); } } catch (e) { console.error(e); } finally { ui.busy = held; MK.shooting = false; MK.texDirty = true; MK.dirty = true; }
+    $("#captureImg").src = c.toDataURL("image/jpeg", 0.9); $("#captureBox").hidden = false; const blob = await toBlob(c); if (blob) saveFile(name, blob);
   }
 
   /* ---- mockup interface ---- */
@@ -441,6 +421,11 @@
       if (id === "binder" && open) { const sheets = clamp(Math.round(o.sheets || 2), 1, 3); const turn = (txt, d, off, pid) => { const pb = document.createElement("button"); pb.type = "button"; pb.className = "btn small"; pb.id = pid; pb.textContent = txt; pb.disabled = off; pb.addEventListener("click", () => { MK.anim.pageGoal = clamp(Math.round(MK.anim.pageGoal) + d, 0, sheets); MK.dirty = true; renderMkFields(); }); row.append(pb); }; turn("Page précédente", -1, MK.anim.pageGoal <= 0, "mkPagePrev"); turn("Page suivante", 1, MK.anim.pageGoal >= sheets, "mkPageNext"); }
       const lab = document.createElement("label"); lab.className = "check"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "mkAnimate"; cb.checked = project.mock.animate !== false; cb.addEventListener("change", () => { project.mock.animate = cb.checked; autosave(); }); lab.append(cb, " Ouverture animée"); row.append(lab); el.append(row);
     }
+    if (MK_LOOK.has(id)) { sel("Matière", Object.entries(ClearMat.LOOKS).map(([k, L]) => [k, L.name]), o.look || "", v => { o.look = v; }); if (o.look === "tint" || o.look === "fluo") inp("Couleur de la matière", "color", o.lookCol || "#ff3d8b", v => { o.lookCol = v; }); }
+    if (MK_EX.has(id) && !(id === "slab" && o.guard)) {
+      const w = document.createElement("div"); w.className = "slider small"; const t = document.createElement("span"), ou = document.createElement("output"), r = document.createElement("input"); t.textContent = "Vue éclatée"; r.type = "range"; r.id = "mkEx"; r.min = 0; r.max = 100; r.value = Math.round((+o.ex || 0) * 100); r.setAttribute("aria-label", "Vue éclatée"); ou.value = r.value + " %";
+      r.addEventListener("input", () => { const was = +o.ex || 0; o.ex = +r.value / 100; ou.value = r.value + " %"; if (!was && o.ex && MK.home && id !== "casebox" && Math.abs(MK.view.yaw) < 34) { MK.userMoved = true; MK.goal = { ...MK.view, yaw: -46, pitch: 12 }; } MK.dirty = true; }); r.addEventListener("change", () => autosave()); w.append(t, ou, r); into.append(w);
+    }
     if (id === "stack") { inp("Cartes dans la pile", "number", o.pile || 30, v => { o.pile = clamp(+v || 30, 2, 150); }, { min: 2, max: 150 }); sel("Rangement", [["", "Naturel, légèrement décalé"], ["1", "Bien taquée"]], o.tidy || "", v => { o.tidy = v; }); }
 
     if (id === "sleeve") { sel("Teinte du dos", [["clear", "Transparente"], ["#0d0d10", "Noire"], ["#1f3fae", "Bleue"], ["#b3202a", "Rouge"], ["#1c7a45", "Verte"], ["#5b2a9b", "Violette"], ["#f1efe9", "Blanche"]], o.tint || "clear", v => { o.tint = v; }); sel("Finition", [["gloss", "Brillante"], ["matte", "Mate"]], o.finish || "gloss", v => { o.finish = v; }); sel("Double pochette", [["", "Non"], ["1", "Oui, avec pochette intérieure"]], o.double ? "1" : "", v => { o.double = !!v; }); }
@@ -457,16 +442,16 @@
       if (id === "wall9") { sel("Cadre", [["#16161a", "Noir"], ["#f2f0ea", "Blanc"], ["#8a5a33", "Noyer"], ["#b98d5b", "Chêne"]], o.frame || "#16161a", v => { o.frame = v; }); sel("Fond", [["#15161a", "Noir"], ["#2b2f36", "Anthracite"], ["#ece7dc", "Crème"], ["#243a5e", "Bleu nuit"], ["#5a1620", "Bordeaux"]], o.mat || "#15161a", v => { o.mat = v; }); }
       if (id === "led14") sel("Couleur des LED", [["#ffffff", "Blanc froid"], ["#ffe2b0", "Blanc chaud"], ["#66b3ff", "Bleu"], ["#ff5fd0", "Rose"], ["#7dffb0", "Vert"]], o.led || "#ffffff", v => { o.led = v; });
       sec("Organisme");
-      sel("Étiquette", [["layris", "LAYRIS (officielle)"], ["blanc", "Blanche"], ["noir", "Noire"], ["or", "Dorée"], ["custom", "Personnalisée…"]], o.label || "layris", v => { o.label = v; });
-      if (o.label === "custom") inp("Teinte de l'étiquette", "color", o.labelBg || "#1f56c9", v => { o.labelBg = v; });
+      sel("Étiquette", [["layris", "LAYRIS"], ["blanc", "Blanche"], ["noir", "Noire"], ["or", "Dorée"], ["custom", "Couleur au choix…"]], o.label || "layris", v => { o.label = v; });
+      if (o.label === "custom") inp("Couleur du bandeau", "color", o.labelBg || "#1f56c9", v => { o.labelBg = v; });
       inp("Organisme", "text", o.grader === undefined ? "LAYRIS" : o.grader, v => { o.grader = v; }, { maxLength: 14 }); inp("Sous-titre de l'organisme", "text", o.graderSub === undefined ? "GRADING" : o.graderSub, v => { o.graderSub = v; }, { maxLength: 18 });
       sel("Logo", [["", "Affiché"], ["0", "Masqué"]], o.logo === "0" ? "0" : "", v => { o.logo = v; });
       sec("Carte"); if (id === "slab") inp("Nom de la carte", "text", o.title || "", v => { o.title = v; }, { maxLength: 40, placeholder: "Nom de la carte active" });
-      inp("Ligne 2", "text", o.line2 === undefined ? (project.title || "") : o.line2, v => { o.line2 = v; }, { maxLength: 44 }); inp("Ligne 3", "text", o.line3 || "", v => { o.line3 = v; }, { maxLength: 60, placeholder: "Année, jeu, numéro, rareté" });
-      sec("Note"); inp("Note", "text", o.grade || "10", v => { o.grade = v.slice(0, 4) || "10"; }, { maxLength: 4 }); inp("Mention", "text", o.mention || "GEM MINT", v => { o.mention = v; }, { maxLength: 14 });
-      sec("Sous-notes"); sel("Sous-notes", [["", "Affichées"], ["0", "Masquées, certificat à la place"]], o.subs === "0" ? "0" : "", v => { o.subs = v; }); into.lastChild.style.gridColumn = "1 / -1";
-      if (o.subs !== "0") { const cur = mkSubGrades(o, parseFloat(String(o.grade || "10").replace(",", ".")) || 10); cur.forEach(([n], i) => { inp(`Sous-note ${i + 1}`, "text", n, v => { o.subL = (o.subL || ["Centrage", "Coins", "Côtés", "Surface"]).slice(); o.subL[i] = v; }, { maxLength: 12 }); inp(`Valeur ${i + 1}`, "text", (o.subV || [])[i] || "", v => { o.subV = (o.subV || ["", "", "", ""]).slice(); o.subV[i] = v.trim().slice(0, 4); }, { maxLength: 4, placeholder: cur[i][1].replace(".", ",") }); }); }
-      sec("Certificat et dos"); inp("N° de certificat", "text", o.cert || "", v => { o.cert = v.trim(); }, { maxLength: 18, placeholder: "Automatique" }); sel("Code-barres", [["", "Affiché"], ["0", "Masqué"]], o.barcode === "0" ? "0" : "", v => { o.barcode = v; }); inp("Texte du dos", "text", o.backLine === undefined ? "Authentification" : o.backLine, v => { o.backLine = v; }, { maxLength: 24 });
+      inp("Ligne 2", "text", o.line2 === undefined ? (project.title || "") : o.line2, v => { o.line2 = v; }, { maxLength: 44 }); inp("Ligne 3", "text", o.line3 || "", v => { o.line3 = v; }, { maxLength: 60, placeholder: "Numéro et rareté" });
+      sec("Note"); inp("Note", "text", o.grade || "10", v => { o.grade = v.slice(0, 4) || "10"; }, { maxLength: 4 }); inp("Mention", "text", o.mention === undefined ? "GEM MINT" : o.mention, v => { o.mention = v; }, { maxLength: 14 });
+      sec("Sous-notes"); sel("Sous-notes", [["0", "Masquées, code-barres à la place"], ["1", "Affichées"]], subsOn(o) ? "1" : "0", v => { o.subs = v; }); into.lastChild.style.gridColumn = "1 / -1";
+      if (subsOn(o)) { const cur = mkSubGrades(o, parseFloat(String(o.grade || "10").replace(",", ".")) || 10); cur.forEach(([n], i) => { inp(`Sous-note ${i + 1}`, "text", n, v => { o.subL = (o.subL || ["Centrage", "Coins", "Côtés", "Surface"]).slice(); o.subL[i] = v; }, { maxLength: 12 }); inp(`Valeur ${i + 1}`, "text", (o.subV || [])[i] || "", v => { o.subV = (o.subV || ["", "", "", ""]).slice(); o.subV[i] = v.trim().slice(0, 4); }, { maxLength: 4, placeholder: cur[i][1].replace(".", ",") }); }); }
+      sec("Certificat et dos"); inp("N° de certificat", "text", o.cert || "", v => { o.cert = v.trim(); }, { maxLength: 18, placeholder: "Automatique" }); sel("Code-barres", [["", "Affiché"], ["0", "Masqué"]], o.barcode === "0" ? "0" : "", v => { o.barcode = v; }); inp("Texte du dos", "text", o.backLine === undefined ? "Authentification" : o.backLine, v => { o.backLine = v; }, { maxLength: 24 }); inp("Contenu du QR code", "text", o.qr || "", v => { o.qr = v.trim(); }, { maxLength: 100, placeholder: "Numéro de certificat, ou un lien" });
       into = kv;
     }
     if (id === "playmat") { sel("Cartes en jeu", [1, 2, 3, 4, 5].map(k => [String(k), k + (k > 1 ? " cartes" : " carte")]), String(clamp(Math.round(o.count || 4), 1, 5)), v => { o.count = +v; }); sel("Bords", [["", "Cousus"], ["0", "Coupe franche"]], o.stitch === "0" ? "0" : "", v => { o.stitch = v; }); if (o.stitch !== "0") sel("Couleur de la couture", [["#101012", "Noire"], ["#f1efe9", "Blanche"], ["#d0202a", "Rouge"], ["#1f56c9", "Bleue"], ["#c9a24a", "Or"]], o.stitchColor || "#101012", v => { o.stitchColor = v; }); }
@@ -492,10 +477,10 @@
       if (id === "frame1") { sel("Second passe-partout", [["", "Aucun"], ["#c9a24a", "Liseré doré"], ["#111114", "Liseré noir"], ["#ffffff", "Liseré blanc"], ["#5a1620", "Liseré bordeaux"], ["#243a5e", "Liseré bleu nuit"]], o.mat2 || "", v => { o.mat2 = v; }); sel("Plaque gravée", [["", "Aucune"], ["1", "Laiton, nom de la carte"]], o.plate ? "1" : "", v => { o.plate = !!v; }); if (o.plate) inp("Texte de la plaque", "text", o.plateText || "", v => { o.plateText = v; }, { maxLength: 28, placeholder: "Nom de la carte" }); }
     }
     if (id === "binder") sel("Couleur du classeur", [["#1c1f29", "Anthracite"], ["#2a1a3d", "Prune"], ["#1a2a3d", "Marine"], ["#5a2c1a", "Cuir"], ["#7a1420", "Bordeaux"], ["#eae6dc", "Crème"]], o.color || "#1c1f29", v => { o.color = v; });
-    if (id === "booster" || id === "blister" || id === "display" || id === "etb" || id === "deckbox") {
+    if (id === "booster" || id === "blister" || id === "display" || id === "etb" || id === "casebox" || id === "deckbox") {
       inp("Titre", "text", p.title, v => { p.title = v; $("#packTitle").value = v; }, { maxLength: 24 }); inp("Sous-titre", "text", p.sub, v => { p.sub = v; $("#packSub").value = v; }, { maxLength: 32 }); inp("Couleur", "color", p.boxColor, v => { p.boxColor = v; $("#boxColor").value = v; });
       if (id === "booster" || id === "display" || id === "blister") sel("Finition du sachet", [["h-oil", "Film holographique"], ["h-silver", "Métallisé argent"], ["h-secret", "Holo diagonales"], ["h-cosmic", "Holo cosmos"], ["h-mosaic", "Holo mosaïque"], ["h-starfoil", "Holo starfoil"], ["i-none", "Mat imprimé"]], p.finish, v => { p.finish = v; if ([...$("#packFinish").options].some(op => op.value === v)) $("#packFinish").value = v; });
-      inp("Cartes par booster", "number", p.cards, v => { p.cards = Math.max(1, +v || 1); $("#cardsPerPack").value = p.cards; }, { min: 1, max: 60 });
+      if (id !== "casebox") inp("Cartes par booster", "number", p.cards, v => { p.cards = Math.max(1, +v || 1); $("#cardsPerPack").value = p.cards; }, { min: 1, max: 60 });
       if (id === "display") inp("Boosters par display", "number", p.packs, v => { p.packs = Math.max(1, +v || 1); $("#packsPerBox").value = p.packs; }, { min: 1, max: 60 });
     }
     if (kv.children.length) el.append(kv);
@@ -505,6 +490,7 @@
       const imp = document.createElement("button"); imp.type = "button"; imp.className = "btn small"; imp.innerHTML = ICO("upload", 1) + (has ? " Remplacer" : " Importer"); imp.addEventListener("click", () => { MK.artKey = "label.logo"; mkArtInput.click(); }); lr.append(tx, imp);
       if (has) { const rm = document.createElement("button"); rm.type = "button"; rm.className = "btn small ghost"; rm.innerHTML = ICO("trash", 1); rm.title = "Revenir au logo par défaut"; rm.setAttribute("aria-label", "Retirer le logo importé"); rm.addEventListener("click", () => { delete project.mock.art["label.logo"]; MK.art.delete("label.logo"); mockBuild(false); autosave(); }); lr.append(rm); }
       lp.append(lr);
+      const dr = document.createElement("div"); dr.className = "artrow"; const dt = document.createElement("div"), db = document.createElement("b"), ds = document.createElement("span"), [lw, lh] = labelMm(), f1 = v => v.toFixed(1).replace(".", ","); db.textContent = "Imprimer l'étiquette"; ds.textContent = `PDF à la taille réelle, recto et verso · ${f1(lw)} × ${f1(lh)} mm, fond perdu 2 mm`; dt.append(db, ds); const dl = document.createElement("button"); dl.type = "button"; dl.id = "mkLabelPdf"; dl.className = "btn small"; dl.innerHTML = ICO("download", 1) + " PDF"; dl.addEventListener("click", labelPdf); dr.append(dt, dl); lp.append(dr);
     }
     const faces = mkArtFaces(id);
     if (faces.length) {
@@ -533,10 +519,10 @@
     for (const [id, name, A] of AMBIANCES) { if (id === "uv") { const sep = document.createElement("span"); sep.className = "sep"; el.append(sep); } const b = document.createElement("button"); b.type = "button"; b.dataset.amb = id; b.setAttribute("aria-pressed", String(cur === id)); const i = document.createElement("i"); i.style.setProperty("--lamp", id === "uv" ? "#8a5cff" : id === "dark" ? "#20362a" : `rgb(${A.key.map(v => Math.round(v * 255)).join(",")})`); b.append(i, name); b.addEventListener("click", () => { st.amb = id; st.az = null; st.el = null; renderMkLights(); MK.texDirty = true; MK.dirty = true; autosave(); }); el.append(b); }
     const A = mkAmb()[2]; const num = (v, d) => (v === undefined || v === null ? d : v);
     const set = (id, v, txt) => { $("#" + id).value = v; $("#o-" + id).value = txt; };
-    set("mkAz", num(st.az, A.az), Math.round(num(st.az, A.az)) + "°"); set("mkEl", num(st.el, A.el), Math.round(num(st.el, A.el)) + "°"); set("mkPower", Math.round(num(st.power, 1) * 100), Math.round(num(st.power, 1) * 100) + " %"); set("mkShadow", Math.round(num(st.shadow, 1) * 100), Math.round(num(st.shadow, 1) * 100) + " %"); set("mkMirror", Math.round(num(st.mirror, 1) * 100), Math.round(num(st.mirror, 1) * 100) + " %");
+    set("mkAz", num(st.az, A.az), Math.round(num(st.az, A.az)) + "°"); set("mkEl", num(st.el, A.el), Math.round(num(st.el, A.el)) + "°"); set("mkPower", Math.round(num(st.power, 1) * 100), Math.round(num(st.power, 1) * 100) + " %"); set("mkShadow", Math.round(num(st.shadow, 1) * 100), Math.round(num(st.shadow, 1) * 100) + " %"); set("mkMirror", Math.round(num(st.mirror, 1) * 100), Math.round(num(st.mirror, 1) * 100) + " %"); set("mkRefl", Math.round(num(st.refl, 1) * 100), Math.round(num(st.refl, 1) * 100) + " %"); set("mkBlur", Math.round(num(st.blur, 0) * 100), Math.round(num(st.blur, 0) * 100) + " %");
   }
-  for (const [id, key, k] of [["mkAz", "az", 1], ["mkEl", "el", 1], ["mkPower", "power", 0.01], ["mkShadow", "shadow", 0.01], ["mkMirror", "mirror", 0.01]]) { $("#" + id).addEventListener("input", e => { const st = project.mock.light = project.mock.light || {}; st[key] = +e.target.value * k; $("#o-" + id).value = k === 1 ? e.target.value + "°" : e.target.value + " %"; MK.texDirty = true; MK.dirty = true; }); $("#" + id).addEventListener("change", () => autosave()); }
-  $("#mkLightReset").addEventListener("click", () => { const st = project.mock.light = project.mock.light || {}; st.az = null; st.el = null; st.power = 1; st.shadow = 1; st.mirror = 1; renderMkLights(); MK.texDirty = true; MK.dirty = true; autosave(); });
+  for (const [id, key, k] of [["mkAz", "az", 1], ["mkEl", "el", 1], ["mkPower", "power", 0.01], ["mkShadow", "shadow", 0.01], ["mkMirror", "mirror", 0.01], ["mkRefl", "refl", 0.01], ["mkBlur", "blur", 0.01]]) { $("#" + id).addEventListener("input", e => { const st = project.mock.light = project.mock.light || {}; st[key] = +e.target.value * k; $("#o-" + id).value = k === 1 ? e.target.value + "°" : e.target.value + " %"; MK.texDirty = true; MK.dirty = true; }); $("#" + id).addEventListener("change", () => autosave()); }
+  $("#mkLightReset").addEventListener("click", () => { const st = project.mock.light = project.mock.light || {}; st.az = null; st.el = null; st.power = 1; st.shadow = 1; st.mirror = 1; st.refl = 1; st.blur = 0; renderMkLights(); MK.texDirty = true; MK.dirty = true; autosave(); });
   $("#mkLabelFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; loadFile(f, im => { const w = Math.min(1600, im.naturalWidth || im.width); const [c, x] = cv(w, Math.max(1, Math.round(w * (im.naturalHeight || im.height) / (im.naturalWidth || im.width)))); x.drawImage(im, 0, 0, c.width, c.height); project.mock.label = c.toDataURL("image/jpeg", 0.92); loadLabel(); autosave(); toast("Étiquette importée"); renderMkFields(); }); });
   $("#mkFloor").addEventListener("change", e => { project.mock.floor = e.target.value; mockBuild(false); autosave(); });
   $("#mkMotion").addEventListener("change", e => { project.mock.motion = e.target.value; MK.dirty = true; autosave(); });

@@ -27,15 +27,15 @@
   function heroDraw() {
     const H = homeSt(), cv = $("#heroCard"), c = curCard(); if (!cv || !T || !c || ui.page !== "accueil") return;
     /* the light form draws a smaller card, without paper grain, while the light moves; the full one comes back as soon as it stops */
-    const lite = ui.low && H.moving, a = aspect(), w = lite ? 392 : 560, h = Math.round(w / a); thumbCanvas.width = w; thumbCanvas.height = h;
-    const hf = homeFront(); if (!hf) return; const ho = { pointer: [H.px, H.py], tilt: [(0.5 - H.py) * 0.4, (H.px - 0.5) * 0.5], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0, beams: 0.8 }; if (lite) ho.grain = 0;
-    try { T.renderDoc(H.tryId ? docTry(hf, H.tryId) : hf, ho); } catch (e) { return; }
+    const lite = H.moving && paceLevel() > 0, a = aspect(), w = lite ? [560, 512, 464, 416, 360][paceLevel()] : 560, h = Math.round(w / a); thumbCanvas.width = w; thumbCanvas.height = h;
+    const hf = homeFront(); if (!hf) return; const ho = { pointer: [H.px, H.py], tilt: [(0.5 - H.py) * 0.4, (H.px - 0.5) * 0.5], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0, beams: 0.8, async: true }; if (lite && ui.low) ho.grain = 0;
+    try { if (T.renderDoc(H.tryId ? docTry(hf, H.tryId) : hf, ho) === false) { if (!H.again) H.again = requestAnimationFrame(() => { H.again = 0; heroDraw(); }); return; } } catch (e) { return; }
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext("2d").drawImage(thumbCanvas, 0, 0, w, h);
   }
   function heroAim(x, y) {
     const H = homeSt(), cards = $("#heroCards"); H.px = Math.max(0, Math.min(1, x)); H.py = Math.max(0, Math.min(1, y));
     cards.style.setProperty("--ry", ((H.px - 0.5) * 22).toFixed(2) + "deg"); cards.style.setProperty("--rx", ((0.5 - H.py) * 12).toFixed(2) + "deg");
-    if (!H.raf) H.raf = requestAnimationFrame(t => { H.raf = 0; H.moving = true; heroDraw(); requestAnimationFrame(t2 => perfFeed(t2 - t)); /* the time this picture really took, whatever the pointer does next */ clearTimeout(H.rest); if (ui.low) H.rest = setTimeout(() => { H.moving = false; heroDraw(); }, 180); else H.moving = false; });
+    if (!H.raf) H.raf = requestAnimationFrame(t => { H.raf = 0; H.moving = true; heroDraw(); requestAnimationFrame(t2 => perfFeed(t2 - t)); /* the time this picture really took, whatever the pointer does next */ clearTimeout(H.rest); if (paceLevel()) H.rest = setTimeout(() => { H.moving = false; heroDraw(); }, 180); else H.moving = false; });
   }
   /* on arrival the light glides once across the card, then the pointer leads */
   function heroIntro() {

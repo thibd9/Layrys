@@ -69,7 +69,7 @@
   const curCard = () => project.cards[project.cardIndex] || project.cards[0];
   const allDocs = () => project.cards.flatMap(c => [c.front, c.back]);
   const params = new URLSearchParams(location.search);
-  const ui = { dyn: 1, resScale: 1, lowDrawn: false, page: "atelier", face: "front", cat: "pick", seeAll: false, fmtGroup: "all", view: 0, selDoc: "front", selId: null, zoom: 1, panX: 0, panY: 0, panMode: false, space: false, picking: 0, brush: false, brushErase: false, brushSize: 8, light: "studio", angle: 0, tilt: 16, intensity: 1, seed: Math.random() * 10, flipping: 0, baseScale: 1, quality: (window.devicePixelRatio || 1) > 1.25 ? 1 : 1.5, /* a dense screen is already sharp: no oversampling there */ perf: "auto", autoLow: false, low: false, rev: 0, marks: false, drag: null, packDirty: false, compare: false, cmpWith: "art", proof: false, busy: false };
+  const ui = { resScale: 1, lowDrawn: false, page: "atelier", face: "front", cat: "pick", seeAll: false, fmtGroup: "all", view: 0, selDoc: "front", selId: null, zoom: 1, panX: 0, panY: 0, panMode: false, space: false, picking: 0, brush: false, brushErase: false, brushSize: 8, light: "studio", angle: 0, tilt: 16, intensity: 1, seed: Math.random() * 10, flipping: 0, baseScale: 1, quality: (window.devicePixelRatio || 1) > 1.25 ? 1 : 1.5, /* a dense screen is already sharp: no oversampling there */ perf: "auto", autoLow: false, low: false, rev: 0, marks: false, drag: null, packDirty: false, compare: false, cmpWith: "art", proof: false, busy: false };
 
   /* ui.dirty asks the stage for one more picture. ui.rev counts those requests: the views that copy the card (split view, Studio at rest) compare it instead of redrawing on a timer */
   { let d = true; Object.defineProperty(ui, "dirty", { get: () => d, set: v => { d = !!v; if (v) ui.rev++; } }); }
@@ -323,9 +323,9 @@
     if (!R) return; applyCardWidth(); cardPx[0] = card.clientWidth; cardPx[1] = card.clientHeight; sizeCanvas();
   }
   /* the canvases follow the size of the card and the resolution of the moment. Called at each drawn frame: it reads nothing from the page */
-  const cardPx = [0, 0];
+  const cardPx = [0, 0], cardDpr = () => Math.min((window.devicePixelRatio || 1) * ui.quality, 2);
   function sizeCanvas() {
-    if (!cardPx[0] || !cardPx[1]) return false; const dpr = Math.min((window.devicePixelRatio || 1) * ui.quality, 2) * (ui.resScale || 1);
+    if (!cardPx[0] || !cardPx[1]) return false; const dpr = cardDpr() * (ui.resScale || 1);
     const w = Math.max(1, Math.round(cardPx[0] * dpr)), h = Math.max(1, Math.round(cardPx[1] * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     if (RB && (canvasBack.width !== w || canvasBack.height !== h)) { canvasBack.width = w; canvasBack.height = h; }
@@ -338,7 +338,7 @@
   /* ---- popovers and menus ---- */
   const POPS = [["#helpBtn", "#helpPop"], ["#exportBtn", "#exportMenu"], ["#layerBtn", "#layerMenu"], ["#lookBtn", "#lookPop"], ["#viewsBtn", "#viewsPop"]];
   function closeMenus(except) { for (const [, p] of POPS) if (p !== except) $(p).hidden = true; }
-  for (const [b, p] of POPS) $(b).addEventListener("click", e => { e.stopPropagation(); const el = $(p); const open = el.hidden; closeMenus(p); el.hidden = !open; if (!el.hidden && p === "#formatPop") $("#fmtFilter").focus(); });
+  for (const [b, p] of POPS) $(b).addEventListener("click", e => { e.stopPropagation(); const el = $(p); const open = el.hidden; closeMenus(p); el.hidden = !open; if (!el.hidden && p === "#formatPop") $("#fmtFilter").focus(); if (!el.hidden && p === "#lookPop") perfPanel(); });
   for (const [, p] of POPS) $(p).addEventListener("click", e => e.stopPropagation());
   document.addEventListener("click", () => closeMenus()); document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenus(); setPicking(0); setBrush(false); $("#captureBox").hidden = true; } });
   /* an action that creates something answers once to a double click */
@@ -403,14 +403,14 @@
   function pumpThumbs() {
     if (thumbRunning || ui.page !== "atelier") return; thumbRunning = true;
     const step = () => {
-      const a = aspect(); let n = 0;
+      const a = aspect(); let n = 0; if (interacting && performance.now() - (pumpThumbs.at || 0) < 1600) { setTimeout(step, 200); return; } /* the card that moves goes first */ pumpThumbs.at = performance.now();
       if (ui.page !== "atelier") { thumbRunning = false; return; }
       while (thumbQueue.length && n < 1) {
-        const { it, im, key, l } = thumbQueue.shift(); if (!l.src || !l.analysis) continue;
+        const { it, im, key, l } = thumbQueue[0]; if (!l.src || !l.analysis) { thumbQueue.shift(); continue; } if (fxThumbCache.get(key)) { im.src = fxThumbCache.get(key); thumbQueue.shift(); continue; }
         thumbCanvas.width = 220; thumbCanvas.height = Math.round(220 / a);
         let fx; if (it.recipe) { const p = PRESET_BY_ID[it.recipe.preset]; fx = { ...presetFx(p), mask: it.recipe.mask, maskInvert: 0 }; if (it.recipe.thr) fx.maskThr = it.recipe.thr; if (it.recipe.accent) { fx.accent = 1; fx.accentType = it.recipe.accent[0]; fx.accentMask = it.recipe.accent[1]; } } else { const z = zoneAfter(l, it.preset); fx = { ...presetFx(it.preset), mask: z[0], maskInvert: z[1] }; } /* each thumbnail shows the finish on the zone it would take */
         const temp = { ...l, fx }; const doc = { stock: selDoc().stock, fill: selDoc().fill, layers: [temp], coat: 0 };
-        T.renderDoc(doc, { pointer: [0.32, 0.7], tilt: [-0.2, 0.12], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0 });
+        if (T.renderDoc(doc, { pointer: [0.32, 0.7], tilt: [-0.2, 0.12], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 0, async: true }) === false) break; thumbQueue.shift();
         const url = thumbCanvas.toDataURL("image/jpeg", 0.82); fxThumbCache.set(key, url); im.src = url; n++;
       }
       if (thumbQueue.length) requestAnimationFrame(step); else thumbRunning = false;
@@ -542,32 +542,56 @@
   $("#intensity").addEventListener("input", e => { ui.intensity = e.target.value / 100; $("#o-intensity").value = e.target.value + "%"; });
   $("#tilt").addEventListener("input", e => { ui.tilt = +e.target.value; $("#o-tilt").value = e.target.value + "°"; });
   /* ---- fluidity ----
-     One setting. Automatique measures the frames of the first movements (the card that leans, the example of the home, a product that turns, an animation that plays)
-     and, on a machine that cannot keep up, switches to the light form. Nothing is measured at startup: no benchmark freezes the opening.
-     The light form (ui.low) cuts what costs most while something moves: resolution, paper grain, shadows and textures of the mock-ups, size of the small pictures.
-     At rest the card is always drawn at full resolution. */
-  const PERF_TXT = { auto: "Automatique : l'image s'allège seule pendant les mouvements si ton ordinateur peine.", autoLow: "Automatique : ton ordinateur peinait, l'image est allégée pendant les mouvements. La carte reste nette à l'arrêt.", autoSoft: "Automatique : ton navigateur dessine sans la carte graphique, l'image est allégée pendant les mouvements. Active l'accélération graphique dans les réglages du navigateur pour retrouver toute la fluidité.", quality: "Qualité : tout au plus fin, même si l'affichage ralentit.", fluid: "Fluide : image allégée pendant les mouvements, ombres simplifiées. La carte reste nette à l'arrêt." };
-  const perf = { sum: 0, n: 0, score: 0, slow: 0 };
-  function perfSync() { for (const b of $$("[data-perf-set]")) b.setAttribute("aria-pressed", String(b.dataset.perfSet === ui.perf)); const n = $("#perfNote"); if (n) n.textContent = PERF_TXT[ui.perf === "auto" && ui.low ? (ui.soft ? "autoSoft" : "autoLow") : ui.perf] || ""; }
+     One regulator for every page. Whatever moves (the card that leans, the example of the home, a product that turns, an animation that plays) tells it how long each
+     picture took; it then chooses how many pixels are drawn while things move, on a scale of five. At rest everything is drawn again at full resolution.
+     It reacts within a dozen pictures when the display falls behind, and comes back up after a few quiet seconds. From the third step the light form (ui.low) also cuts
+     the paper grain, the size of the shadows and of the textures of the mock-ups. When fewer pixels change nothing (a display held at 30 pictures a second, a busy
+     processor), it stops lowering the picture for nothing. Nothing is measured at startup: no benchmark freezes the opening. */
+  const PACE = [1, 0.85, 0.7, 0.55, 0.42], PACE_CARD = [3e6, 9e5, 6e5, 4e5, 2.4e5], PACE_3D = [6e6, 1.7e6, 1e6, 6e5, 3.4e5];
+  const PERF_TXT = { auto: "Automatique : la netteté pendant les mouvements suit ce que ton ordinateur peut dessiner. À l'arrêt, tout redevient net.", autoLow: "Automatique : l'image est allégée pendant les mouvements pour rester fluide. À l'arrêt, tout redevient net.", autoSoft: "Automatique : ton navigateur dessine sans la carte graphique, l'image est allégée pendant les mouvements. Active l'accélération graphique dans les réglages du navigateur pour retrouver toute la fluidité.", quality: "Qualité : tout au plus fin, même si l'affichage ralentit.", fluid: "Fluide : image allégée pendant les mouvements, ombres simplifiées. À l'arrêt, tout redevient net." };
+  const perf = { sum: 0, n: 0, max: 0, slow: 0, good: 0, lvl: 0, up: 0, wait: 0, from: null, log: {} };
+  const paceLevel = () => ui.perf === "quality" ? 0 : ui.perf === "fluid" ? Math.max(3, perf.lvl) : perf.lvl;
+  /* the resolution of a moving picture that would be w by h pixels at rest */
+  function paceScale(w, h, solid) { if (ui.perf === "quality") return 1; const l = paceLevel(); return Math.min(PACE[l], Math.sqrt((solid ? PACE_3D : PACE_CARD)[l] / Math.max(1, w * h))); }
+  function perfSync() { for (const b of $$("[data-perf-set]")) b.setAttribute("aria-pressed", String(b.dataset.perfSet === ui.perf)); const n = $("#perfNote"); if (n) n.textContent = PERF_TXT[ui.perf === "auto" && (ui.low || perf.lvl) ? (ui.soft ? "autoSoft" : "autoLow") : ui.perf] || ""; }
   function perfApply() {
-    const was = ui.low; ui.low = ui.perf === "fluid" || (ui.perf === "auto" && (ui.autoLow || ui.soft)); ui.paceLock = ui.perf === "quality"; if (ui.paceLock) ui.dyn = 1; document.documentElement.dataset.perf = ui.low ? "low" : "high"; perfSync();
+    const was = ui.low; ui.low = ui.perf === "fluid" || (ui.perf === "auto" && (ui.autoLow || ui.soft)); document.documentElement.dataset.perf = ui.low ? "low" : "high"; perfSync();
     if (was !== ui.low) { try { resize(); mockInvalidate(true); } catch (e) {} ui.dirty = true; }
   }
-  function setPerf(v) { if (!PERF_TXT[v] || v === "autoLow" || v === "autoSoft") return; ui.perf = v; if (v === "auto") { perf.sum = 0; perf.n = 0; perf.score = 0; perf.slow = 0; } try { localStorage.setItem("layrys-perf", v); } catch (e) {} perfApply(); }
-  /* dt: the time between two frames of a movement, in milliseconds */
+  const perfZero = () => { perf.sum = perf.n = perf.max = 0; };
+  function perfKeep() { try { localStorage.setItem("layrys-perf-auto", perf.lvl + ":" + Date.now()); } catch (e) {} }
+  function setPerf(v) { if (!PERF_TXT[v] || v === "autoLow" || v === "autoSoft") return; ui.perf = v; perfZero(); if (v === "auto") { perf.slow = perf.good = perf.wait = 0; perf.from = null; } try { localStorage.setItem("layrys-perf", v); } catch (e) {} perfApply(); }
+  function perfStep(l) { const was = perf.lvl; perf.lvl = Math.max(0, Math.min(4, l)); if (perf.lvl === was) return; perf.good = 0; perfKeep(); if (perf.lvl >= 2 && !ui.autoLow) { ui.autoLow = true; perfApply(); } else perfSync(); }
+  /* dt: the time between two pictures of a movement, in milliseconds */
   function perfFeed(dt) {
-    if (ui.perf !== "auto" || ui.low || document.hidden || !(dt > 0)) { perf.sum = 0; perf.n = 0; return; }
-    /* a picture that takes more than 0.4 s: once, it is something being prepared; four times in a row, it is a machine that cannot follow. These pictures used to be
-       thrown away, so that the slowest computers were the only ones never to be helped */
-    if (dt > 400) { perf.sum = 0; perf.n = 0; if (++perf.slow >= 4) perfLight(); return; } perf.slow = Math.max(0, perf.slow - 0.5); perf.sum += dt; perf.n++;
-    if (perf.n < 20 && perf.sum < 1500) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
-    if (avg > 90) perf.score += 2; else if (avg > 45) perf.score++; else if (avg < 28) perf.score = Math.max(0, perf.score - 1);
-    if (perf.score >= 3) perfLight();
+    if (document.hidden || !(dt > 0)) { perfZero(); return; }
+    { const g = perf.log[ui.page] || (perf.log[ui.page] = { ms: dt, n: 0, worst: 0 }); g.n++; g.ms += (Math.min(dt, 400) - g.ms) * (g.n < 20 ? 0.2 : 0.04); if (g.n > 5) g.worst = Math.max(g.worst * 0.998, dt); }
+    if (ui.perf === "quality") return;
+    /* a picture that takes more than 0.4 s: once, it is something being prepared; three times in a row, it is a machine that cannot follow */
+    if (dt > 400) { perfZero(); if (++perf.slow >= 3) { perf.slow = 0; perfStep(perf.lvl + 2); } return; }
+    perf.slow = Math.max(0, perf.slow - 0.34); perf.sum += dt; perf.n++; perf.max = Math.max(perf.max, dt); if (perf.n < 9 || perf.sum < 150) return;
+    const avg = (perf.sum - perf.max) / (perf.n - 1), now = performance.now(); /* the longest is left aside: a surface being prepared, a picture arriving */ perfZero();
+    if (avg > 21.5) {
+      perf.good = 0; if (perf.up && now - perf.up < 6000) { perf.wait = now + 60000; perf.up = 0; } if (now < (perf.mute || 0)) return;
+      if (perf.from && perf.lvl - perf.from.l >= 2 && !ui.soft && avg > perf.from.ms * 0.96) { perf.mute = now + 45000; const l = perf.from.l; perf.from = null; perfStep(l); return; } /* fewer pixels changed nothing */
+      if (!perf.from) perf.from = { l: perf.lvl, ms: avg }; perfStep(perf.lvl + (avg > 40 ? 2 : 1));
+    } else { perf.from = null; if (avg < 18.2 && perf.lvl > (ui.soft ? 3 : 0) && ++perf.good >= 26 && now > perf.wait) { perf.up = now; perfStep(perf.lvl - 1); } else if (avg >= 18.2) perf.good = Math.max(0, perf.good - 1); }
   }
-  function perfLight() { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Réglage : Affichage, en bas à gauche."); }
+  /* what draws the pages, and how fast: shown in the display menu, and copied to be sent when something is slow */
+  function perfReport() {
+    let gpu = "inconnue", v = ""; try { const g = CORE.gl, dx = g.getExtension("WEBGL_debug_renderer_info"); gpu = String(g.getParameter(dx ? dx.UNMASKED_RENDERER_WEBGL : g.RENDERER)); v = CORE.canvas.getContext("webgl2") ? "WebGL 2" : "WebGL 1"; } catch (e) {}
+    const names = { accueil: "Accueil", atelier: "Finitions", image: "Image", creation: "Création", maquettes: "Maquettes", studio: "Studio" }, L = [];
+    L.push("Carte graphique : " + gpu + (v ? " (" + v + ")" : "")); L.push("Écran : " + screen.width + " × " + screen.height + ", échelle " + (window.devicePixelRatio || 1) + ", fenêtre " + innerWidth + " × " + innerHeight); L.push("Processeur : " + (navigator.hardwareConcurrency || "?") + " cœurs" + (navigator.deviceMemory ? ", mémoire " + navigator.deviceMemory + " Go ou plus" : ""));
+    L.push("Réglage : " + ({ auto: "Automatique", quality: "Qualité", fluid: "Fluide" })[ui.perf] + ", netteté en mouvement " + Math.round(PACE[paceLevel()] * 100) + " %" + (ui.low ? ", forme allégée" : ""));
+    for (const k in perf.log) { const g = perf.log[k]; if (g.n > 12) L.push((names[k] || k) + " : " + Math.round(1000 / g.ms) + " images par seconde (" + g.ms.toFixed(0) + " ms, au pire " + g.worst.toFixed(0) + " ms)"); }
+    return L;
+  }
+  function perfPanel() { const el = $("#perfInfo"); if (el) { const L = perfReport(); if (!Object.values(perf.log).some(g => g.n > 12)) L.push("Vitesse : bouge une carte ou une maquette, puis rouvre ce menu."); el.textContent = L.join("\n"); } }
+  { const b = $("#perfCopy"); if (b) b.addEventListener("click", async () => { perfPanel(); const t = "LAYRIS, diagnostic de fluidité\n" + perfReport().join("\n") + "\nNavigateur : " + navigator.userAgent; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const x = document.createElement("textarea"); x.value = t; x.style.cssText = "position:fixed;opacity:0"; document.body.append(x); x.select(); try { ok = document.execCommand("copy"); } catch (e2) {} x.remove(); } toast(ok ? "Diagnostic copié : colle-le dans la conversation." : "La copie est refusée par le navigateur : sélectionne le texte du cadre."); }); }
   { let v = "auto", a = ""; try { v = localStorage.getItem("layrys-perf") || "auto"; a = localStorage.getItem("layrys-perf-auto") || ""; } catch (e) {} ui.perf = PERF_TXT[v] && v !== "autoLow" && v !== "autoSoft" ? v : "auto"; if (params.get("perf") === "low") ui.perf = "fluid"; else if (params.get("perf") === "high") ui.perf = "quality";
     /* a slow machine found earlier starts light at once; the measure is taken again after a week */
-    ui.autoLow = a.startsWith("low:") && Date.now() - (+a.slice(4) || 0) < 7 * 864e5; for (const b of $$("[data-perf-set]")) b.addEventListener("click", () => setPerf(b.dataset.perfSet)); perfApply(); }
+    { const q = a.split(":"), l = +q[0]; if (l > 0 && l <= 4 && Date.now() - (+q[1] || 0) < 7 * 864e5) perf.lvl = l; else if (ui.soft) perf.lvl = 4; else { let g = ""; try { const dx = CORE.gl.getExtension("WEBGL_debug_renderer_info"); g = String(CORE.gl.getParameter(dx ? dx.UNMASKED_RENDERER_WEBGL : CORE.gl.RENDERER)); } catch (e) {} if (/intel|uhd|iris|mali|adreno|powervr|radeon\(tm\) graphics|radeon graphics|vega \d/i.test(g) && !/arc\(?/i.test(g)) perf.lvl = 1; } /* a graphics chip built into the processor starts one step down */ ui.autoLow = perf.lvl >= 2; }
+    for (const b of $$("[data-perf-set]")) b.addEventListener("click", () => setPerf(b.dataset.perfSet)); perfApply(); }
   $("#stock").addEventListener("change", e => { for (const doc of allDocs()) doc.stock = e.target.value; invalidateThumbs(); commit(); });
   $("#core").addEventListener("change", e => { project.print.core = e.target.value; applyCore(); commit(); });
   function applyCore() { card.style.setProperty("--core-color", CORE_COLORS[project.print.core] || "#26262b"); }
@@ -802,14 +826,9 @@
     set("mlX", ML.x, Math.round(ML.x) + " %"); set("mlY", ML.y, Math.round(ML.y) + " %"); set("mlS", Math.round(ML.soft * 100), ML.soft < 0.12 ? "nette" : ML.soft < 0.5 ? "douce" : "très diffuse"); set("mlZ", Math.round(ML.z * 100), ML.z < 0.6 ? "rasante" : ML.z > 1.6 ? "haute" : "moyenne"); set("mlP", Math.round(ML.power * 100), Math.round(ML.power * 100) + " %"); set("mlW", Math.round(ML.warm * 100), ML.warm > 0.15 ? "chaude" : ML.warm < -0.15 ? "froide" : "neutre");
   }
   function mlApply() { try { localStorage.setItem("layrys-lamp", JSON.stringify(ML)); } catch (e) {} mlSync(); if (ui.light === "manual") { setSprings(0.12, 0.45); sPointer.set({ x: ML.x, y: ML.y, o: 1 }); } ui.dirty = true; }
-  /* a machine that cannot keep up gets a lighter picture while the card moves, and only then: as soon as the card is still it is drawn again at full resolution.
-     ui.dyn is that factor (1, 0.7 or 0.5); it comes back up when the frames are fast again. The quality chosen in the settings is never changed by the app */
-  const pace = { last: 0, sum: 0, n: 0 };
-  function paceCheck(now, moved) {
-    const dt = now - pace.last, on = pace.on; pace.last = now; pace.on = moved; if (document.hidden || !moved || !on) { pace.sum = 0; pace.n = 0; return; } if (dt > 400) { pace.sum = 0; pace.n = 0; perfFeed(dt); return; } pace.sum += dt; pace.n++;
-    perfFeed(dt); if (pace.n < 24) return; const avg = pace.sum / pace.n; pace.sum = 0; pace.n = 0; if (ui.paceLock) return;
-    if (avg > 50 && ui.dyn > 0.5) ui.dyn = ui.dyn > 0.7 ? 0.7 : 0.5; else if (avg < 24 && ui.dyn < 1) ui.dyn = ui.dyn < 0.7 ? 0.7 : 1;
-  }
+  /* the time between two pictures of a card that moves goes to the regulator */
+  const pace = { last: 0, on: false };
+  function paceCheck(now, moved) { const dt = now - pace.last, on = pace.on; pace.last = now; pace.on = moved; if (moved && on) perfFeed(dt); }
   function frame(now) {
     if (ui.shim) { const t = (now - ui.shim) / 1900, a = ANGLES[ui.angle]; if (t >= 1 || interacting) { ui.shim = 0; if (!interacting) sRotate.set({ x: a[1], y: a[2] }); } else { const k = Math.sin(Math.PI * t); sRotate.set({ x: a[1] + 18 * Math.sin(t * Math.PI * 2) * k, y: a[2] + 7 * Math.sin(t * Math.PI * 4) * k }); } }
     /* automatic rotation: the card sways on a slow loop and the lamp goes with it, until the pointer takes over */
@@ -820,9 +839,11 @@
     const L = lightDef(); const o = { pointer: [p.x / 100, 1 - p.y / 100], tilt: [r.x * Math.PI / 180, -r.y * Math.PI / 180], aspect: aspect(), intensity: ui.intensity * (0.35 + 0.65 * p.o) * (L.power || 1), seed: ui.seed, selectedId: ui.selId, view: ui.view, light: { warm: L.warm, z: L.z, soft: L.soft || 0 }, proof: ui.proof, env: L.env || 0, beams: ui.beams && !ui.imgMove ? ui.beamsAmt * 1.5 : 0, only: ((ui.view === 9 || ui.view === 7 || ui.view === 4 || ui.view === 3) && ui.selId) ? [ui.selId] : undefined };
     const moving = interacting || (L.kind === "anim" && !reduceMotion) || now < ui.flipping || ui.dirty || !sRotate.settled() || !sPointer.settled();
     if (R && (ui.page === "atelier" || ui.page === "image" || ui.page === "creation") && !ui.busy && moving) {
-      ui.dirty = false; const still = !interacting && !(L.kind === "anim" && !reduceMotion) && now >= ui.flipping && sRotate.settled() && sPointer.settled(); paceCheck(now, !still); /* the light form starts every movement at a lower resolution and without the grain of the paper, which costs fifteen noise lookups per pixel */ ui.resScale = still ? 1 : (ui.low ? Math.min(ui.dyn, 0.6 / ui.quality) : ui.dyn); ui.lowDrawn = ui.resScale < 1 || (ui.low && !still); if (ui.low && !still) o.grain = 0; const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); if (!sizeCanvas()) resize();
-      if (!back || both) R.renderDoc(project.front, { ...o, selectedId: ui.selDoc === "front" ? ui.selId : null });
-      if (back || both) { const g = ensureBack(); if (g) g.renderDoc(project.back, { ...o, tilt: [-o.tilt[0], o.tilt[1]], pointer: [1 - o.pointer[0], o.pointer[1]], selectedId: ui.selDoc === "back" ? ui.selId : null }); }
+      ui.dirty = false; const still = !interacting && !(L.kind === "anim" && !reduceMotion) && now >= ui.flipping && sRotate.settled() && sPointer.settled(); paceCheck(now, !still); ui.resScale = still ? 1 : paceScale(cardPx[0] * cardDpr(), cardPx[1] * cardDpr()); ui.lowDrawn = ui.resScale < 1 || (ui.low && !still); if (ui.low && !still) o.grain = 0; const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); if (!sizeCanvas()) resize();
+      o.async = true; let wait = false; /* a finish whose program is still being prepared: the card keeps its last picture for a few frames */
+      if (!back || both) wait = R.renderDoc(project.front, { ...o, selectedId: ui.selDoc === "front" ? ui.selId : null }) === false;
+      if (back || both) { const g = ensureBack(); if (g && g.renderDoc(project.back, { ...o, tilt: [-o.tilt[0], o.tilt[1]], pointer: [1 - o.pointer[0], o.pointer[1]], selectedId: ui.selDoc === "back" ? ui.selId : null }) === false) wait = true; }
+      if (wait) ui.dirty = true;
     }
     if (!moving) pace.on = false; if (!moving && ui.lowDrawn) ui.dirty = true; /* the card has come to rest at a reduced resolution: one more frame, at full resolution */
     requestAnimationFrame(frame);
@@ -941,4 +962,4 @@
     $("#reliefPaint").addEventListener("click", () => openMaskEditor("relief"));
     mlSync();
   }
-  window.Layrys = window.Prisme = { setPerf, perfFeed, anBusy, anFlush, shimmer, setCard, declineRarities, newCard, openMaskEditor, toggleCompare, toggleProof, exportVideo, exportImposition, exportPdf, preflightItems, renderSeries, setLight, LIGHTS, project, ui, PRESETS, FORMATS, sel, applyPreset, setPage, setFace, addImageLayer, snapshotDoc, exportPrintFiles, currentDieline, selectFormat, commit };
+  window.Layrys = window.Prisme = { setPerf, perfFeed, perf, perfReport, paceScale, anBusy, anFlush, shimmer, setCard, declineRarities, newCard, openMaskEditor, toggleCompare, toggleProof, exportVideo, exportImposition, exportPdf, preflightItems, renderSeries, setLight, LIGHTS, project, ui, PRESETS, FORMATS, sel, applyPreset, setPage, setFace, addImageLayer, snapshotDoc, exportPrintFiles, currentDieline, selectFormat, commit };
