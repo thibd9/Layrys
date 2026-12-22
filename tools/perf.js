@@ -43,7 +43,7 @@ const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.h
   const drag = async (b, n = 50) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; await page.mouse.move(cx, cy); await page.mouse.down(); for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; await page.mouse.move(cx + Math.sin(t) * 60, cy + Math.sin(t * 2) * 30); await sleep(16); } await page.mouse.up(); };
 
   await sleep(only.length ? 1500 : 6000); if (!skip('Ouverture')) { const L = await longs(0, await now()); rows.push({ name: 'Ouverture', usable: boot, lsum: Math.round(L.sum), lmax: Math.round(L.max), med: 0, p95: 0, worst: 0, glong: 0, dps: await idle(), heap: await heap() }); }
-  await measure('Accueil', () => go('accueil'), async () => { const b = await box('#homeView'); if (b) await sweep(b, 60, 0.4, 0.3); });
+  await measure('Accueil', () => go('accueil'), async () => { const b = await box('#hero'); if (b) await sweep(b, 60, 0.4, 0.3); });
   await measure('Format', () => go('format'), async () => { for (const id of ['jp', 'tarot', 'square', 'tcg']) { await page.evaluate(id => Layrys.selectFormat(id), id); await sleep(500); } });
   // an illustration: the library tile when the card is empty (v67 and later), nothing to do before
   await measure('Illustration', async () => { await go('image'); await sleep(1500); if (await page.evaluate(() => !Layrys.project.front.layers.some(l => l.kind === 'image' && l.src))) { const t = await first(['#imgGrid .gtile', '#crGrid .gtile', '#libStrip button']); if (t) await page.locator(t).first().click({ noWaitAfter: true }); } },

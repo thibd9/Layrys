@@ -44,9 +44,7 @@
     return tpl;
   }
   const mkCardFor = ref => (ref && ref[0] === "c" ? project.cards.find(c => c.id === ref.slice(2)) : ref ? demoCard(ref.slice(2)) : null) || curCard();
-  function mkRefInfo(ref) { if (ref[0] === "c") { const i = project.cards.findIndex(c => c.id === ref.slice(2)); const c = project.cards[i]; return c ? { name: c.name, sub: "Carte " + pad3(i + 1), card: c } : null; } const a = ART_LIBRARY.find(x => x.id === ref.slice(2)); return a ? { name: a.name, sub: "Exemple", art: a } : null; }
-
-  const refOn = (el, info) => { if (info.card) thumbOn(el, info.card); else if (info.art) picOn(el, info.art); };
+  function mkRefInfo(ref) { if (ref[0] === "c") { const i = project.cards.findIndex(c => c.id === ref.slice(2)); const c = project.cards[i]; return c ? { name: c.name, sub: "Carte " + pad3(i + 1), thumb: c.thumb && c.thumb.length > 4 ? c.thumb : "", pos: "" } : null; } const a = ART_LIBRARY.find(x => x.id === ref.slice(2)); return a ? { name: a.name, sub: "Exemple", thumb: a.src, pos: "50% 22%" } : null; }
 
   /* ---- visuals imported by the user, one per face; each face states the size it expects ---- */
   function mkArtFaces(id) {
@@ -403,13 +401,13 @@
     if (!n) { const p = document.createElement("p"); p.className = "note"; p.textContent = id === "booster" ? "Le sachet reprend l'illustration de la carte active, ou ton propre visuel. Clique sur « Ouvrir le booster » dans Options pour en faire sortir trois cartes." : "Ce produit reprend l'illustration de la carte active, ou tes propres visuels importés dans Options."; el.append(p); return; }
     if (id === "display") { const p = document.createElement("p"); p.className = "note"; p.style.cssText = "flex:none;max-width:220px;align-self:center"; p.textContent = "Les trois cartes posées devant le présentoir."; el.append(p); }
     const a = mkAssign();
-    for (let i = 0; i < n; i++) { const info = mkRefInfo(a[i]) || { name: "" }; const b = document.createElement("button"); b.type = "button"; b.className = "slot"; b.setAttribute("aria-pressed", String(i === MK.slotSel)); b.title = info.name; const im = document.createElement("i"); refOn(im, info); b.append(im, id === "stack" ? (i === 0 ? "Dessus" : "Étalée " + i) : id === "binder" ? (() => { const g = MockScenes.binderGrid(mkOpts()), np = g[0] * g[1]; return `${Math.floor(i / np) + 1}.${i % np + 1}`; })() : id === "playmat" && i === 0 ? "Deck" : String(i + (id === "playmat" ? 0 : 1))); b.addEventListener("click", () => { MK.slotSel = i; renderMkSlots(); renderMkPicker(); }); el.append(b); }
+    for (let i = 0; i < n; i++) { const info = mkRefInfo(a[i]) || { name: "", thumb: "" }; const b = document.createElement("button"); b.type = "button"; b.className = "slot"; b.setAttribute("aria-pressed", String(i === MK.slotSel)); b.title = info.name; const im = document.createElement("i"); if (info.thumb) { im.style.backgroundImage = `url(${info.thumb})`; if (info.pos) im.style.backgroundPosition = info.pos; } b.append(im, id === "stack" ? (i === 0 ? "Dessus" : "Étalée " + i) : id === "binder" ? (() => { const g = MockScenes.binderGrid(mkOpts()), np = g[0] * g[1]; return `${Math.floor(i / np) + 1}.${i % np + 1}`; })() : id === "playmat" && i === 0 ? "Deck" : String(i + (id === "playmat" ? 0 : 1))); b.addEventListener("click", () => { MK.slotSel = i; renderMkSlots(); renderMkPicker(); }); el.append(b); }
     $("#mkPickTitle").textContent = n > 1 ? `Choisir la carte de l'emplacement ${MK.slotSel + 1}` : "Choisir la carte";
   }
   function renderMkPicker() {
     const el = $("#mkPicker"); if (!el) return; el.innerHTML = ""; const n = mkSlotCount(); if (!n) return; const a = mkAssign(); const cur = a[MK.slotSel];
     const refs = project.cards.map(c => "c:" + c.id).concat(ART_LIBRARY.map(x => "d:" + x.id));
-    for (const ref of refs) { const info = mkRefInfo(ref); if (!info) continue; const b = document.createElement("button"); b.type = "button"; b.className = "pick"; b.setAttribute("aria-pressed", String(ref === cur)); const im = document.createElement("i"); refOn(im, info); const nb = document.createElement("b"); nb.textContent = info.name; const sp = document.createElement("span"); sp.textContent = info.sub; b.append(im, nb, sp); b.title = info.sub === "Exemple" ? "Illustration d'exemple, avec les finitions de la carte active" : info.name;
+    for (const ref of refs) { const info = mkRefInfo(ref); if (!info) continue; const b = document.createElement("button"); b.type = "button"; b.className = "pick"; b.setAttribute("aria-pressed", String(ref === cur)); const im = document.createElement("i"); if (info.thumb) { im.style.backgroundImage = `url(${info.thumb})`; if (info.pos) im.style.backgroundPosition = info.pos; } const nb = document.createElement("b"); nb.textContent = info.name; const sp = document.createElement("span"); sp.textContent = info.sub; b.append(im, nb, sp); b.title = info.sub === "Exemple" ? "Illustration d'exemple, avec les finitions de la carte active" : info.name;
       b.addEventListener("click", () => { a[MK.slotSel] = ref; MK.texReady.clear(); if (mkProd()[0] === "frame1") mkStatic(); if (n > 1) MK.slotSel = (MK.slotSel + 1) % n; MK.texDirty = true; MK.dirty = true; if (isSlabProd(mkProd()[0])) mkStatic(); renderMkSlots(); renderMkPicker(); autosave(); }); el.append(b); }
   }
   function renderMkFields() {
@@ -641,7 +639,7 @@
   $("#pullApply").addEventListener("click", () => { renderPull(); const per = renderPull.copies || new Map(); for (const c of project.cards) { const v = per.get(c.rarity || "Sans rareté"); if (v != null) c.qty = Math.min(999999, Math.max(0, Math.round(v))); } renderSeries(false); autosave(); toast("Quantités reportées dans la colonne Exemplaires"); });
 
   /* ---- boot of the v12 parts ---- */
-  setTheme(lsGet("layrys-theme") || "dark", true);
+  setTheme(lsGet("layrys-theme") || "light", true);
   setFont(lsGet("layrys-font") || "", true);
   window.Layrys.renderPull = renderPull; window.Layrys.mock = MK; window.Layrys.mockSet = mockSet; window.Layrys.setTheme = setTheme; window.Layrys.setFont = setFont; window.Layrys.setTab = setTab;
 

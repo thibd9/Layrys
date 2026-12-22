@@ -38,7 +38,7 @@
   function imgAutoCenter(l) {
     const ca = aspect(), la = l.w / l.h, d = fmtDims(), b = project.print.bleed, sw = (d.w + 2 * b) / d.w, sh = (d.h + 2 * b) / d.h; let onSubject = false;
     l.rot = 0; l.scale = Math.max(l.scale, imgCover(l)); let u = 0.5, v = 0.5;
-    try { const a = l.analysis && l.analysis.canvas2; if (a) { const W = Math.min(256, a.width), H = Math.max(8, Math.round(W * a.height / a.width)), [, gx] = cv(W, H); gx.drawImage(a, 0, 0, W, H); const px = gx.getImageData(0, 0, W, H).data; let n = 0, sx = 0, sy = 0; for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) if (px[(y * W + x) * 4] > 127) { n++; sx += x; sy += y; } if (n > W * H / 16 * 0.02 && n < W * H / 16 * 0.97) { u = sx / n / W; v = sy / n / H; if (l.adj && l.adj.fx === -1) u = 1 - u; if (l.adj && l.adj.fy === -1) v = 1 - v; onSubject = true; } } } catch (e) {}
+    try { const a = l.analysis && l.analysis.canvas2; if (a) { const W = a.width, H = a.height, px = a.getContext("2d").getImageData(0, 0, W, H).data; let n = 0, sx = 0, sy = 0; for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) if (px[(y * W + x) * 4] > 127) { n++; sx += x; sy += y; } if (n > W * H / 16 * 0.02 && n < W * H / 16 * 0.97) { u = sx / n / W; v = sy / n / H; if (l.adj && l.adj.fx === -1) u = 1 - u; if (l.adj && l.adj.fy === -1) v = 1 - v; onSubject = true; } } } catch (e) {}
     const hx = Math.max(0, (l.scale - sw) / 2), hy = Math.max(0, (l.scale * ca / la - sh) / 2);
     l.x = 0.5 + Math.max(-hx, Math.min(hx, -(u - 0.5) * l.scale)); l.y = 0.5 + Math.max(-hy, Math.min(hy, -(v - 0.5) * l.scale * ca / la));
     return onSubject && (Math.abs(l.x - 0.5) > 0.004 || Math.abs(l.y - 0.5) > 0.004);
