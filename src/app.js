@@ -68,11 +68,12 @@
   project.cards = [{ id: uid(), name: "Carte 1", front: project.front, back: project.back, thumb: "", pre: null }]; project.cardIndex = 0;
   const curCard = () => project.cards[project.cardIndex] || project.cards[0];
   /* the white reflections of the project: shape, force (%), width (%), sharpness (%), lean (degrees), place (% of the half card), how much they follow the card (%), where they show, and the lamp's own halo (%) */
-  const GLARE_DEF = { on: true, kind: 1, k: 88, w: 100, sharp: 90, ang: 20, x: 40, y: 0, move: 100, zone: 0, halo: 100 };
+  /* off until they are asked for. v tells a choice made since then: v74 showed them on every card, strongly, and saved that without being asked */
+  const GLARE_DEF = { v: 2, on: false, kind: 1, k: 35, w: 100, sharp: 90, ang: 20, x: 40, y: 0, move: 100, zone: 0, halo: 100 };
   const GLARE_LIM = { kind: [1, 6], k: [5, 100], w: [30, 250], sharp: [0, 100], ang: [-90, 90], x: [-120, 120], y: [-120, 120], move: [0, 200], zone: [0, 2], halo: [0, 250] };
-  function glareSet(v) { const g = { ...GLARE_DEF }; if (v && typeof v === "object") for (const k in GLARE_LIM) if (isFinite(v[k]) && v[k] !== null) g[k] = Math.min(GLARE_LIM[k][1], Math.max(GLARE_LIM[k][0], +v[k])); if (v && v.on === false) g.on = false; project.glare = g; }
+  function glareSet(v) { const g = { ...GLARE_DEF }; if (v && typeof v === "object") for (const k in GLARE_LIM) if (isFinite(v[k]) && v[k] !== null) g[k] = Math.min(GLARE_LIM[k][1], Math.max(GLARE_LIM[k][0], +v[k])); if (v && v.v === 2) g.on = v.on === true; else if (g.k === 88) g.k = GLARE_DEF.k; project.glare = g; }
   function glareLast() { try { return JSON.parse(localStorage.getItem("layrys-glare") || "null"); } catch (e) { return null; } }
-  glareSet(glareLast());
+  glareSet(glareLast()); project.glare.on = false; /* a new project takes up the last settings, never the reflections themselves */
   /* the same, as the renderer reads it */
   function glareO(show = true) { const g = project.glare, u = 1 - g.sharp / 100; return { k: show && g.on ? g.k / 100 : 0, kind: g.kind, ang: -g.ang * Math.PI / 180, w: g.w / 100, blur: 0.0004 + 0.075 * u * u, x: g.x / 100, y: g.y / 100, move: g.move / 100, zone: g.zone, halo: g.halo / 100 }; }
   const allDocs = () => project.cards.flatMap(c => [c.front, c.back]);

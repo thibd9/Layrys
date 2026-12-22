@@ -553,7 +553,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="stagebar stagefoot">
               <label class="lampsel" title="Type de lumière">[[sun.s]]<select id="lightSel" aria-label="Type de lumière"></select></label>
               <button type="button" class="btn small" id="lightMore" aria-expanded="false" aria-controls="lightBar" title="Forme et réglages des reflets blancs, lampe, inclinaison et rotation">[[sliders.s]] Lumière et reflets</button>
-              <label class="check" id="beamsLbl" title="Affiche ou enlève les reflets blancs sur la carte (G). Ils servent à l'aperçu et aux vidéos, jamais aux fichiers d'impression."><input type="checkbox" id="beams" checked> <span>Reflets<i class="xw"> blancs</i></span></label>
+              <label class="check" id="beamsLbl" title="Affiche ou enlève les reflets blancs sur la carte (G). Ils servent à l'aperçu et aux vidéos, jamais aux fichiers d'impression."><input type="checkbox" id="beams"> <span>Reflets<i class="xw"> blancs</i></span></label>
               <span class="spacer"></span>
               <span class="note" id="footHint"></span>
               <div class="angle"><button type="button" id="angPrev" aria-label="Angle précédent">[[left.s]]</button><span id="angName">De face</span><button type="button" id="angNext" aria-label="Angle suivant">[[right.s]]</button></div>

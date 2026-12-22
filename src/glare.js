@@ -1,5 +1,5 @@
   /* ================= the white reflections: their switch, their shape, their settings =================
-     project.glare holds them (see GLARE_DEF): they are saved, undone and filmed with the project. The last choice made here is also what a new project starts with. */
+     project.glare holds them (see GLARE_DEF): they are saved, undone and filmed with the project. They are off until they are asked for; a new project takes up the last settings made here, not the reflections themselves. */
   /* what suits each shape: lean, place across, place along */
   const GLARE_HOME = { 1: [20, 40, 0], 2: [8, 30, 20], 3: [24, 40, 5], 4: [11, 32, 24], 5: [6, 30, 20], 6: [0, 10, 15] };
   const GLARE_NAME = { 1: "Bandes", 2: "Fenêtre", 3: "Néon", 4: "Softbox", 5: "Store", 6: "Anneau" };
@@ -25,7 +25,7 @@
   for (const b of $$("[data-lb]")) b.addEventListener("click", () => lbTab(b.dataset.lb));
   $("#mlReset").addEventListener("click", () => {
     if (ui.lbTab === "lamp") { Object.assign(ML, { x: 30, y: 22, z: 1, warm: 0, power: 1, soft: 0.2 }); project.glare.halo = GLARE_DEF.halo; mlApply(); }
-    else { const g = project.glare, h = GLARE_HOME[g.kind]; glareSet({ ...GLARE_DEF, kind: g.kind, halo: g.halo, ang: h[0], x: h[1], y: h[2] }); }
+    else { const g = project.glare, h = GLARE_HOME[g.kind]; glareSet({ ...GLARE_DEF, on: g.on, kind: g.kind, halo: g.halo, ang: h[0], x: h[1], y: h[2] }); }
     glareLive(); glareDone();
   });
   { let t = "glare"; try { t = localStorage.getItem("layrys-lbtab") || t; } catch (e) {} lbTab(["glare", "lamp", "move"].includes(t) ? t : "glare"); }
