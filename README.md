@@ -6,7 +6,7 @@ Tout tourne dans le navigateur, sans serveur. Le travail est enregistré sur l'a
 
 ## Espaces de travail
 
-La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Présentation), sans ordre imposé : on voit où l'on est et tout est à un clic. Sur téléphone, les quatre espaces sont en bas de l'écran et leurs pages en onglets.
+La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Présentation), sans ordre imposé : on voit où l'on est et tout est à un clic. Elle porte le nom LAYRIS à toutes les tailles, avec le nom de chaque page à partir de 1060 px de large. Sur téléphone, les quatre espaces sont en bas de l'écran et leurs pages en onglets.
 
 **Carte**
 

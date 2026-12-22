@@ -17,7 +17,7 @@
     if (!H.demo.ready) return null; if (H.demo.a !== a) { H.demo.a = a; fitLayer(H.demo.doc.layers[0], "cover"); } return H.demo.doc;
   }
   const homeFront = () => cardHasArt() ? curCard().front : homeDemo();
-  const HOME_FX = ["h-rainbow", "f-gold", "h-lava", "h-starfoil", "h-shatter", "h-etched"];
+  const HOME_FX = ["h-rainbow", "f-gold", "h-lava", "h-starfoil", "h-shatter", "h-etched", "h-mosaic", "f-silver", "h-oil", "v-3d"];
   function homeFxApply(id) {
     const doc = curCard().front; let l = null; for (const x of doc.layers) if (x.kind === "image" && x.src && x.visible) l = x; if (!l) { setPage("image"); toast("Choisis d'abord l'illustration de ta carte, puis reviens poser la finition."); return; }
     setFace("front"); ui.selId = l.id; applyPreset(l, id); refreshLayers(); syncInspector(); commit(); setPage("atelier"); toast(PRESET_BY_ID[id].label + " posée sur la carte. Règle sa zone et son intensité ici.");
@@ -53,9 +53,11 @@
     $("#factFx").textContent = PRESETS.length; $("#factMk").textContent = PRODUCTS.reduce((n, g) => n + g[1].length, 0); $("#factFmt").textContent = FORMATS.length;
     { const box = $("#homeFx"); if (!box.childElementCount) for (const id of HOME_FX) { const p = PRESET_BY_ID[id]; if (!p) continue; const b = document.createElement("button"), im = document.createElement("span"), t = document.createElement("b"), s = document.createElement("span"); b.type = "button"; b.className = "fxt"; b.dataset.fx = id; b.title = "Poser « " + p.label + " » sur la carte et ouvrir Finitions"; im.className = "fxt__img"; t.textContent = p.label; s.textContent = p.sub || ""; b.append(im, t, s); b.addEventListener("click", () => homeFxApply(id)); box.append(b); } }
     H.fxKey = "";
-    { const demo = !cardHasArt(); home.classList.toggle("is-demo", demo); $("#homeMine").hidden = demo && n < 2; $("#heroDemo").hidden = !demo; $("#heroTry button").textContent = demo ? "L'exemple" : "La tienne"; $("#homeFxP").textContent = demo ? "Une carte d'exemple sous six finitions. Choisis ton illustration pour voir la tienne." : "Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler."; }
+    { const demo = !cardHasArt(); home.classList.toggle("is-demo", demo); $("#homeMine").hidden = demo && n < 2; $("#heroDemo").hidden = !demo; $("#heroTry button").textContent = demo ? "L'exemple" : "La tienne"; $("#homeFxP").textContent = demo ? "Une carte d'exemple sous dix finitions. Choisis ton illustration pour voir la tienne." : "Ta carte avec dix finitions. Clique sur l'une d'elles pour la poser et la régler."; }
     H.sig = ""; H.drawn = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 450); heroIntro();
   }
+  /* the picture of a face as it is, while its render is on its way: never an empty frame */
+  const rawOf = d => { let l = null; for (const x of d ? d.layers : []) if ((x.kind === "image" || x.kind === "back") && x.src && x.visible) { l = x; break; } const pic = l && l.kind === "back" && project.backStyle.style === "official" ? backCanvas.img : l && l.src; /* the canvas of the official back is still empty while its image loads */ return pic ? smallPic(pic, 240, 336, () => { if (ui.page === "accueil") homeFill(); }) : ""; };
   /* fills what needs the renderer, a little at a time: the images may still be loading when the home opens */
   function homeFill() {
     const H = homeSt(); if (ui.page !== "accueil") { clearInterval(H.timer); H.timer = 0; return; } if (document.hidden) return;
@@ -65,12 +67,12 @@
     const hf = homeFront(); if (hf && ready(hf)) {
       /* the large card is drawn again only when it has changed: an idle home draws nothing */
       const key = c.id + "|" + aspect().toFixed(3) + "|" + sigOf(hf); if (key !== H.drawn && docReady(hf)) { H.drawn = key; heroDraw(); }
-      const fk = c.id + "|" + sigOf(hf); if (fk !== H.fxKey && H.drawn) { H.fxKey = fk; for (const id of HOME_FX) homeMini("fx:" + id, () => homeFront() === hf || cardHasArt() ? docTry(homeFront(), id) : null, ui.low ? 220 : 300, { pointer: [0.3, 0.3], tilt: [0.1, 0.06] }, u => { const el = $('#homeFx [data-fx="' + id + '"] .fxt__img'); if (el && u) el.style.backgroundImage = "url(" + u + ")"; }); }
+      const fk = c.id + "|" + sigOf(hf); { const u = rawOf(hf); if (u) for (const el of $$("#homeFx .fxt__img")) if (!el.style.backgroundImage) el.style.backgroundImage = "url(" + u + ")"; } if (fk !== H.fxKey && H.drawn) { H.fxKey = fk; for (const id of HOME_FX) homeMini("fx:" + id, () => homeFront() === hf || cardHasArt() ? docTry(homeFront(), id) : null, ui.low ? 120 : 160, { pointer: [0.3, 0.3], tilt: [0.1, 0.06] }, u => { const el = $('#homeFx [data-fx="' + id + '"] .fxt__img'); if (el && u) el.style.backgroundImage = "url(" + u + ")"; }); }
     }
     const bk = c.id + "|" + sigOf(c.back) + "|" + ui.rev; if (bk !== H.backKey && ready(c.back) && (H.drawn || !hf)) { H.backKey = bk; homeMini("back", () => curCard() === c ? c.back : null, small, null, u => { H.back = u; H.sig = ""; homeFill(); }); }
-    const sig = cards.map(k => k.id + ":" + (k.thumb ? k.thumb.length : 0) + ":" + k.name).join("|") + "#" + project.cardIndex + "#" + H.back.length; if (sig === H.sig) { railSync(); return; } H.sig = sig;
+    const sig = cards.map(k => k.id + ":" + (k.thumb ? k.thumb.length : 0) + ":" + k.name).join("|") + "#" + project.cardIndex + "#" + H.back.length + (H.back ? "" : rawOf(c.back).length); if (sig === H.sig) { railSync(); return; } H.sig = sig;
     const i0 = project.cardIndex, at = j => cards[(i0 + j) % cards.length], bg = (el, u) => { const v = u ? `url("${u}")` : ""; if (el.style.backgroundImage !== v) el.style.backgroundImage = v; };
-    const mid = $("#heroMid"); mid.hidden = cards.length < 2; if (cards.length > 1) bg(mid, at(1).thumb); bg($("#heroBack"), H.back);
+    const mid = $("#heroMid"); mid.hidden = cards.length < 2; if (cards.length > 1) bg(mid, at(1).thumb); bg($("#heroBack"), H.back || rawOf(c.back));
     $$("#homeFan i").forEach((el, j) => bg(el, at(j).thumb)); $$(".jthumb").forEach(el => bg(el, at(+el.dataset.k || 0).thumb));
     const box = $("#homeCards"); box.textContent = "";
     cards.forEach((k, i) => { const b = document.createElement("button"), im = document.createElement("span"), t = document.createElement("span"); b.type = "button"; b.className = "hcard" + (i === i0 ? " is-cur" : ""); b.title = "Ouvrir « " + (k.name || "Carte " + (i + 1)) + " » dans Finitions"; im.className = "hcard__img"; thumbOn(im, k); t.className = "hcard__t"; t.textContent = k.name || "Carte " + (i + 1); b.append(im, t); b.addEventListener("click", () => { setCard(i); setPage("atelier"); }); box.append(b); });
@@ -107,7 +109,7 @@
   /* the series at the foot of the sidebar */
   function railSync() {
     const c = curCard(), t = $("#railThumb"); if (!t || !c) return; const n = project.cards.length;
-    $("#railTitle").textContent = project.title || "Ma série"; $("#railMeta").textContent = `${n} carte${n > 1 ? "s" : ""} · ${$("#formatVal").textContent}`;
+    $("#railTitle").textContent = project.title || "Ma série"; $("#railMeta").textContent = `${n} carte${n > 1 ? "s" : ""} · ${$("#formatVal").textContent.replace(/ mm$/, "")}`;
     if (cardHasArt(c)) thumbOn(t, c); else { t.style.backgroundImage = ""; t.dataset.th = ""; }
   }
   {

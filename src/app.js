@@ -437,12 +437,12 @@
   function invalidateThumbs() { renderEffects(); }
   function thumbKey(l, id) { return `${l.id}:${l.version}:${id}:${round(aspect(), 3)}:${selDoc().stock}:${selDoc().fill || ""}:${l.adj ? Object.values(l.adj).join("/") : ""}:${l.fx.mask}:${zoneOf(PRESET_BY_ID[l.presetId])}:${l.fx.zoneUser ? 1 : 0}`; }
   function renderEffects() {
-    if (ui.page !== "atelier") return; const grid = $("#effects"), l = sel(), gen = ++fxGen, had = new Map(); for (const im of grid.querySelectorAll("img")) if (im.src) had.set(im.dataset.fx, im.src); grid.textContent = "";
+    if (ui.page !== "atelier") return; const grid = $("#effects"), l = sel(), gen = ++fxGen, had = new Map(); for (const im of grid.querySelectorAll("img")) if (im.src && !im.classList.contains("is-wait")) had.set(im.dataset.fx, im.src); grid.textContent = "";
     const items = (ui.cat === "combo" && !fxQuery()) ? RECIPES.map(([label, desc, r]) => ({ id: "combo:" + label, label, title: desc, recipe: r })) : catPresets().map(p => ({ id: p.id, label: p.label, title: p.sub || p.label, preset: p }));
     const shown = items; if (!items.length) { const em = document.createElement("p"); em.className = "fx-empty"; em.textContent = "Aucune finition ne correspond. Essaie « or », « holo », « vernis » ou « UV »."; grid.append(em); }
     for (const it of shown) {
       const b = document.createElement("button"); b.type = "button"; b.className = "fx"; b.title = it.title; const pressed = l && (it.preset ? l.presetId === it.id : false); b.setAttribute("aria-pressed", String(!!pressed));
-      const im = document.createElement("img"); im.alt = ""; im.dataset.fx = it.id; const key = l ? thumbKey(l, it.id) : null, cached = key && fxThumbCache.get(key); if (cached) im.src = cached; else if (l && T) { if (had.has(it.id)) im.src = had.get(it.id); /* the picture on screen stays until the new one is there */ fxThumbAsk(it, l, key, im, gen); }
+      const im = document.createElement("img"); im.alt = ""; im.dataset.fx = it.id; const key = l ? thumbKey(l, it.id) : null, cached = key && fxThumbCache.get(key); if (cached) im.src = cached; else if (l && T) { if (had.has(it.id)) im.src = had.get(it.id); /* the picture on screen stays until the new one is there */ else { const u = l.src ? smallPic(l.src, 240, 336, u2 => { if (!im.src && u2) { im.src = u2; im.classList.add("is-wait"); } }) : ""; if (u) { im.src = u; im.classList.add("is-wait"); } } fxThumbAsk(it, l, key, im, gen); }
       const s = document.createElement("span"); s.textContent = it.label; b.append(im, s); grid.append(b);
       b.addEventListener("click", () => { clearTimeout(ui.pvT); endPreview(); const L = sel(); if (!L) { toast("Importe d'abord une illustration"); return; } fxView(); if (it.recipe) applyRecipe(L, it.recipe, it.label, it.title); else applyPreset(L, it.id); syncInspector(); refreshLayers(); commit(); shimmer(); });
       if (!it.recipe) { b.addEventListener("pointerenter", e => { if (e.pointerType !== "mouse") return; clearTimeout(ui.pvT); ui.pvT = setTimeout(() => { fxView(); previewFx(it.id); }, 170); }); b.addEventListener("pointerleave", () => { clearTimeout(ui.pvT); endPreview(); }); }
@@ -454,7 +454,7 @@
       if (gen !== fxGen || ui.page !== "atelier" || !l.src || !l.analysis) return null; let fx;
       if (it.recipe) { const p = PRESET_BY_ID[it.recipe.preset]; fx = { ...presetFx(p), mask: it.recipe.mask, maskInvert: 0 }; if (it.recipe.thr) fx.maskThr = it.recipe.thr; if (it.recipe.accent) { fx.accent = 1; fx.accentType = it.recipe.accent[0]; fx.accentMask = it.recipe.accent[1]; } } else { const z = zoneAfter(l, it.preset); fx = { ...presetFx(it.preset), mask: z[0], maskInvert: z[1] }; }
       return { stock: selDoc().stock, fill: selDoc().fill, layers: [{ ...l, fx }], coat: 0 };
-    }, done: u => { fxThumbCache.set(key, u); if (gen === fxGen) im.src = u; } });
+    }, done: u => { fxThumbCache.set(key, u); if (gen === fxGen) { im.src = u; im.classList.remove("is-wait"); } } });
   }
   /* choosing a finish is judged on the render: leave the zone and mask views */
   function fxView() { if (ui.view === 3 || ui.view === 9) { const b = document.querySelector('[data-view="0"]'); if (b) b.click(); } }

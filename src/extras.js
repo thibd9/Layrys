@@ -115,7 +115,7 @@
       const name = document.createElement("input"); name.type = "text"; name.className = "srow__name"; name.maxLength = 40; name.value = c.name; name.dataset.k = "name"; name.setAttribute("aria-label", "Nom de la carte " + pad3(i + 1)); name.autocomplete = "off";
       name.addEventListener("input", () => { c.name = name.value; updateCardNav(); if (cur) $("#serieCurName").textContent = `${pad3(i + 1)} ${c.name}`; }); name.addEventListener("change", () => { regenTokens(); autosave(); });
       const sub = document.createElement("span"); sub.className = "srow__sub"; if (cur) { const t = document.createElement("em"); t.textContent = "Carte active"; sub.append(t); }
-      if (has) sub.append(document.createTextNode(finishSummary(c))); else sub.append(btn("link-btn", "Choisir son illustration " + ICO("right", 1), "", () => open(i, "image"), "pick"));
+      if (has) { const f = document.createElement("span"); f.textContent = f.title = finishSummary(c); sub.append(f); } else sub.append(btn("link-btn", "Choisir son illustration " + ICO("right", 1), "", () => open(i, "image"), "pick"));
       main.append(name, sub);
       const rt = document.createElement("span"); rt.className = "rtag"; const ri = rar.indexOf(c.rarity || ""); rt.dataset.rar = ri; const dot = document.createElement("i"); const sel = document.createElement("select"); sel.dataset.k = "rar"; sel.setAttribute("aria-label", "Rareté de « " + nm + " »");
       for (const [v, t] of [["", "Sans rareté"], ...rar.map(r => [r, r])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); } if (c.rarity && ri < 0) { const o = document.createElement("option"); o.value = c.rarity; o.textContent = c.rarity; sel.append(o); } sel.value = c.rarity || "";
