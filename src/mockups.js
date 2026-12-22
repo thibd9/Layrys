@@ -8,9 +8,8 @@
     clearTimeout(lazyTimer);
     lazyTimer = setTimeout(() => {
       if (!T) return; if (ui.busy) return lazyCards();
-      const c = project.cards.find(c => (!c.thumb || c.pre == null) && !c.front.layers.some(l => l.kind === "image" && l.visible && !l.src)); if (!c) return;
-      if (!c.thumb) c.thumb = snapshotDoc(c.front, 320, [0.35, 0.3], [0, 0]) || "x";
-      if (c.pre == null) { try { c.pre = swapCard(c, () => preflightItems(true).filter(it => it.level === "warn").length); } catch (e) { c.pre = 0; } }
+      const c = project.cards.find(c => c.pre == null && !c.front.layers.some(l => l.kind === "image" && l.visible && !l.src)); if (!c) return;
+      try { c.pre = swapCard(c, () => preflightItems(true).filter(it => it.level === "warn").length); } catch (e) { c.pre = 0; }
       renderCardList(); if (ui.page === "maquettes") { renderMkSlots(); renderMkPicker(); }
     }, 140);
   }
@@ -19,7 +18,7 @@
     project.cards.forEach((c, i) => {
       const row = document.createElement("div"); row.className = "crow"; row.setAttribute("role", "button"); row.tabIndex = 0; row.setAttribute("aria-selected", String(i === project.cardIndex));
       const num = document.createElement("span"); num.className = "crow__num"; num.textContent = pad3(i + 1);
-      const th = document.createElement("span"); th.className = "crow__th"; if (c.thumb && c.thumb.length > 4) th.style.backgroundImage = `url(${c.thumb})`;
+      const th = document.createElement("span"); th.className = "crow__th"; thumbOn(th, c);
       const meta = document.createElement("div"); meta.className = "crow__meta"; const b = document.createElement("b"); b.textContent = c.name + (c.rarity && !c.name.includes(c.rarity) ? " · " + c.rarity : "");
       const s = document.createElement("span"); const dot = document.createElement("i"); dot.className = "pre-dot" + (c.pre ? " warn" : ""); dot.title = c.pre == null ? "Contrôle en cours" : c.pre ? `${c.pre} point(s) à vérifier avant impression` : "Prête pour l'impression"; if (c.pre == null) dot.style.opacity = ".35";
       const fs = document.createElement("span"); fs.textContent = finishSummary(c); fs.style.cssText = "overflow:hidden;text-overflow:ellipsis"; s.append(dot, fs); meta.append(b, s);
@@ -30,7 +29,7 @@
       row.addEventListener("keydown", e => { if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); row.click(); } });
       el.append(row);
     });
-    if (project.cards.some(c => !c.thumb || c.pre == null)) lazyCards();
+    if (project.cards.some(c => c.pre == null)) lazyCards();
   }
   $("#cardsNew").addEventListener("click", newCard); $("#cardsRarity").addEventListener("click", declineRarities); $("#cardsAll").addEventListener("click", () => setPage("serie"));
   $("#cardsFiles").addEventListener("change", e => { cardsFromFiles(e.target.files); e.target.value = ""; });
@@ -64,11 +63,11 @@
     const el = $("#strayNote"); if (!el) return; const doc = curDoc(); const list = doc.layers.filter(l => isStray(doc, l)); el.hidden = !list.length; if (!list.length) return;
     $("#strayText").textContent = list.length > 1 ? `${list.length} calques ressemblent à des images de l'interface déposées par erreur sur la carte. Ton illustration est toujours dessous.` : `Le calque « ${list[0].name} » ressemble à une image de maquette déposée par erreur sur la carte. Ton illustration est toujours dessous.`;
   }
-  $("#strayFix").addEventListener("click", () => { const doc = curDoc(); const list = doc.layers.filter(l => isStray(doc, l)); for (const l of list) removeLayer(doc, l.id); const c = curCard(); c.thumb = ""; c.pre = null; toast(list.length > 1 ? "Calques retirés. Ctrl Z pour annuler." : "Calque retiré. Ctrl Z pour annuler."); });
+  $("#strayFix").addEventListener("click", () => { const doc = curDoc(); const list = doc.layers.filter(l => isStray(doc, l)); for (const l of list) removeLayer(doc, l.id); const c = curCard(); stale(c); toast(list.length > 1 ? "Calques retirés. Ctrl Z pour annuler." : "Calque retiré. Ctrl Z pour annuler."); });
   $("#strayKeep").addEventListener("click", () => { const doc = curDoc(); for (const l of doc.layers.filter(l => isStray(doc, l))) l.keep = true; checkStray(); autosave(); });
 
   /* ---- appearance: theme and interface font ---- */
-  const FONTS = [["", "Sora et Figtree", "géométrique, par défaut", ""], ["rounded", "Outfit", "ronde et douce", "Outfit:wght@400;500;600;700"], ["editorial", "Bricolage et Instrument", "plus de caractère", "Bricolage+Grotesque:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700"], ["classic", "DM Sans", "neutre et compacte", "DM+Sans:wght@400;500;600;700"], ["system", "Police du système", "celle de ton appareil", ""]];
+  const FONTS = [["", "Geist", "nette et neutre, par défaut", ""], ["rounded", "Outfit", "ronde et douce", "Outfit:wght@400;500;600;700"], ["editorial", "Instrument Sans", "plus de caractère", "Instrument+Sans:wght@400;500;600;700"], ["classic", "DM Sans", "neutre et compacte", "DM+Sans:wght@400;500;600;700"], ["system", "Police du système", "celle de ton appareil", ""]];
   const loadedFonts = new Set();
   function setFont(id, silent) {
     const f = FONTS.find(x => x[0] === id) || FONTS[0];

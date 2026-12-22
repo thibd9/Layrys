@@ -21,9 +21,26 @@
   let CORE = null;
   function makeGL(canvas) {
     if (!CORE) CORE = makeCore(); const x = canvas.getContext("2d"); if (!x) throw new Error("canvas 2D indisponible");
-    return { gl: CORE.gl, canvas, cache: CORE.cache, drop: CORE.drop,
-      renderDoc(doc, o) { const w = canvas.width, h = canvas.height; if (!w || !h) return false; if (CORE.render(doc, o, w, h) === false) return false; x.globalCompositeOperation = "copy"; x.drawImage(CORE.canvas, 0, 0); x.globalCompositeOperation = "source-over"; return true; } };
+    let want = null; const put = (w, h) => { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } x.globalCompositeOperation = "copy"; x.drawImage(CORE.canvas, 0, 0); x.globalCompositeOperation = "source-over"; };
+    const me = { gl: CORE.gl, canvas, drop: CORE.drop, fresh: false,
+      /* the size of the next picture. The canvas keeps the picture it shows until that one is there: setting its size at once would empty it */
+      size(w, h) { want = [w, h]; },
+      renderDoc(doc, o) {
+        const w = want ? want[0] : canvas.width, h = want ? want[1] : canvas.height; if (!w || !h) return false;
+        if (o.lazy && CORE.fence) return later(doc, o, w, h); if (CORE.render(doc, o, w, h) === false) return false; put(w, h); return true;
+      } };
+    /* o.lazy, the name of who asks: the picture is drawn, and copied a little later, when the graphics card says it is done. Copied at once, it held the page for as long as it took to draw,
+       a tenth of a second or more on a computer without a graphics card. False until the picture asked for is on the canvas; fresh tells that a picture, maybe the one before, has just been copied */
+    function later(doc, o, w, h) {
+      const now = performance.now(), key = w + "x" + h + sign(doc, o); let H = CORE.hold; if (H && (H.turn !== CORE.turn || now - H.t > 5000)) H = CORE.hold = null;
+      if (H && H.who !== o.lazy) { if (now - H.t < 1500) { H.ask = true; return false; } H = CORE.hold = null; }
+      if (H) { if (!CORE.done(H.sync)) return false; CORE.hold = null; CORE.took = now - H.t; if (H.w === w && H.h === h) { put(w, h); me.fresh = true; if (H.key === key) return true; } if (H.ask) return false; /* the turn goes to the one who was waiting */ }
+      if (CORE.render(doc, o, w, h) === false) return false; CORE.hold = { who: o.lazy, key, w, h, turn: CORE.turn, sync: CORE.fence(), t: now, ask: false }; return false;
+    }
+    return me;
   }
+  /* what a picture of a card depends on, in short */
+  const sign = (doc, o) => JSON.stringify([o.pointer, o.tilt, o.aspect, o.intensity, o.view, o.viewAll, o.only, o.selectedId, o.light, o.proof, o.env, o.beams, o.grain, doc.id, doc.stock, doc.fill, IMG_SHARP, PAPER_GRAIN, PAPER_ON, doc.layers.map(l => [l.id, l.version, l.maskVersion, l.depthVersion, l.reliefVersion, l.visible, l.x, l.y, l.scale, l.rot, l.opacity, l.blend, l.fx, l.adj, l.picks, l.pickTol, l.win])]);
   /* GLSL ES 1.00 to 3.00 */
   const gl3v = s => "#version 300 es\n#define attribute in\n#define varying out\n" + s;
   const gl3f = s => "#version 300 es\n#define HAS_DERIV 1\n" + (gl3f.grad ? "#define HAS_GRAD 1\n" : "") + "#define varying in\n#define texture2D texture\n#define gl_FragColor lyFrag\n" + s.replace(/#ifdef GL_OES_standard_derivatives[\s\S]*?#endif/, "").replace("precision highp float;", "precision highp float;\nout vec4 lyFrag;");
@@ -31,7 +48,7 @@
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 2; const at = { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, premultipliedAlpha: true, alpha: true, powerPreference: "high-performance" };
     const gl2 = canvas.getContext("webgl2", at), gl = gl2 || canvas.getContext("webgl", at);
     if (!gl) throw new Error("WebGL indisponible"); if (!gl2) gl.getExtension("OES_standard_derivatives");
-    gl3f.grad = !!(gl2 && (gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))); const core = { gl, canvas, lost: false, onback: [], soft: false };
+    gl3f.grad = !!(gl2 && (gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))); const core = { gl, canvas, lost: false, onback: [], onpic: [], need: null, soft: false, turn: 0, hold: null, took: 0 };
     /* a browser without its graphics card (hardware acceleration switched off, driver refused) draws everything with the processor: every page is slow, and the user can do something about it */
     try { const dx = gl.getExtension("WEBGL_debug_renderer_info"); core.soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(dx ? dx.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (e) {}
     /* a context can be taken away by the system (a driver that restarts, a laptop that wakes up): everything it held is prepared again as soon as it is given back */
@@ -57,48 +74,53 @@
       p.t = ++tick; if (cur !== p) { gl.useProgram(p.prog); cur = p; U = p.U; }
     }
     const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-    const cache = new Map(); let blank = null, flat = null, bytes = 0;
+    /* one texture per picture, however many layers and cards show it. Before, each layer sent its own copy: a series of eight cards sent the same back eight times */
+    const texs = new Map(), preps = new Map(); let blank = null, flat = null, bytes = 0, stamp = 0, sentAt = 0;
     function init() {
-      VS = sh(gl.VERTEX_SHADER, gl2 ? gl3v(VERT) : VERT); progs = new Map(); cur = null; gradP = gradF = null; cache.clear(); bytes = 0;
+      VS = sh(gl.VERTEX_SHADER, gl2 ? gl3v(VERT) : VERT); progs = new Map(); cur = null; gradP = gradF = null; texs.clear(); bytes = 0;
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       blank = mkTex(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255])); /* stands for every channel a layer does not have */ flat = mkTex(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     }
     /* the slopes of the relief, worked out by the graphics card when the analysis of a picture arrives (height and fine detail, in x and y) */
     let gradP = null, gradF = null;
-    function slopes(c, w, h) {
-      if (!gl3f.grad) return; if (!gradP) { const p = gl.createProgram(); gl.attachShader(p, VS); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; uniform sampler2D t; out vec4 o; vec2 a(vec2 d){ ivec2 s = textureSize(t, 0); return texture(t, (gl_FragCoord.xy + d) / vec2(s)).rb; } void main(){ vec2 x = (a(vec2(1., 0.)) - a(vec2(-1., 0.))) * .62 + (a(vec2(2.5, 0.)) - a(vec2(-2.5, 0.))) * .152, y = (a(vec2(0., 1.)) - a(vec2(0., -1.))) * .62 + (a(vec2(0., 2.5)) - a(vec2(0., -2.5))) * .152; o = vec4(x.x, y.x, x.y, y.y); }")); gl.bindAttribLocation(p, 0, "aPos"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gradP = p; gradF = gl.createFramebuffer(); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, "t"), 2); }
-      if (!c.g) c.g = mkTex(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, c.g); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.useProgram(gradP); cur = null; gl.bindFramebuffer(gl.FRAMEBUFFER, gradF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.g, 0); const vp = gl.getParameter(gl.VIEWPORT); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(vp[0], vp[1], vp[2], vp[3]); gl.bindTexture(gl.TEXTURE_2D, c.g); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      const n = w * h * 10.7; bytes += n - (c.gb || 0); c.gb = n;
+    function slopes(e) {
+      if (!gl3f.grad || e.g) return; const w = e.w, h = e.h; if (!gradP) { const p = gl.createProgram(); gl.attachShader(p, VS); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; uniform sampler2D t; out vec4 o; vec2 a(vec2 d){ ivec2 s = textureSize(t, 0); return texture(t, (gl_FragCoord.xy + d) / vec2(s)).rb; } void main(){ vec2 x = (a(vec2(1., 0.)) - a(vec2(-1., 0.))) * .62 + (a(vec2(2.5, 0.)) - a(vec2(-2.5, 0.))) * .152, y = (a(vec2(0., 1.)) - a(vec2(0., -1.))) * .62 + (a(vec2(0., 2.5)) - a(vec2(0., -2.5))) * .152; o = vec4(x.x, y.x, x.y, y.y); }")); gl.bindAttribLocation(p, 0, "aPos"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gradP = p; gradF = gl.createFramebuffer(); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, "t"), 2); }
+      e.g = mkTex(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.t); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, e.g); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.useProgram(gradP); cur = null; gl.bindFramebuffer(gl.FRAMEBUFFER, gradF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.g, 0); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.bindTexture(gl.TEXTURE_2D, e.g); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      e.gb = w * h * 10.7; bytes += e.gb;
     }
     /* the size a picture is held at. WebGL 2 takes any size: it is kept as it is, up to about four million pixels. WebGL 1 needs powers of two for its reduced copies */
-    const fitCache = new WeakMap(), AREA = 4.4e6, SIDE = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const AREA = 4.4e6, SIDE = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    function fitSize(source) { const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height; if (!gl2) { const pot = v => Math.min(2048, Math.pow(2, Math.ceil(Math.log2(Math.max(2, v))))); return [pot(w), pot(h)]; } const k = Math.min(1, SIDE / Math.max(w, h), Math.sqrt(AREA / (w * h))); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
     function fitted(source) {
-      const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height; let W = w, H = h;
-      if (gl2) { const k = Math.min(1, SIDE / Math.max(w, h), Math.sqrt(AREA / (w * h))); W = Math.max(1, Math.round(w * k)); H = Math.max(1, Math.round(h * k)); } else { const pot = v => Math.min(2048, Math.pow(2, Math.ceil(Math.log2(Math.max(2, v))))); W = pot(w); H = pot(h); }
-      if (W === w && H === h) return source; const v = String(source.dataset && source.dataset.v || ""); let c = fitCache.get(source); if (c && c.width === W && c.height === H && c.dataset.v === v) return c;
-      const [cc, x] = cv(W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(source, 0, 0, W, H); cc.dataset.v = v; fitCache.set(source, cc); return cc;
+      const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height, [W, H] = fitSize(source); if (W === w && H === h) return source;
+      const [cc, x] = cv(W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(source, 0, 0, W, H); return cc;
     }
-    function upload(c, i, source) {
-      gl.activeTexture(gl.TEXTURE0 + i); let t = c.t[i]; if (t === blank) { t = c.t[i] = mkTex(); c.b[i] = 0; } gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); const s = fitted(source);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      if (i === 2) slopes(c, s.naturalWidth || s.width, s.naturalHeight || s.height); const n = (s.naturalWidth || s.width) * (s.naturalHeight || s.height) * 5.34; bytes += n - c.b[i]; c.b[i] = n; }
-    /* a long series does not fill the memory of the graphics card: beyond the budget, the layers that have not been shown for the longest time give their place back */
-    const BUDGET = 220e6; let stamp = 0;
-    function trim(keep) { if (bytes < BUDGET || cache.size < 9) return; const old = [...cache.entries()].filter(e => e[1] !== keep && stamp - e[1].at > 40).sort((a, b) => a[1].at - b[1].at); for (const [id] of old) { if (bytes < BUDGET * 0.8) break; drop(id); } }
+    /* sends a picture to the graphics card. px: its pixels when they were decoded beside the page */
+    function send(source, px) {
+      let e = texs.get(source); if (!e) { e = { t: mkTex(), w: 0, h: 0, b: 0, g: null, gb: 0, at: ++stamp, seen: new Map() }; texs.set(source, e); } const s = px || fitted(source); e.w = s.naturalWidth || s.width; e.h = s.naturalHeight || s.height;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (e.g) { gl.deleteTexture(e.g); e.g = null; bytes -= e.gb; e.gb = 0; } const n = e.w * e.h * 5.34; bytes += n - e.b; e.b = n; return e;
+    }
+    const NONE = [null, 0], slotOf = (l, i) => i === 0 ? [l.src, 0] : i === 1 ? (l.maskImg ? [l.maskImg, l.maskVersion | 0] : NONE) : i === 2 ? [l.analysis.canvas, 0] : i === 3 ? [l.analysis.canvas2, 0] : i === 4 ? (l.depthImg ? [l.depthImg, l.depthVersion | 0] : NONE) : (l.reliefImg ? [l.reliefImg, l.reliefVersion | 0] : NONE);
+    /* a picture painted in place (a zone under the brush) says so with its version, as this layer last saw it */
+    const old = (e, l, v) => { const s = e.seen.get(l.id); if (s === undefined) { e.seen.set(l.id, v); return false; } return s !== v; };
+    /* are the pictures of a card on the graphics card? Those that are not are decoded beside the page, then sent one at a time: the caller keeps what it shows and asks again */
+    function pictures(doc, o) {
+      let ok = true; for (const l of doc.layers) { if (!drawn(l, o)) continue; for (let i = 0; i < 6; i++) {
+        const [s] = slotOf(l, i); if (!s || texs.has(s)) continue; const w = s.naturalWidth || s.width, h = s.naturalHeight || s.height; if (w * h < 5e4) continue;
+        if (s.tagName === "IMG" && canBitmap) { ok = false; if (preps.has(s)) continue; preps.set(s, 1); const [W, H] = fitSize(s); bitmapOf(s, W, H).then(b => { if (!core.lost && !texs.has(s)) { send(s, b || undefined); sentAt = performance.now(); } if (b) b.close(); }).catch(e => console.warn(e)).then(() => { preps.delete(s); for (const f of core.onpic) f(s); }); continue; }
+        const now = performance.now(); if (now - sentAt < 10) { ok = false; continue; } const e = send(s); if (i === 2) slopes(e); sentAt = performance.now(); } } return ok;
+    }
+    /* a long series does not fill the memory of the graphics card: beyond the budget, the pictures that have not been shown for the longest time give their place back */
+    const BUDGET = 260e6; function free(s, e) { gl.deleteTexture(e.t); if (e.g) gl.deleteTexture(e.g); bytes -= e.b + e.gb; texs.delete(s); }
+    function trim() { if (bytes < BUDGET || texs.size < 9) return; const was = stamp - 60; for (const [s, e] of [...texs].filter(x => x[1].at < was).sort((a, b) => a[1].at - b[1].at)) { if (bytes < BUDGET * 0.8) break; free(s, e); } }
     function ensure(layer) {
-      let c = cache.get(layer.id);
-      if (!c) { c = { t: [blank, blank, blank, blank, blank, blank], b: [0, 0, 0, 0, 0, 0], version: -1, mv: -1, dv: -1, rv: -1, at: 0 }; cache.set(layer.id, c); } c.at = ++stamp;
-      /* a new version of a layer rarely changes its three pictures: trying a finish only changes one channel of the analysis. Each texture is sent again only when its own picture
-         is another one (the pictures of a layer are never redrawn in place: a change makes a new canvas) */
-      if (c.version !== layer.version || c.ar !== (layer.analysis.rev | 0)) { const a = layer.analysis; c.ar = a.rev | 0; if (c.s0 !== layer.src) { upload(c, 0, layer.src); c.s0 = layer.src; } if (c.s2 !== a.canvas) { upload(c, 2, a.canvas); c.s2 = a.canvas; } if (c.s3 !== a.canvas2) { upload(c, 3, a.canvas2); c.s3 = a.canvas2; } c.version = layer.version; }
-      if (c.mv !== layer.maskVersion && layer.maskImg) { if (layer.maskImg.dataset) layer.maskImg.dataset.v = String(layer.maskVersion); upload(c, 1, layer.maskImg); c.mv = layer.maskVersion; }
-      if (c.dv !== layer.depthVersion && layer.depthImg) { upload(c, 4, layer.depthImg); c.dv = layer.depthVersion; }
-      if (layer.reliefImg && c.rv !== (layer.reliefVersion || 0)) { upload(c, 5, layer.reliefImg); c.rv = layer.reliefVersion || 0; }
-      for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, c.t[i]); } gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, c.g || flat); trim(c);
+      const on = []; let g = flat; for (let i = 0; i < 6; i++) { const [s, v] = slotOf(layer, i); if (!s) { on.push(blank); continue; } let e = texs.get(s); if (!e || old(e, layer, v)) { e = send(s); e.seen.set(layer.id, v); } e.at = ++stamp; if (i === 2) { slopes(e); g = e.g || flat; } on.push(e.t); }
+      for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, on[i]); } gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, g); trim();
     }
-    function drop(id) { const c = cache.get(id); if (c) { c.t.forEach((t, i) => { if (t !== blank) gl.deleteTexture(t); bytes -= c.b[i]; }); if (c.g) { gl.deleteTexture(c.g); bytes -= c.gb || 0; } cache.delete(id); } }
+    function drop() {}
     function setBlend(mode) {
       gl.enable(gl.BLEND);
       if (mode === "screen") gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
@@ -124,11 +146,12 @@
     }
     /* draws a card, w by h pixels, on the canvas of the engine. It is read by the caller at once: the browser empties it afterwards */
     const keyOf = (layer, o, env) => { const m = layer.fx, view = (o.viewAll || layer.id === o.selectedId) ? o.view : 0, acc = m.accent > 0.5; return [m.pattern | 0, m.blend | 0, 0, m.mask | 0, acc ? m.accentMask | 0 : 0, m.reliefSrc | 0, m.depthSrc | 0, view | 0, (m.reliefZone === 3 && !layer.reliefImg) ? 0 : (m.reliefZone | 0), acc ? m.accentType | 0 : 0, env]; };
-    const drawn = (layer, o) => layer.visible && layer.src && layer.analysis && !(o.only && !o.only.includes(layer.id));
+    /* need(): what a layer lacks is asked for when it is first drawn, not when it is created (the back of a card nobody turned over is not made) */
+    const drawn = (layer, o) => { if (!layer.visible || (o.only && !o.only.includes(layer.id))) return false; if (core.need) core.need(layer, o); return !!(layer.src && layer.analysis); };
     /* asks for the programs of a card. True when they can all be used at once, without making the page wait */
     function warm(doc, o) { if (core.lost) return false; const env = o.env || 0; let ok = true; for (const l of doc.layers) if (drawn(l, o)) { const p = ask(keyOf(l, o, env)); p.t = ++tick; if (!ready(p)) ok = false; } if (o.view === 0 && !o.noCoat) { const p = ask([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); p.t = ++tick; if (!ready(p)) ok = false; } return ok; }
     function render(doc, o, w, h) {
-      if (core.lost) return false; if (o.async && !warm(doc, o)) return false; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h);
+      if (core.lost) return false; if (o.async) { const a = warm(doc, o), b = pictures(doc, o); if (!a || !b) return false; } core.turn++; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h);
       let st = o.clearColor || hexRgb(doc.fill || doc.stock || "#f6f3ec"); /* doc.fill: a printed colour behind the illustration; without it, the bare stock */ if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
       gl.disable(gl.BLEND); gl.clearColor(st[0], st[1], st[2], o.clearAlpha === undefined ? 1 : o.clearAlpha); gl.clear(gl.COLOR_BUFFER_BIT);
       const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); f1("uBeams", o.beams || 0); f1("uSharp", o.sharp != null ? o.sharp : IMG_SHARP); };
@@ -141,11 +164,12 @@
       const grain = o.grain != null ? o.grain : doc.id === "front" ? PAPER_GRAIN * PAPER_ON[0] : doc.id === "back" ? PAPER_GRAIN * 1.15 * PAPER_ON[1] : 0;
       if (((doc.coat || 0) > 0 || (o.beams || 0) > 0 || grain > 0) && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat || 0); f1("uGrain", grain); f1("uGrainMM", o.aspect > 0 ? fmtDims().h : 88); f1("uBeams", o.beams || 0); /* window light: a matte card still shows it, fainter */ f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* light is added (alpha 0); the window bands veil the print (alpha > 0) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
-    init(); return Object.assign(core, { render, warm, drop, cache, bytes: () => bytes });
+    if (gl2) { core.fence = () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return f; }; core.done = f => { if (!f || core.lost) return true; if (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(f); return true; }; }
+    init(); return Object.assign(core, { render, warm, pictures, drop, bytes: () => bytes, texs });
   }
 
   /* ---- image analysis: height, edges, saturation, subject, cavity, coarse depth ---- */
-  function flatten(src, W, H, blurPx) { const [c, x] = cv(W, H); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); if (blurPx > 0) x.filter = `blur(${blurPx}px)`; x.drawImage(src, 0, 0, W, H); x.filter = "none"; return x.getImageData(0, 0, W, H).data; }
+  function flatten(src, W, H, blurPx) { const [c, x] = cv(W, H); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); if (blurPx > 0) x.filter = `blur(${blurPx}px)`; x.drawImage(src.bmp || src, 0, 0, W, H); x.filter = "none"; return x.getImageData(0, 0, W, H).data; }
   function lumOf(d, n) { const out = new Float32Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) out[i] = (0.299 * d[j] + 0.587 * d[j+1] + 0.114 * d[j+2]) / 255; return out; }
   /* box blur with running sums: the cost does not grow with the radius */
   function boxBlur(a, W, H, R) {
@@ -289,16 +313,16 @@
     for (let i = 0; i < n; i++) { const t = Math.min(1, Math.max(0, (g[i] - 0.2) / 0.6)); out[i] = t * t * (3 - 2 * t); } return out;
   }
   /* a subject corrected by hand replaces the detection: white is the subject */
-  function subjOf(im, W, H) { const [c, x] = cv(W, H); x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, o = new Float32Array(W * H); for (let i = 0; i < o.length; i++) o[i] = d[i * 4] / 255; return boxBlur(o, W, H, 1); }
+  function subjOf(im, W, H) { const [c, x] = cv(W, H); x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.drawImage(im.bmp || im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, o = new Float32Array(W * H); for (let i = 0; i < o.length; i++) o[i] = d[i * 4] / 255; return boxBlur(o, W, H, 1); }
   /* What an analysis keeps for the shader: two card-sized pictures. Their heavy part (contours, subject, wide blurs, about nine tenths of the work) depends on the picture only;
      the blur chosen by the finish changes one channel. The heavy part is kept for the last few pictures: cards that share an illustration, and a card whose finish changes,
      only redo the light part. */
   const baseKeep = new Map();
+  /* the size at which a picture is analysed. lite: the example cards, shown small. A quarter of the pixels, a quarter of the work */
+  function anSize(src, lite) { const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, W = lite ? 512 : sw >= 900 ? 1024 : 768; return [W, Math.max(48, Math.min(2048, Math.round(W * sh / sw))), W / (sw >= 900 ? 1024 : 768)]; }
   function* analyzeBaseG(src, subjImg, lite) {
-    const sw = src.naturalWidth || src.width, shh = src.naturalHeight || src.height;
-    /* lite: the pictures of example cards, shown small (product tiles, the example of the home). A quarter of the pixels, a quarter of the work */
-    const W = lite ? 512 : sw >= 900 ? 1024 : 768, H = Math.max(48, Math.min(2048, Math.round(W * shh / sw))), bk = W / (sw >= 900 ? 1024 : 768);
-    const [c0, x0] = cv(W, H); x0.drawImage(src, 0, 0, W, H); const d0 = x0.getImageData(0, 0, W, H).data;
+    const [W, H, bk] = anSize(src, lite);
+    const [c0, x0] = cv(W, H); x0.drawImage(src.bmp || src, 0, 0, W, H); const d0 = x0.getImageData(0, 0, W, H).data;
     const n = W * H, A = new Float32Array(n), S = new Float32Array(n); let hasAlpha = false;
     for (let i = 0; i < n; i++) { const j = i * 4; A[i] = d0[j+3] / 255; if (A[i] < 0.98) hasAlpha = true; const mx = Math.max(d0[j], d0[j+1], d0[j+2]), mn = Math.min(d0[j], d0[j+1], d0[j+2]); S[i] = mx < 6 ? 0 : (mx - mn) / mx * A[i]; }
     /* the first step hands over what is known at once (size, pixels, transparency): enough to show the picture while the rest is worked out */

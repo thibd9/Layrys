@@ -8,6 +8,15 @@ Tout tourne dans le navigateur, sans serveur. Le travail est enregistré sur l'a
 
 La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Présentation), sans ordre imposé : on voit où l'on est et tout est à un clic. Sur téléphone, les quatre espaces sont en bas de l'écran et leurs pages en onglets.
 
+L'accueil est un espace de travail : la carte en cours, l'état de chaque étape, les cartes de la série, douze finitions et douze maquettes à poser d'un clic. Sous la carte, une bande montre toute la série ; tout en bas, une ligne d'état donne le format, le carton, la résolution de l'image et le contrôle avant impression.
+
+Outils communs à toutes les pages :
+
+- **Ctrl K** cherche partout : pages, actions, cartes, finitions, maquettes, lumières, exports, styles enregistrés.
+- Chaque curseur accepte une **valeur tapée** (clic sur le chiffre) ; un double-clic sur son nom rend la valeur d'origine. Les réglages modifiés sont signalés et se réinitialisent d'un coup.
+- **Copier / Coller** (Ctrl Alt C, Ctrl Alt V) porte une finition, sa zone et ses réglages d'un calque ou d'une carte à l'autre.
+- **Styles** : une finition réglée s'enregistre sous un nom, reste sur l'appareil et suit le fichier de projet.
+
 **Carte**
 
 - **Format** : cinq formats (TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
@@ -49,7 +58,7 @@ node tools/check.js
 ```
 
 - `tools/gen_body.py` génère `src/body.html` (structure de la page, icônes).
-- `build.py` assemble `src/head.html`, `src/body.html` et les modules JavaScript en `index.html` (autonome) et `page.html` (fragment).
+- `build.py` assemble `src/head.html`, `src/ui.css`, `src/body.html` et les modules JavaScript en `index.html` (autonome) et `page.html` (fragment).
 - `tools/check.js` vérifie la syntaxe de l'ensemble et les identifiants utilisés.
 
 ## Tester
@@ -85,6 +94,10 @@ Sans carte graphique (accélération coupée dans le navigateur), l'app s'en ape
 | Fichier | Rôle |
 | --- | --- |
 | `shader.js`, `engine.js` | rendu WebGL de la carte (un petit programme compilé par type de calque), analyse de l'image, masques |
+| `ui.css` | toute l'interface : couleurs, champs, panneaux, pages, thèmes clair et sombre, tailles d'écran |
+| `pics.js` | images : lecture et analyse hors de la page (worker), vignettes |
+| `fxthumbs.js` | planche des vignettes de finitions, produite par `tools/gen_fx.js` |
+| `home.js`, `pro.js` | accueil, bande des cartes, ligne d'état ; valeurs tapées, styles, copier-coller, recherche |
 | `data.js`, `assets.js` | finitions, formats, illustrations d'exemple, dos officiel |
 | `app.js`, `extras.js` | logique de l'application, calques, éditeur de zone, série |
 | `mock3d.js`, `mock_ui.js`, `mockups.js` | scènes des maquettes, premier moteur 3D et interface |
@@ -95,7 +108,6 @@ Sans carte graphique (accélération coupée dans le navigateur), l'app s'en ape
 | `moves.js`, `studio.js`, `video.js` | mouvements des cartes, scène d'animation, fichiers vidéo (MP4 et WebM) |
 | `thumbs.js` | vignettes des maquettes, refaites par `tools/gen_thumbs.js` avec le moteur 3D de l'app |
 | `create.js`, `help.js`, `stack.js`, `tour.js`, `gallery.js` | cadre et texte, aides, pile de calques, guide, bibliothèque |
-| `home.js` | accueil (carte rendue en direct, les quatre espaces, cartes de la série) et barre latérale |
 | `dielines.js`, `pdf.js`, `print.js` | plans de découpe et fichiers d'impression |
 
 Les dossiers `src/v7`, `src/v10`, `src/v11` contiennent d'anciennes versions dont `gen_body.py` reprend encore des fragments.
