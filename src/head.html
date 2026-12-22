@@ -12,7 +12,7 @@
   --hot: linear-gradient(135deg, #ff6a00 0%, #ff961f 55%, #ffc24a 100%); --hot-ink: #261200;
   --rail: #17150f; --rail-ink: #f4f1ea; --rail-muted: #a8a294; --rail-line: #2e2b22;
   --stage: #dcd9d1; --stage-2: #efede7; --stage-ink: #26231b; --stage-muted: #6a655a; --stage-chip: rgba(255,255,255,.72); --stage-line: rgba(24,22,15,.12); --stage-dot: rgba(24,22,15,.07);
-  --ok: #1c8048; --ok-soft: #e2f4e8; --warn: #b85f00; --warn-soft: #fdeed7; --err: #c2372a; --err-soft: #fbe5e1;
+  --ok: #17703d; --ok-soft: #e2f4e8; --warn: #985000; --warn-soft: #fdeed7; --err: #c2372a; --err-soft: #fbe5e1;
   --p-foil: #c08a1e; --p-holo: #7a5cf0; --p-varnish: #1e9bb0; --p-emboss: #6f7a8c; --p-ink: #d23c97; --p-none: #9a9486;
   --shadow: 0 1px 2px rgba(30,24,10,.05), 0 6px 18px -10px rgba(30,24,10,.18); --shadow-pop: 0 2px 4px rgba(30,24,10,.06), 0 18px 44px -14px rgba(30,24,10,.32);
   --radius: 12px; --radius-s: 8px;
@@ -94,7 +94,7 @@ kbd { font-family: var(--font-body); font-size: 11px; font-weight: 600; border: 
 .btn.icon { width: 34px; padding: 0; } .btn.ghost { border-color: transparent; background: transparent; } .btn.ghost:hover { background: var(--surface-3); }
 .link-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 6px; border-radius: 6px; font-weight: 600; font-size: 12.5px; color: var(--ink); cursor: pointer; }
 .link-btn:hover { background: var(--surface-3); } .link-btn.muted { color: var(--muted); font-weight: 500; }
-.link { background: none; border: 0; padding: 0; color: var(--sel); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--sel-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .seg { display: inline-flex; background: var(--surface-3); border-radius: 9px; padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { border: 0; background: transparent; padding: 5px 11px; border-radius: 7px; font-weight: 600; font-size: 12.5px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .seg button:hover { color: var(--ink); }
@@ -442,7 +442,6 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .lightbar { display: grid; grid-template-columns: minmax(150px, 1.25fr) repeat(4, minmax(0, 1fr)) auto; gap: 6px 14px; align-items: end; padding: 9px 12px 10px; border-top: 1px solid var(--line); }
 .lightbar .field select { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
 .lightpanel { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)) minmax(0, 1fr); gap: 6px 14px; align-items: end; padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
-@media (max-width: 1300px) { .lightbar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .lightbar, .lightpanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .reliefzone { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
 .lighthandle { position: absolute; z-index: 6; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: radial-gradient(circle at 38% 34%, #fff 0 22%, #ffd77a 62%, #ff9a1f 100%); box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 18px 4px rgba(255,200,90,.55); cursor: grab; touch-action: none; transform: translateZ(24px); }
@@ -454,8 +453,8 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .crbox__del { display: none; position: absolute; right: -12px; top: -12px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--sel); color: #fff; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
 .crbox.is-picked .crbox__del { display: inline-flex; }
 .crbox__del .ic { width: 13px; height: 13px; }
-.hint { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 6px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--faint); font: 700 10px/1 var(--font-body); cursor: help; vertical-align: 1px; flex: none; }
-.hint::after { content: ""; position: absolute; inset: -7px; }
+.hint { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-left: 6px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--muted); font: 700 11px/1 var(--font-body); cursor: help; vertical-align: 1px; flex: none; }
+.hint::after { content: ""; position: absolute; inset: -5px; }
 .hint:hover, .hint[aria-expanded="true"] { color: var(--sel); border-color: var(--sel); }
 .flabel { display: inline-flex; align-items: center; }
 .hintpop { position: fixed; z-index: 200; max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.45; font-weight: 500; box-shadow: var(--shadow-pop); pointer-events: none; }
@@ -500,7 +499,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .stcard i { position: absolute; left: 0; bottom: 0; min-width: 20px; padding: 1px 5px; border-radius: 0 6px 0 5px; background: var(--sel); color: #fff; font: 700 11.5px/1.5 var(--font-body); font-style: normal; text-align: center; }
 .stsw { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border-radius: 50%; border: 1px solid rgba(128,128,128,.5); vertical-align: -2px; }
 .stfx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-#stSide.is-busy .crstep:not(:last-child) { opacity: .5; pointer-events: none; }
+#stSide.is-busy .inspnav, #stSide.is-busy .inspflow { opacity: .5; pointer-events: none; }
 @media (min-width: 981px) and (min-height: 560px) {
   #page-studio { overflow: hidden; display: flex; flex-direction: column; }
   #page-studio > .work { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 420px; gap: 14px; }
@@ -877,8 +876,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 @media (max-width: 520px) { .fxrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .fxt, .hero__try button { transition: none; } .fxt:hover { transform: none; } }
 /* ---- v66: the options under the stage hold on one line ---- */
-.stagebar .check { white-space: nowrap; } #beamsAmt:disabled { opacity: .4; } .beamsgrp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #lightMenu + .stagebar { column-gap: 8px; }
-#lightMenu + .stagebar { flex-wrap: wrap; row-gap: 6px; } #lightMenu + .stagebar > .spacer { display: none; } #lightMenu + .stagebar .angle span { min-width: 0; }
+.stagebar .check { white-space: nowrap; } #beamsAmt:disabled { opacity: .4; } .beamsgrp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } 
 /* ---- v67: an empty card says so, with the way to the Illustration step; the home marks its example card ---- */
 .emptynote { flex: none; display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 9px 12px 9px 14px; border: 1px solid var(--sel); border-radius: 12px; background: var(--sel-soft); color: var(--sel-ink); font-size: 13.5px; font-weight: 500; }
 .emptynote[hidden] { display: none; } .emptynote > svg { flex: none; } .emptynote > span { flex: 1; min-width: 0; }
@@ -903,7 +901,6 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .stage__mode[hidden] { display: none; }
 .stage__mode button { min-height: 30px; padding: 3px 11px; font-size: 12.5px; }
 #stagePanel[data-step="image"] #panMode, #stagePanel[data-step="image"] #fxTag { display: none; }
-#stagePanel[data-step="image"] #lightMenu + .stagebar > .angle, #stagePanel[data-step="image"] #flipBtn, #stagePanel[data-step="image"] #hoverTiltLbl, #stagePanel[data-step="image"] #autoRotLbl, #stagePanel[data-step="image"] .beamsgrp, #stagePanel[data-step="image"] .lightbar { display: none; }
 .stage.img-grabbing, .stage.img-grabbing * { cursor: grabbing !important; }
 .imgbox { position: absolute; z-index: 4; box-sizing: border-box; border: 1.5px dashed rgba(255,255,255,.75); outline: 1px dashed rgba(0,0,0,.45); outline-offset: -3px; pointer-events: none; transform-origin: 50% 50%; }
 .imgbox[hidden] { display: none; }
@@ -1033,7 +1030,7 @@ button.plrow__main { cursor: pointer; } button.plrow__main:hover { background: v
 .srow--head { padding-top: 2px; padding-bottom: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); border-radius: 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .srow:not(.srow--head):hover { background: var(--surface-2); }
 .srow[aria-current="true"], .srow[aria-current="true"]:hover { background: var(--sel-soft); border-color: color-mix(in srgb, var(--sel) 45%, transparent); }
-.srow__ord { display: grid; gap: 1px; } .srow__ord button, .srow__ic { width: 28px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
+.srow__ord { display: grid; gap: 1px; } .srow__ord button, .srow__ic { width: 28px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .srow__ic { width: 32px; height: 32px; border-radius: 8px; } .srow__ord button:hover:not(:disabled), .srow__ic:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); } .srow__ord button:disabled, .srow__ic:disabled { opacity: .3; }
 .srow__num { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .srow__img { position: relative; width: 50px; aspect-ratio: var(--card-aspect, .716); padding: 0; overflow: hidden; border: 0; border-radius: 5px; background: var(--surface-3); color: var(--muted); display: grid; place-items: center; box-shadow: 0 6px 12px -8px rgba(0,0,0,.5); }
@@ -1163,10 +1160,6 @@ button.plrow__main { cursor: pointer; } button.plrow__main:hover { background: v
 .tour__resume:focus-visible, .tour__pillx:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
 @media (min-width: 981px) { :root:not([data-rail="min"]) .tour__pill { left: 272px; } }
 @media (max-width: 980px) { .tour__pill { left: 16px; bottom: 76px; } .tour.is-right .tour__card { right: 16px; } }
-.tutooffer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 13px 16px 13px 14px; border: 1px solid color-mix(in srgb, var(--sel) 32%, var(--line)); border-radius: 18px; background: var(--sel-soft); }
-.tutooffer__ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--sel); } .tutooffer__ic svg { width: 22px; height: 22px; }
-.tutooffer p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); } .tutooffer .row { flex-wrap: nowrap; }
-@media (max-width: 760px) { .tutooffer { grid-template-columns: auto minmax(0, 1fr); } .tutooffer .row { grid-column: 1 / -1; flex-wrap: wrap; } }
 .tutoblock__h { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: start; justify-content: space-between; } .tutoblock__h > div:first-child { flex: 1 1 420px; min-width: 0; display: grid; gap: 6px; }
 .tutoblock__st { margin: 0; font-size: 13px; font-weight: 600; color: var(--sel-ink); }
 .tutochaps { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 16px; }
@@ -1180,7 +1173,6 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 .seg button { min-height: 28px; }
 .imgsec__h .seg button { min-height: 28px; height: 28px; padding-block: 2px; }
 .imgsec__h .seg { height: 34px; align-items: center; }
-@media (min-width: 1301px) and (max-width: 1560px) { .lightbar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .lights { padding-right: 40px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
 @media (min-width: 981px) and (max-width: 1500px) { #stagePanel > .stagebar { gap: 6px; padding-inline: 10px; } #viewsRow button { padding-inline: 6px; } .cardnav button { padding-inline: 6px; } .cardnav #cardNavName { max-width: 170px; padding-inline: 8px; } }
 /* ---- v68: sidebar and header. No Accueil button: the logo leads home. The five steps are a numbered path (done = check, here = orange); the tools are quieter.
@@ -1337,4 +1329,44 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 }
 /* comparing adds a selector to the bar: it wraps rather than cutting the card name */
 #stagePanel > .stagebar:has(#cmpWith:not([hidden])) { flex-wrap: wrap; row-gap: 6px; } #stagePanel > .stagebar:has(#cmpWith:not([hidden])) > .cardnav { flex: 0 0 auto; }
+/* ---- v69: ergonomics. The card first: one row of controls under it, the lamp folded behind a button, no drawer.
+   Illustration keeps its framing tools in sight, printing keeps its export button in sight, messages never cover a control. ---- */
+.stagefoot { gap: 8px 12px; } .stagefoot .angle span { min-width: 74px; }
+.lampsel { position: relative; display: inline-flex; align-items: center; color: var(--muted); } .lampsel svg { position: absolute; left: 9px; pointer-events: none; } .lampsel select { width: 172px; min-height: 32px; padding: 3px 26px 3px 31px; font-size: 13px; color: var(--ink); }
+#lightMore[aria-expanded="true"] { background: var(--sel-soft); border-color: var(--sel); color: var(--sel-ink); }
+.lightbar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; padding: 10px 14px 8px; background: var(--surface-2); }
+.lightbar__opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 13px; } .lightbar__opts .check { white-space: nowrap; } .lightbar__opts .spacer { flex: 1; } .lightbar__opts #beamsAmt { width: 90px !important; }
+#footHint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #footHint:empty { display: none; }
+#stagePanel[data-step="image"] .lampsel, #stagePanel[data-step="image"] #lightMore, #stagePanel[data-step="image"] .angle, #stagePanel[data-step="image"] #flipBtn, #stagePanel[data-step="image"] .lightbar, #stagePanel[data-step="image"] .lightpanel { display: none; }
+#stagePanel[data-step="image"] .stagefoot .spacer { display: none; } #stagePanel[data-step="image"] #footHint { flex: 1; }
+/* the handles of the picture stay free: the zoom tools stand on the side, the hint goes under the card */
+#stagePanel[data-step="image"] .stage__zoom { flex-direction: column; top: 50%; transform: translateY(-50%); } #stagePanel[data-step="image"] .stage__zoom output { min-width: 0; font-size: 11px; padding: 3px 0; }
+#stagePanel[data-step="image"] .stage__info, #stagePanel[data-step="image"] .stage__hint { display: none; }
+.imggrid.is-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-height: 176px; overflow-y: auto; padding: 4px 4px 5px; margin: 0 -4px; scrollbar-width: thin; }
+.imggrid.is-strip .gtile { gap: 3px; } .imggrid.is-strip .gtile__meta span, .imggrid.is-strip .gtile__tag { display: none; } .imggrid.is-strip .gtile__meta b { font-size: 11px; font-weight: 500; color: var(--muted); }
+.imggrid.is-strip .gtile[aria-selected="true"] b { color: var(--ink); font-weight: 600; }
+.imggrid.is-strip .gtile__acts { right: 3px; top: 3px; left: 3px; gap: 2px; justify-content: space-between; } .imggrid.is-strip .gtile__acts button { width: 24px; height: 24px; }
+/* layers: what repeats is folded, the finishes come into sight without scrolling */
+#insp .pfiles { padding: 0; border: 0; background: none; gap: 5px 6px; } .pfiles__t { flex: 0 0 auto; margin-right: 2px; }
+#layerProps:not([open]) { display: none; } #insp .isec[data-pane="layers"] { padding-bottom: 14px; }
+.fxnow:has(#fxNone[hidden]) .slider { display: none; }
+/* printing: check and export at the foot of the column, always visible */
+.plx__bar { position: sticky; bottom: 0; z-index: 3; display: grid; gap: 9px; padding: 11px 14px 13px; box-shadow: 0 -14px 26px -18px rgba(0,0,0,.55); } .plx__bar .btn.big { width: 100%; justify-content: center; }
+.plx__bart { display: flex; align-items: center; gap: 10px; min-width: 0; } .plx__bart .note { min-width: 0; font-size: 12px; } .plx__bart .badge { flex: none; cursor: pointer; }
+@media (max-width: 760px) { .plx__bar { bottom: 72px; } }
+.home__mine { display: grid; gap: 14px; }
+#pageNext { border-color: var(--line-2); color: var(--ink); }
+.toast { text-align: center; }
+.plx__bart .badge { min-height: 26px; }
+:root:not([data-theme="dark"]) .mock__foot .mock__hint { color: #615c53; }
+:root:not([data-theme="dark"]) .srow__sub em, :root:not([data-theme="dark"]) .gtile__tag { background: #b54400; }
+.stpane { display: grid; gap: 11px; padding: 14px; align-content: start; }
+.stbar { flex: none; display: grid; gap: 7px; padding: 11px 14px 13px; border-top: 1px solid var(--line); background: var(--surface); } .stbar .row { flex-wrap: nowrap; } .stbar .btn { flex: 0 0 auto; justify-content: center; } .stbar .btn.primary { flex: 1; } .stbar .note:empty { display: none; }
+/* every light is in sight: nothing hides past the edge of the row */
+#mkLights { flex-wrap: wrap; overflow: visible; padding-right: 12px; -webkit-mask-image: none; mask-image: none; } #mkLights .sep { display: none; }
+.lampsel select { text-overflow: ellipsis; }
+@media (max-width: 1180px) { .stagefoot { gap: 6px 8px; } .lampsel select { width: 146px; font-size: 12.5px; } #lightMore, .stagefoot #flipBtn { font-size: 0; gap: 0; padding-inline: 9px; min-height: 32px; } .stagefoot .angle span { min-width: 58px; }
+  .lightbar .hint, .lightbar .slider output { display: none; } .lightbar { gap: 6px 14px; padding: 8px 12px 6px; } .lightbar__opts { gap: 4px 12px; } .lightbar__opts .spacer { display: none; } .lightbar__opts #beamsAmt { width: 56px !important; } }
+@media (max-width: 760px) { .top__right { margin-left: auto; } .stagefoot { flex-wrap: wrap; } .lightbar .slider output { display: block; } }
+@media (max-width: 760px) { .lightbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .imggrid.is-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 </style>

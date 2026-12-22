@@ -290,7 +290,7 @@
   function selectFormat(id) { project.formatId = id; const f = fmt(); project.pack.packs = f.pack.packs; project.pack.cards = f.pack.cards; $("#packsPerBox").value = f.pack.packs; $("#cardsPerPack").value = f.pack.cards; applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
   function applyCardWidth() {
     const d = fmtDims(); const a = d.w / d.h; const bw = bench.clientWidth || 640; const bh = Math.max(170, (bench.clientHeight || 620) - 96);
-    let w = Math.min(bw - 70, bench.classList.contains("is-fs") ? 1600 : (a >= 1 ? 620 : 520), bh * a);
+    let w = Math.min(bw - (ui.page === "image" ? 128 : 70), bench.classList.contains("is-fs") ? 1600 : (a >= 1 ? 620 : 520), bh * a);
     if (ui.marks) w = Math.min(w, (bw - 56) * 0.72, bh * a * 0.72);
     const px = Math.max(120, Math.round(w)); card.style.setProperty("--card-w", px + "px"); protect.style.setProperty("--card-w", px + "px");
     const ppm = px / d.w; card.style.setProperty("--thick", Math.max(1.5, 0.33 * ppm).toFixed(2) + "px"); card.style.setProperty("--bleed-px", (project.print.bleed * ppm).toFixed(2) + "px"); drawMarks(ppm);
@@ -324,7 +324,7 @@
   }
   window.addEventListener("resize", () => { resize(); ui.dirty = true; });
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { resize(); ui.dirty = true; }); ro.observe(bench); ro.observe(card); }
-  document.addEventListener("input", () => { ui.dirty = true; }); document.addEventListener("change", () => { ui.dirty = true; }); document.addEventListener("click", () => { ui.dirty = true; });
+  document.addEventListener("input", () => { ui.dirty = true; }); document.addEventListener("change", () => { ui.dirty = true; }); document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#stTabs")) return; /* these tabs only change what the panel shows */ ui.dirty = true; });
 
   /* ---- popovers and menus ---- */
   const POPS = [["#helpBtn", "#helpPop"], ["#exportBtn", "#exportMenu"], ["#layerBtn", "#layerMenu"], ["#lookBtn", "#lookPop"]];
@@ -549,7 +549,7 @@
     if (ui.perf !== "auto" || ui.autoLow || document.hidden || !(dt > 0) || dt > 400) { perf.sum = 0; perf.n = 0; return; } perf.sum += dt; perf.n++;
     if (perf.n < 20 && perf.sum < 1500) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
     if (avg > 90) perf.score += 2; else if (avg > 45) perf.score++; else if (avg < 28) perf.score = Math.max(0, perf.score - 1);
-    if (perf.score >= 3) { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Tu peux le changer dans le menu Affichage, en haut à droite."); }
+    if (perf.score >= 3) { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Réglage : Affichage, en bas à gauche."); }
   }
   { let v = "auto", a = ""; try { v = localStorage.getItem("layrys-perf") || "auto"; a = localStorage.getItem("layrys-perf-auto") || ""; } catch (e) {} ui.perf = PERF_TXT[v] && v !== "autoLow" ? v : "auto"; if (params.get("perf") === "low") ui.perf = "fluid"; else if (params.get("perf") === "high") ui.perf = "quality";
     /* a slow machine found earlier starts light at once; the measure is taken again after a week */
@@ -598,7 +598,7 @@
   /* navigation by spaces: each space is named after what is worked on; a space with several pages shows them as tabs in the header and remembers the last one */
   const SPACES = { carte: ["format", "image", "atelier", "creation"], serie: ["serie"], plans: ["plans"], presenter: ["maquettes", "studio"] };
   const SPACE_NAME = { carte: "Carte", serie: "Série", plans: "Impression", presenter: "Présenter" };
-  const NEXT_PAGE = { format: "image", image: "atelier", atelier: "serie", serie: "plans" };
+  const NEXT_PAGE = { format: "image", image: "atelier", atelier: "serie", creation: "serie", serie: "plans" };
   const spaceOf = p => { for (const k in SPACES) if (SPACES[k].includes(p)) return k; return ""; };
   function spaceTab(k) { let t = ""; try { t = localStorage.getItem("layrys-tab-" + k) || ""; } catch (e) {} return SPACES[k].includes(t) ? t : SPACES[k][0]; }
   function setPage(p) {
@@ -705,7 +705,7 @@
   function renderPreflight() {
     const el = $("#preflight"); el.innerHTML = ""; const items = preflightItems(false); let warn = 0;
     for (const it of items) { const r = document.createElement("div"); r.className = it.level; const i = document.createElement("i"); const sp = document.createElement("span"); sp.textContent = it.text; r.append(i, sp); el.append(r); if (it.level === "warn") warn++; }
-    const badge = $("#preBadge"); badge.textContent = warn ? `${warn} point${warn > 1 ? "s" : ""} à vérifier` : "Prêt"; badge.className = "badge " + (warn ? "warn" : "ok");
+    const badge = $("#preBadge"); badge.textContent = warn ? `${warn} point${warn > 1 ? "s" : ""} à vérifier` : "Prêt"; badge.className = "badge " + (warn ? "warn" : "ok"); { const b2 = $("#plBarBadge"); if (b2) { b2.textContent = badge.textContent; b2.className = badge.className; } }
     const ps = $("#passes"); ps.innerHTML = ""; for (const st of fabricationSteps()) { const li = document.createElement("li"); li.textContent = st; ps.append(li); }
   }
 
@@ -783,7 +783,7 @@
   function previewFx(id) { const L = sel(); if (!L || !L.src || ui.pv || L.presetId === id) return; ui.pv = { layer: L, fx: L.fx, presetId: L.presetId, analysis: L.analysis, baseScale: ui.baseScale, tag: $("#fxname").textContent }; applyPreset(L, id); const p = PRESET_BY_ID[id]; $("#fxname").textContent = "Aperçu : " + (p ? p.label : ""); ui.dirty = true; }
   function endPreview() { const s = ui.pv; if (!s) return; ui.pv = null; s.layer.fx = s.fx; s.layer.presetId = s.presetId; if (s.layer.analysis !== s.analysis) { s.layer.analysis = s.analysis; s.layer.version++; } ui.baseScale = s.baseScale; $("#fxname").textContent = s.tag; ui.dirty = true; }
   function mlSync() {
-    const on = ui.light === "manual"; $("#lightPanel").hidden = !on; const hd = $("#lightHandle"); if (hd) { hd.hidden = !on; hd.style.left = ML.x + "%"; hd.style.top = ML.y + "%"; }
+    const on = ui.light === "manual"; $("#lightPanel").hidden = !on || $("#lightBar").hidden; const hd = $("#lightHandle"); if (hd) { hd.hidden = !on; hd.style.left = ML.x + "%"; hd.style.top = ML.y + "%"; }
     const ls = $("#lightSel"); if (!ls.options.length) { const names = { follow: "Suit le curseur", fixed: "Fixe", anim: "Animée", env: "Spéciale" }; let grp = null, last = ""; for (const [id, label, , def] of LIGHTS) { const k = def.env ? "env" : def.kind; if (k !== last) { grp = document.createElement("optgroup"); grp.label = names[k] || k; ls.append(grp); last = k; } const op = document.createElement("option"); op.value = id; const t = label.replace("Fixe · ", "").replace("Animée · ", ""); op.textContent = t.charAt(0).toUpperCase() + t.slice(1); grp.append(op); } }
     ls.value = ui.light; const set = (id, v, t) => { $("#" + id).value = v; $("#o-" + id).value = t; };
     set("mlX", ML.x, Math.round(ML.x) + " %"); set("mlY", ML.y, Math.round(ML.y) + " %"); set("mlS", Math.round(ML.soft * 100), ML.soft < 0.12 ? "nette" : ML.soft < 0.5 ? "douce" : "très diffuse"); set("mlZ", Math.round(ML.z * 100), ML.z < 0.6 ? "rasante" : ML.z > 1.6 ? "haute" : "moyenne"); set("mlP", Math.round(ML.power * 100), Math.round(ML.power * 100) + " %"); set("mlW", Math.round(ML.warm * 100), ML.warm > 0.15 ? "chaude" : ML.warm < -0.15 ? "froide" : "neutre");
@@ -816,8 +816,10 @@
   }
 
   /* ---- export, project, autosave ---- */
-  let toastTimer = null; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800); }
-  function toastUndo(msg, back) { const t = $("#toast"); t.textContent = msg + " "; const b = document.createElement("button"); b.type = "button"; b.className = "toast__act"; b.textContent = "Annuler"; b.addEventListener("click", () => { t.hidden = true; back(); }); t.append(b); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 9000); }
+  /* a message sits over the picture, under its toolbar: it never covers a button. Pages without a picture keep it at the foot of the window */
+  function toastPlace(t) { const s = $$("#bench, #mkStage, #stView").find(e => e.getClientRects().length); t.style.left = t.style.top = t.style.bottom = t.style.maxWidth = ""; if (!s || innerWidth <= 760) return; const r = s.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight - 160 || r.width < 260) return; t.style.left = Math.round(r.left + r.width / 2) + "px"; t.style.top = Math.round(r.top + 58) + "px"; t.style.bottom = "auto"; t.style.maxWidth = Math.round(r.width - 32) + "px"; }
+  let toastTimer = null; function toast(msg) { const t = $("#toast"); t.textContent = msg; toastPlace(t); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800); }
+  function toastUndo(msg, back) { const t = $("#toast"); t.textContent = msg + " "; const b = document.createElement("button"); b.type = "button"; b.className = "toast__act"; b.textContent = "Annuler"; b.addEventListener("click", () => { t.hidden = true; back(); }); t.append(b); toastPlace(t); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 8000); }
   document.addEventListener("change", e => { const el = e.target; if (!el || el.tagName !== "INPUT" || el.type !== "number") return; const mn = el.min !== "" ? +el.min : -Infinity, mx = el.max !== "" ? +el.max : Infinity; let v = el.value.trim() === "" ? NaN : +el.value; if (!isFinite(v)) v = el.defaultValue !== "" && isFinite(+el.defaultValue) ? +el.defaultValue : (isFinite(mn) ? mn : 0); v = Math.min(mx, Math.max(mn, v)); if (String(v) !== el.value) el.value = String(v); }, true);
   async function saveFile(name, data) { 
     if (window.claude && typeof window.claude.use === "function") { const dl = await window.claude.use("downloads").catch(() => null); if (dl) { try { await dl.save({ filename: name, data }); toast("Enregistré : " + name); } catch (e) { if (!e || e.code !== "declined") toast("Enregistrement indisponible ici"); } return; } }
@@ -917,7 +919,10 @@
     hd.addEventListener("keydown", e => { const k = e.key, st = e.shiftKey ? 10 : 2; if (k === "ArrowLeft") ML.x = clamp(ML.x - st, -40, 140); else if (k === "ArrowRight") ML.x = clamp(ML.x + st, -40, 140); else if (k === "ArrowUp") ML.y = clamp(ML.y - st, -40, 140); else if (k === "ArrowDown") ML.y = clamp(ML.y + st, -40, 140); else return; e.preventDefault(); e.stopPropagation(); mlApply(); });
     for (const [id, fn] of [["mlX", v => { ML.x = v; }], ["mlY", v => { ML.y = v; }], ["mlS", v => { ML.soft = v / 100; }], ["mlZ", v => { ML.z = v / 100; }], ["mlP", v => { ML.power = v / 100; }], ["mlW", v => { ML.warm = v / 100; }]]) $("#" + id).addEventListener("input", e => { fn(+e.target.value); mlApply(); });
     $("#mlReset").addEventListener("click", () => { Object.assign(ML, { x: 30, y: 22, z: 1, warm: 0, power: 1, soft: 0.2 }); mlApply(); });
-    $("#lightSel").addEventListener("change", e => setLight(e.target.value));
+    $("#lightSel").addEventListener("change", e => { setLight(e.target.value); if (e.target.value === "manual") lightFold(true); });
+    /* the lamp settings stay folded: the card keeps the room */
+    const lightFold = v => { $("#lightBar").hidden = !v; $("#lightMore").setAttribute("aria-expanded", String(v)); try { localStorage.setItem("layrys-lightbar", v ? "1" : ""); } catch (e) {} mlSync(); };
+    { let v = false; try { v = localStorage.getItem("layrys-lightbar") === "1"; } catch (e) {} $("#lightMore").addEventListener("click", () => lightFold($("#lightBar").hidden)); lightFold(v); }
     $("#reliefZone").addEventListener("change", e => { const l = sel(); if (!l) return; const v = +e.target.value; if (v === 3 && !l.reliefImg) { openMaskEditor("relief"); return; } l.fx.reliefZone = v; ui.dirty = true; invalidateThumbs(); commit(); });
     $("#reliefDetect").addEventListener("click", () => openMaskEditor("relief", "detect"));
     $("#reliefPaint").addEventListener("click", () => openMaskEditor("relief"));

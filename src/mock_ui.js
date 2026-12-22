@@ -304,6 +304,8 @@
       const warm = all.filter(i => MK.scene.slots[i].warm && !MK.texReady.has(mkTexKey(i, cam))); MK.warmLeft = warm.length; if (!MK.queue.length && warm.length && !MK.animating) MK.queue.push(warm[0]);
       let budget = ui.low ? 1 : (MK.ft > 0.026 ? 1 : MK.ft > 0.02 ? 2 : 3); if (MK.animating) budget = 1; if (fresh.length) budget = Math.max(budget, Math.min(fresh.length, MK.animating ? 2 : (ui.low ? 2 : 4)));
       while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, lt, MK.packAspect || p.boosterW / p.boosterH, ui.low ? 384 : 512, ui.low ? 768 : 1024); } else if (MK.scene.slots[i]) mkRenderSlot(i, cam, lt); }
+      /* first opening: the picture of the card and the preparation of the 3D scene are both slow. When the first took long, the scene waits for the next frame, so the page answers in between */
+      if (!MK.drawn) { MK.drawn = true; if (performance.now() - f0 > 80) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; } }
       /* if the three.js engine fails while drawing, the product goes back to the first engine instead of leaving an empty stage */
       try { MK.r.draw(MK.scene, v, lt); MK.dirty = false; } catch (e) { if (MK.r !== MK.r3 || MK.fail3) throw e; console.error(e); MK.fail3 = true; mockBuild(false); MK.dirty = true; }
       if (warmOnly) { const cost = performance.now() - f0; MK.warmNext = performance.now() + (cost > 24 ? Math.min(500, cost * 1.5) : 0); }

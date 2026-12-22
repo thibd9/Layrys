@@ -120,6 +120,7 @@
     box.append(el("p", "pll__g", "Avec le dossier"));
     for (const [key, name, sub, file] of PL_EXTRA) row(key, name, sub, n > 1 && key === "pdf" ? "serie_pret-a-imprimer.pdf" : file, icon(key === "pdf" ? "proof" : key === "reperes" ? "target" : key === "plan/carte" ? "scissors" : "booster"), "", false);
     $("#plNote").textContent = n > 1 ? `Ce choix vaut pour les ${n} cartes de la série. La fiche technique liste les fichiers réellement exportés.` : "La fiche technique du dossier liste les fichiers réellement exportés.";
+    { const b = $("#plBarBadge"); if (b && !b.dataset.on) { b.dataset.on = "1"; b.addEventListener("click", () => { const p = $("#preAcc"); if (p) p.scrollIntoView({ block: "start", behavior: "smooth" }); }); } }
     $("#plSummary").textContent = `${files} type${files > 1 ? "s" : ""} de fichier coché${files > 1 ? "s" : ""}${off ? `, ${off} écarté${off > 1 ? "s" : ""}` : ""} · ${d.w + 2 * project.print.bleed} × ${d.h + 2 * project.print.bleed} mm avec fond perdu · ${dpi} dpi`;
     const im = $("#plImpose"); if (im) im.hidden = n < 2;
     for (const b of $$("#plMode [data-plmode]")) b.setAttribute("aria-pressed", String((ui.plMode || "over") === b.dataset.plmode));

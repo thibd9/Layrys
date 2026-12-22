@@ -30,7 +30,7 @@
       { tab: "zone", target: "#zones", need: "art", title: "Choisis où elle va", text: "Une finition ne couvre pas forcément toute la carte : partout, le sujet, les contours, une couleur. Cette zone devient le masque envoyé à l'imprimeur.", todo: "Clique sur une zone",
         start: s => { endPreview(); s.v = tourZones(); }, done: s => !ui.pv && tourZones() !== s.v, auto: true },
       { tab: "zone", target: "#zoneViews", actIn: '#insp [data-pane="zone"]', need: "art", title: "Vérifie et affine le masque", text: "« Zone teintée » montre la zone sur la carte, « Masque » montre le fichier noir et blanc de l'imprimeur. Les curseurs en dessous adoucissent le bord ou le déplacent.", todo: "Change de vue ou bouge un curseur", act: "input" },
-      { target: "#card", need: "art", title: "Incline la carte", text: "Fais glisser la carte : la finition réagit à la lumière comme sur une vraie carte. Les reflets blancs se coupent sous la carte.", todo: "Incline la carte",
+      { target: "#card", need: "art", title: "Incline la carte", text: "Fais glisser la carte : la finition réagit à la lumière comme sur une vraie carte. « Lumière et reflets », sous la carte, règle la lampe et coupe les reflets blancs.", todo: "Incline la carte",
         pre: () => { const b = document.querySelector('#zoneViews [data-zview="0"]'); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); },
         start: s => { s.v = false; }, done: s => { if (!s.v) { const cs = getComputedStyle(tiltEl), a = parseFloat(cs.getPropertyValue("--rotate-x")) || 0, b = parseFloat(cs.getPropertyValue("--rotate-y")) || 0; if (Math.abs(a) + Math.abs(b) > 2) s.v = true; } return s.v; } },
       { tab: "layers", target: "#stackAdd", need: "art", title: "Ajoute une deuxième finition", text: "Chaque finition est un calque, avec sa propre zone. Le bouton « Finition » en ajoute une par-dessus, par exemple un vernis brillant sur le sujet.", todo: "Clique sur « Finition »",
@@ -56,7 +56,7 @@
       { target: "#mkShot", title: "Garde une image", text: "Ce bouton enregistre la vue en PNG, pour montrer ta carte avant même de l'imprimer.", todo: "Clique pour enregistrer, ou passe", act: "click" },
     ] },
     { id: "studio", name: "Studio", page: "studio", steps: [
-      { target: "#stAnims", title: "Choisis un mouvement", text: "Une carte, plusieurs cartes ou un deck entier : clique sur un mouvement pour le voir joué avec tes cartes.", todo: "Clique sur un mouvement", act: "click", auto: true },
+      { target: "#stAnims", pre: () => stTab("move"), title: "Choisis un mouvement", text: "Une carte, plusieurs cartes ou un deck entier : clique sur un mouvement pour le voir joué avec tes cartes.", todo: "Clique sur un mouvement", act: "click", auto: true },
       { target: tourBox("#stPlay", "#stSeek"), title: "Lance, mets en pause", text: "Le bouton lance ou arrête l'animation, la barre permet d'aller à un instant précis.", todo: "Clique sur lecture ou pause", act: "input" },
       { target: "#stFull", title: "Passe en plein écran", text: "L'animation prend tout l'écran. Pour revenir : le bouton « Quitter le plein écran », la touche Échap ou la touche F.", todo: "Clique, regarde, puis reviens", act: "click" },
       { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Enregistrer la vidéo » filme l'animation, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },
@@ -111,7 +111,6 @@
     const gl = document.querySelector("#tutoChaps"); if (gl) gl.innerHTML = html;
     for (const b of $$("[data-tour]")) { const t = b.querySelector("[data-tour-t]"); if (t) t.textContent = started ? "Reprendre le tutoriel" : sv.st === "done" ? "Refaire le tutoriel" : "Commencer le tutoriel"; }
     for (const b of $$("[data-tour-redo]")) b.hidden = !started;
-    const of = document.querySelector("#tutoOffer"); if (of) { of.hidden = sv.st === "done"; const t = of.querySelector("#tutoOfferT"); if (t) t.textContent = started ? "Tutoriel en cours : " + tourWhere() + "." : "Première fois ici ? Fabrique ta première carte avec le tutoriel : 7 chapitres, de la carte vide aux fichiers pour l'imprimeur, puis sa présentation."; }
     const gs = document.querySelector("#tutoState"); if (gs) gs.textContent = sv.st === "done" ? "Tutoriel terminé. Tu peux rejouer un chapitre." : started ? "En cours : " + tourWhere() + "." : "7 chapitres, " + TOUR.length + " gestes à faire toi-même. Compte une dizaine de minutes.";
   }
   /* the panel goes to the corner where it hides the least of what the step points at */

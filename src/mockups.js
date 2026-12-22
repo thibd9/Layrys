@@ -14,7 +14,7 @@
       renderCardList(); if (ui.page === "maquettes") { renderMkSlots(); renderMkPicker(); }
     }, 140);
   }
-  function renderCardList() {
+  function renderCardList() { if ($("#atelierDock").hidden) return;
     const el = $("#cardList"); if (!el) return; el.innerHTML = ""; const n = project.cards.length; $("#cardsCount").textContent = "· " + n;
     project.cards.forEach((c, i) => {
       const row = document.createElement("div"); row.className = "crow"; row.setAttribute("role", "button"); row.tabIndex = 0; row.setAttribute("aria-selected", String(i === project.cardIndex));

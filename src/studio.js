@@ -371,6 +371,10 @@
     }
     ST.raf = requestAnimationFrame(stFrame);
   }
+  /* one family of settings at a time: the recording buttons stay at the foot of the panel */
+  function stTab(k) { for (const b of $$("#stTabs [data-sttab]")) { const on = b.dataset.sttab === k; b.setAttribute("aria-selected", String(on)); b.setAttribute("aria-pressed", String(on)); b.tabIndex = on ? 0 : -1; } for (const p of $$("#stFlow [data-stpane]")) p.hidden = p.dataset.stpane !== k; $("#stFlow").scrollTop = 0; }
+  for (const b of $$("#stTabs [data-sttab]")) b.addEventListener("click", () => stTab(b.dataset.sttab));
+  $("#stTabs").addEventListener("keydown", e => { const t = [...$$("#stTabs [data-sttab]")], i = t.indexOf(document.activeElement); if (i < 0 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return; e.preventDefault(); const n = t[(i + (e.key === "ArrowRight" ? 1 : t.length - 1)) % t.length]; stTab(n.dataset.sttab); n.focus(); });
   function studioEnter() {
     let g = null; try { g = stInit(); } catch (e) { console.error(e); } $("#stNoGl").hidden = !!(g && R); if (!g || !R) return;
     ST.keep = [canvas.width, canvas.height]; ST.pw = 0; ST.err = false; for (const e of g.faces.values()) { e.fs = -1; e.bs = -1; } g.title.key = ""; stUi(); ST.last = performance.now(); ST.tDrawn = -1; stWake(2500); if (!ST.raf) ST.raf = requestAnimationFrame(stFrame);
@@ -421,7 +425,7 @@
     $("#stCardsAll").addEventListener("click", () => { ST.cards = []; ST.lap = 0; stSave(); stUi(); });
     $("#stCardsNew").addEventListener("click", () => { newCard(); ST.cardsSig = ""; setTimeout(() => { ST.cardsSig = ""; stUi(); }, 2200); stUi(); }); $("#stPrev").addEventListener("click", () => step(-1)); $("#stNext").addEventListener("click", () => step(1));
     $("#stRec").addEventListener("click", () => studioRecord().catch(e => { console.error(e); ST.rec = null; $("#stRec").disabled = false; toast("Vidéo impossible : " + (e && e.message || e)); })); $("#stShot").addEventListener("click", () => studioShot());
-    { const wake = e => { if (ui.page !== "studio") return; if (e.type === "pointermove" && !e.buttons) return; stWake(500); };
+    { const wake = e => { if (ui.page !== "studio") return; if (e.type === "pointermove" && !e.buttons) return; const n = e.target && e.target.closest ? e.target : null; if (n && (n.closest("#stTabs, .rail, .top") || (e.type === "wheel" && !n.closest("#stPanel")))) return; /* changing tab or scrolling the settings changes nothing on the scene */ stWake(500); };
       for (const ev of ["pointerdown", "pointermove", "pointerup", "wheel", "keydown", "keyup", "input", "change", "click"]) document.addEventListener(ev, wake, { capture: true, passive: true });
       window.addEventListener("resize", () => stWake(600)); document.addEventListener("fullscreenchange", () => stWake(900)); document.addEventListener("visibilitychange", () => stWake(600));
       if (window.ResizeObserver) new ResizeObserver(() => stWake(500)).observe($("#stView")); }

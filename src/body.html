@@ -104,13 +104,10 @@
           <span class="hero__demo" id="heroDemo" hidden>Carte d'exemple</span>
         </div>
       </div>
-      <div class="tutooffer" id="tutoOffer"><span class="tutooffer__ic" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><p id="tutoOfferT"></p><div class="row"><button type="button" class="btn" data-tour><span data-tour-t>Commencer le tutoriel</span> <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button><button type="button" class="link-btn" data-tour-redo hidden>Recommencer</button></div></div>
-      <ul class="facts" aria-label="LAYRIS en chiffres">
-        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
-        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
-        <li><b id="factFmt">–</b><span>formats de carte</span></li>
-        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
-      </ul>
+      <div class="home__mine" id="homeMine">
+      <div class="home__sec home__sec--row"><h3>Tes cartes</h3><button type="button" class="link-btn" data-go="serie">Ouvrir la série <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+      <div class="hstrip" id="homeCards"></div>
+      </div>
       <div class="home__sec home__sec--row"><div><h3>Les finitions</h3><p id="homeFxP">Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler.</p></div><button type="button" class="link-btn" data-go="atelier">Toutes les finitions <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
       <div class="fxrow" id="homeFx"></div>
       <div class="home__sec"><h3>Quatre espaces</h3><p>Chacun porte le nom de ce que tu y travailles. Tu passes de l'un à l'autre quand tu veux, dans l'ordre qui te convient.</p></div>
@@ -120,13 +117,12 @@
         <article class="space"><span class="jv jv--print" aria-hidden="true"><span class="jprint"><span class="jc jthumb"></span></span></span><h4>Impression</h4><p>La planche et ses repères, les calques pour l'imprimeur, le contrôle, puis les fichiers.</p><button type="button" class="btn small" data-open-space="plans">Préparer l'impression <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></article>
         <article class="space"><span class="jv jv--show" aria-hidden="true"><span class="slab"><span class="slab__lab"></span><span class="jc jthumb"></span></span></span><h4>Présenter</h4><p>Ta carte en volume ou en vidéo, avant même de l'imprimer.</p><div class="space__tabs"><button type="button" class="link-btn" data-go="maquettes">Maquettes</button><button type="button" class="link-btn" data-go="studio">Studio</button></div><button type="button" class="btn small" data-open-space="presenter">Présenter la carte <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></article>
       </div>
-      <div class="home__sec"><h3>Pour apprendre</h3></div>
-      <div class="extras">
-        <button type="button" class="tool" data-go="guide"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><b>Guide</b><span>Anatomie d'une carte, marges, fond perdu : le vocabulaire de l'imprimeur, expliqué simplement.</span></button>
-        <button type="button" class="tool" data-tour><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><b>Tutoriel complet</b><span>Sept chapitres à suivre en manipulant : de la carte vide aux fichiers pour l'imprimeur, puis sa présentation.</span></button>
-      </div>
-      <div class="home__sec home__sec--row"><h3>Tes cartes</h3><button type="button" class="link-btn" data-go="serie">Ouvrir la série <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
-      <div class="hstrip" id="homeCards"></div>
+      <ul class="facts" aria-label="LAYRIS en chiffres">
+        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
+        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
+        <li><b id="factFmt">–</b><span>formats de carte</span></li>
+        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
+      </ul>
     </div>
   </section>
 
@@ -171,16 +167,16 @@
       <aside class="panel insp" id="imgSide" aria-label="Choisir, cadrer et ajuster l'illustration">
         <div class="tabpane">
           <section class="imgsec">
-            <div class="imgsec__h"><h2>Choisir l'image</h2><div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps"><svg class="ic s" aria-hidden="true"><use href="#i-compare"/></svg> Recto et verso</button></div></div>
+            <div class="imgsec__h"><h2 id="imgPickT">Choisir l'image</h2><div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps"><svg class="ic s" aria-hidden="true"><use href="#i-compare"/></svg> Recto et verso</button></div></div>
             <p class="note" id="crFormat"></p>
             <div class="notice" id="crNoArt" hidden><svg class="ic s" aria-hidden="true"><use href="#i-help"/></svg><span>Aucune illustration sur cette face pour l'instant. Importe la tienne ou clique sur un exemple.</span></div>
-            <div class="row"><label class="btn" for="file"><svg class="ic s" aria-hidden="true"><use href="#i-upload"/></svg> Importer mon image</label><button type="button" class="btn" id="crLib"><svg class="ic s" aria-hidden="true"><use href="#i-grid"/></svg> Ouvrir la bibliothèque</button></div>
+            <div class="row"><label class="btn" id="imgImport" for="file"><svg class="ic s" aria-hidden="true"><use href="#i-upload"/></svg> Importer mon image</label><button type="button" class="btn" id="crLib"><svg class="ic s" aria-hidden="true"><use href="#i-grid"/></svg> Ouvrir la bibliothèque</button></div>
             <div class="imggrid" id="imgGrid"></div>
           </section>
           <section class="imgsec" id="crImg" hidden>
             <div class="imgsec__h"><h2>Cadrer</h2><label class="check" id="crImgLockLbl" title="L'image ne peut pas laisser de carton visible : elle couvre toujours la carte et son fond perdu. Décoche pour la placer librement."><input type="checkbox" id="crImgLock" checked> Carte toujours couverte</label></div>
             <p class="note">Glisse l'image sur la carte. Molette : sa taille. Flèches du clavier : réglage fin.</p>
-            <div class="row" role="group" aria-label="Ajustement automatique"><button type="button" class="chip" id="crImgCover" title="Remplit la carte et son fond perdu"><svg class="ic s" aria-hidden="true"><use href="#i-fit"/></svg> Remplir la carte</button><button type="button" class="chip" id="crImgContain" title="Montre toute l'image, quitte à laisser des marges">Image entière</button><button type="button" class="chip" id="crImgAuto" title="Remplit la carte et place le sujet au centre"><svg class="ic s" aria-hidden="true"><use href="#i-target"/></svg> Centrer sur le sujet</button></div>
+            <div class="row" role="group" aria-label="Ajustement automatique"><button type="button" class="chip" id="crImgCover" title="Remplit la carte et son fond perdu">Remplir la carte</button><button type="button" class="chip" id="crImgContain" title="Montre toute l'image, quitte à laisser des marges">Image entière</button><button type="button" class="chip" id="crImgAuto" title="Remplit la carte et place le sujet au centre">Centrer le sujet</button></div>
             <div class="slider small"><span>Taille de l'image</span><output id="o-crImgS">100 %</output><input type="range" id="crImgS" min="20" max="300" value="100"></div>
             <div class="kv"><div class="slider small"><span>Décalage horizontal</span><output id="o-crImgX">0 %</output><input type="range" id="crImgX" min="-60" max="60" value="0"></div><div class="slider small"><span>Décalage vertical</span><output id="o-crImgY">0 %</output><input type="range" id="crImgY" min="-60" max="60" value="0"></div></div>
             <div class="imgrot"><div class="slider small"><span>Rotation</span><output id="o-crImgR">0°</output><input type="range" id="crImgR" min="-45" max="45" step="0.5" value="0"></div><div class="imgrot__q" role="group" aria-label="Quart de tour"><button type="button" class="chip" id="crImgRL" title="Quart de tour vers la gauche" aria-label="Quart de tour vers la gauche"><svg class="ic s" aria-hidden="true"><use href="#i-undo"/></svg> 90°</button><button type="button" class="chip" id="crImgRR" title="Quart de tour vers la droite" aria-label="Quart de tour vers la droite"><svg class="ic s" aria-hidden="true"><use href="#i-redo"/></svg> 90°</button></div></div>
@@ -219,10 +215,16 @@
           </div>
         </div>
       </div>
-      <aside class="panel insp" id="stSide" aria-label="Réglages du Studio">
-        <div class="tabpane">
-          <div><h2>Studio</h2><p class="note">Filme ta carte pour la présenter. La finition réagit au mouvement comme sur la vraie carte.</p></div>
-          <div class="crstep"><h3>Mouvement</h3>
+      <aside class="panel insp insp--flow" id="stSide" aria-label="Réglages du Studio">
+        <nav class="inspnav" id="stTabs" role="tablist" aria-label="Réglages du Studio">
+          <button type="button" role="tab" data-sttab="move" aria-selected="true" aria-pressed="true"><span>Mouvement</span></button>
+          <button type="button" role="tab" data-sttab="cards" aria-selected="false" aria-pressed="false"><span>Cartes</span></button>
+          <button type="button" role="tab" data-sttab="cam" aria-selected="false" aria-pressed="false"><span>Caméra</span></button>
+          <button type="button" role="tab" data-sttab="set" aria-selected="false" aria-pressed="false"><span>Décor</span></button>
+          <button type="button" role="tab" data-sttab="fx" aria-selected="false" aria-pressed="false"><span>Effets</span></button>
+        </nav>
+        <div class="inspflow" id="stFlow">
+          <div class="stpane" data-stpane="move">
             <div class="row"><div class="chips" id="stCats" aria-label="Familles de mouvements"></div></div>
             <div class="stgrid" id="stAnims"></div>
             <div class="slider small" id="stCountW" hidden><span>Nombre de cartes</span><output id="o-stCount">5 cartes</output><input type="range" id="stCount" min="2" max="24" step="1" value="5"></div>
@@ -249,32 +251,29 @@
             </div>
             <div class="row"><button type="button" class="btn small" id="stRandom"><svg class="ic s" aria-hidden="true"><use href="#i-shuffle"/></svg> Surprends-moi</button><label class="check"><input type="checkbox" id="stFlip"> Inverser le sens</label></div>
           </div>
-          <div class="crstep"><h3>Cartes sur scène</h3>
+          <div class="stpane" data-stpane="cards" hidden>
             <div class="stcards" id="stCards"></div>
             <p class="note" id="stCardsNote"></p>
             <div class="row"><button type="button" class="btn small" id="stCardsAll">Revenir à toute la série</button><button type="button" class="btn small" id="stCardsNew" title="Ajoute à la série une carte avec une autre illustration"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg> Nouvelle carte</button></div>
             <label class="check"><input type="checkbox" id="stRotate"> Changer de carte à chaque passage</label>
           </div>
-          <div class="crstep"><h3>Caméra</h3>
+          <div class="stpane" data-stpane="cam" hidden>
             <div class="slider small"><span>Durée</span><output id="o-stDur">8 s</output><input type="range" id="stDur" min="3" max="16" step="0.5" value="8"></div>
             <div class="kv"><div class="slider small"><span>Cadrage</span><output id="o-stZoom">100 %</output><input type="range" id="stZoom" min="65" max="150" step="1" value="100"></div><div class="slider small"><span>Hauteur de vue</span><output id="o-stCam">+4°</output><input type="range" id="stCam" min="-12" max="28" step="1" value="4"></div></div>
           </div>
-          <div class="crstep"><h3>Décor</h3>
+          <div class="stpane" data-stpane="set" hidden>
             <div class="chips" id="stBacks"></div>
             <div class="kv" id="stColors" hidden><label class="field">Centre<input type="color" id="stC1" value="#3b1d4a"></label><label class="field">Bords<input type="color" id="stC2" value="#0c0612"></label></div>
             <p class="q" style="margin:4px 0 0">Sol</p>
             <div class="seg" id="stFloor" aria-label="Type de sol"></div>
             <p class="note" id="stFloorNote"></p>
           </div>
-          <div class="crstep"><h3>Effets</h3>
+          <div class="stpane" data-stpane="fx" hidden>
             <div class="stfx" id="stFx"></div>
             <div class="slider small"><span>Intensité des effets</span><output id="o-stFxAmt">100 %</output><input type="range" id="stFxAmt" min="40" max="170" step="5" value="100"></div>
           </div>
-          <div class="crstep"><h3>Enregistrer</h3>
-            <div class="row"><button type="button" class="btn primary" id="stRec"><svg class="ic s" aria-hidden="true"><use href="#i-camera"/></svg> Enregistrer la vidéo</button><button type="button" class="btn" id="stShot"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Image PNG</button></div>
-            <p class="note" id="stRecNote"></p>
-          </div>
         </div>
+        <div class="stbar"><div class="row"><button type="button" class="btn primary" id="stRec"><svg class="ic s" aria-hidden="true"><use href="#i-camera"/></svg> Enregistrer la vidéo</button><button type="button" class="btn" id="stShot"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Image PNG</button></div><p class="note" id="stRecNote"></p></div>
       </aside>
     </div>
   </section>
@@ -285,9 +284,8 @@
       <div class="work__main"><div id="creationStageHost"></div></div>
       <aside class="panel insp" id="crSide" aria-label="Composer la carte">
         <div class="tabpane">
-          <div><h2>Cadre et texte</h2><p class="note">Une option. Si ton illustration a déjà son cadre et ses textes, tu n'as rien à faire ici. Sinon, ajoute seulement ce qui manque.</p>
-            <div class="row"><button type="button" class="btn small" data-go="atelier">Aller aux finitions <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button><button type="button" class="link-btn" data-go="image"><svg class="ic s" aria-hidden="true"><use href="#i-left"/></svg> Changer d'illustration</button></div></div>
-          <div class="crstep"><h3><i>1</i>Bordure</h3>
+          <div><h2>Cadre et texte</h2><p class="note">Une option. Si ton illustration a déjà son cadre et ses textes, tu n'as rien à faire ici. Sinon, ajoute seulement ce qui manque.</p></div>
+          <div class="crstep"><h3>Bordure</h3>
             <label class="field">Type de bordure<select id="cr-border"><option value="none">Aucune bordure</option><option value="thin">Simple</option><option value="double">Double filet</option><option value="ornate">Ornée, avec coins</option></select></label>
             <div class="crsub" id="crBorderOpts" hidden>
               <div class="slider small"><span>Épaisseur</span><output id="o-cr-bw">—</output><input type="range" id="cr-bw" min="0.5" max="10" step="0.25" value="3"></div>
@@ -299,25 +297,25 @@
             </div>
             <label class="field">Couleur de la bordure et du sous-titre<input type="color" id="cr-accent" value="#e8b44a"></label>
           </div>
-          <div class="crstep"><h3><i>2</i>Textes</h3>
+          <div class="crstep"><h3>Textes</h3>
             <label class="field">Fond derrière les textes<select id="cr-panel"><option value="none">Aucun fond</option><option value="band">Bandeau dégradé en bas de carte</option><option value="boxes">Cartouches : nom en haut, texte en bas</option></select></label>
             <label class="field">Nom du personnage<input type="text" id="cr-name" maxlength="28" placeholder="Ex. Séraphine"></label>
             <label class="field">Type ou sous-titre<input type="text" id="cr-type" maxlength="34" placeholder="Ex. Gardienne céleste"></label>
             <label class="field">Texte d'effet<textarea id="cr-effect" rows="3" maxlength="320" placeholder="Ce que fait la carte en jeu, ou une phrase d'ambiance"></textarea></label>
             <p class="note">Laisse un champ vide pour ne pas l'afficher. Glisse un texte sur la carte pour le placer ; clique dessus puis sur la croix, ou touche Suppr, pour l'enlever.</p>
           </div>
-          <div class="crstep"><h3><i>3</i>Collection</h3>
+          <div class="crstep"><h3>Collection</h3>
             <div class="kv"><label class="field">Rareté<select id="cr-rarity"><option value="">Non définie</option></select></label><label class="field">Artiste<input type="text" id="cr-artist" maxlength="30" placeholder="Nom de l'illustrateur"></label></div>
             <div class="row"><label class="check"><input type="checkbox" id="cr-showRar"> Imprimer la rareté</label><label class="check"><input type="checkbox" id="cr-showNum"> Imprimer le numéro</label></div>
             <p class="note">Le numéro est repris de la série : place de la carte sur le nombre total.</p>
           </div>
-          <div class="crstep"><h3><i>4</i>Sur la carte</h3>
+          <div class="crstep"><h3>Sur la carte</h3>
             <div class="crlist" id="crList"></div>
             <p class="note" id="crEmpty" hidden>La carte est vide.</p>
             <div class="row"><button type="button" class="btn small" id="crReplace"><svg class="ic s" aria-hidden="true"><use href="#i-rotate"/></svg> Replacer les textes</button><button type="button" class="btn small" id="crClear"><svg class="ic s" aria-hidden="true"><use href="#i-trash"/></svg> Tout effacer et recommencer</button></div>
             <p class="note">La corbeille retire un élément. « Tout effacer » retire la bordure et les textes, pas l'illustration. Ctrl + Z annule.</p>
           </div>
-          <div class="row"><button type="button" class="btn primary" data-go="atelier">Passer aux finitions <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button><button type="button" class="link-btn" data-go="guide"><svg class="ic s" aria-hidden="true"><use href="#i-book"/></svg> Où placer chaque élément ?</button></div>
+          <div class="row"><button type="button" class="link-btn" data-go="guide"><svg class="ic s" aria-hidden="true"><use href="#i-book"/></svg> Où placer chaque élément ?</button></div>
         </div>
       </aside>
     </div>
@@ -436,13 +434,12 @@
               <button type="button" class="link-btn muted" id="mbReset" hidden>Détection automatique</button>
               <button type="button" class="link-btn" id="mbZone">Changer de zone</button>
             </div>
-            <div class="lightbar" id="lightBar">
-              <label class="field">Lumière<select id="lightSel" aria-label="Type de lumière"></select></label>
-              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion du spot</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
+            <div class="lightbar" id="lightBar" role="group" aria-label="Réglages de la lumière et des reflets" hidden>
+              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
               <div class="slider small"><span>Intensité</span><output id="o-mlP">100 %</output><input type="range" id="mlP" min="30" max="180" value="100"></div>
               <div class="slider small" title="Basse : lumière rasante qui creuse les reliefs. Haute : lumière large et uniforme"><span>Hauteur</span><output id="o-mlZ">moyenne</output><input type="range" id="mlZ" min="25" max="300" value="100"></div>
               <div class="slider small"><span>Température</span><output id="o-mlW">neutre</output><input type="range" id="mlW" min="-100" max="100" value="0"></div>
-              <button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button>
+              <div class="lightbar__opts"><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span><span class="spacer"></span><button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button></div>
             </div>
             <div class="lightpanel" id="lightPanel" hidden>
               <div class="slider small"><span>Position horizontale</span><output id="o-mlX">30 %</output><input type="range" id="mlX" min="-40" max="140" value="30"></div>
@@ -450,17 +447,20 @@
               <p class="note">Tu peux aussi glisser le point lumineux directement sur la carte.</p>
             </div>
             <div class="lights" id="lightMenu" role="group" aria-label="Lumière" hidden></div>
-            <div class="stagebar">
+            <div class="stagebar stagefoot">
+              <label class="lampsel" title="Type de lumière"><svg class="ic s" aria-hidden="true"><use href="#i-sun"/></svg><select id="lightSel" aria-label="Type de lumière"></select></label>
+              <button type="button" class="btn small" id="lightMore" aria-expanded="false" aria-controls="lightBar" title="Lampe, reflets blancs, inclinaison et rotation"><svg class="ic s" aria-hidden="true"><use href="#i-sliders"/></svg> Lumière et reflets</button>
+              <span class="spacer"></span>
+              <span class="note" id="footHint"></span>
               <div class="angle"><button type="button" id="angPrev" aria-label="Angle précédent"><svg class="ic s" aria-hidden="true"><use href="#i-left"/></svg></button><span id="angName">De face</span><button type="button" id="angNext" aria-label="Angle suivant"><svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
               <button type="button" class="link-btn" id="flipBtn" title="Retourner la carte (F)"><svg class="ic s" aria-hidden="true"><use href="#i-flip"/></svg> Retourner</button>
-              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span>
-              <span class="spacer"></span>
-              <span class="note" id="lightName"></span>
+              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label>
+              <span id="lightName" hidden></span>
             </div>
           </div>
         </div>
 
-        <div class="panel dock" id="atelierDock">
+        <div class="panel dock" id="atelierDock" hidden>
           <div class="dock__bar"><div class="seg" id="dockTabs"><button type="button" data-dock="lib" aria-pressed="true">Illustrations</button><button type="button" data-dock="cards" aria-pressed="false">Cartes de la série</button></div><span class="spacer"></span><button type="button" class="btn icon ghost small" id="dockToggle" aria-expanded="true" aria-label="Replier le tiroir" title="Replier le tiroir"><svg class="ic s" aria-hidden="true"><use href="#i-down"/></svg></button></div>
           <div class="dock__body" data-dockpane="lib">
         <div class="panel" id="libPanel">
@@ -498,8 +498,7 @@
         </nav>
         <div class="inspflow" id="inspFlow">
           <section class="isec" data-pane="layers" id="layersPanel">
-            <div class="isec__h"><h3>Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg> Finition</button><select id="addKind" aria-label="Ajouter un calque" style="width:auto"><option value="">Ajouter…</option><option value="finish">Couche de finition sur l'image</option><option value="text">Texte</option><option value="bg">Fond uni ou dégradé</option><option value="badge">Badge</option><option value="frame">Cadre généré</option><option value="serial">Numéro de série 001/010</option><option value="cardname">Nom de la carte</option></select></div></div>
-            <p class="isec__lead">Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.</p>
+            <div class="isec__h"><h3 title="Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.">Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg> Finition</button><select id="addKind" aria-label="Ajouter un calque" style="width:auto"><option value="">Ajouter…</option><option value="finish">Couche de finition sur l'image</option><option value="text">Texte</option><option value="bg">Fond uni ou dégradé</option><option value="badge">Badge</option><option value="frame">Cadre généré</option><option value="serial">Numéro de série 001/010</option><option value="cardname">Nom de la carte</option></select></div></div>
             <div class="stack__list" id="stackList" role="listbox" aria-label="Calques de la carte"></div>
             <div class="pfiles" id="printFiles"></div>
             <div class="menu" hidden><button type="button" class="link-btn" id="layerBtn"><svg class="ic s" aria-hidden="true"><use href="#i-layers"/></svg> <span id="layerBtnName">Illustration</span> <svg class="ic s" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu__list left" id="layerMenu" hidden></div></div>
@@ -628,7 +627,7 @@
               <div class="slider small"><span>Angle du motif</span><output id="o-angle">—</output><input type="range" id="angle" min="-180" max="180" value="0"></div>
               <div class="slider small"><span>Paillettes</span><output id="o-sparkle">—</output><input type="range" id="sparkle" min="0" max="150" value="0"></div>
               <div class="slider small"><span>Bandes de couleur</span><output id="o-bands">—</output><input type="range" id="bands" min="0" max="300" value="100"></div>
-              <div class="slider small"><span>Foil sous les encres sombres</span><output id="o-ink">—</output><input type="range" id="ink" min="0" max="100" value="100"></div>
+              <div class="slider small"><span>Foil sous le noir</span><output id="o-ink">—</output><input type="range" id="ink" min="0" max="100" value="100"></div>
               <div class="slider small"><span>Ombres de cavité</span><output id="o-cavity">—</output><input type="range" id="cavity" min="0" max="150" value="30"></div>
               <div class="slider small"><span>Détails fins</span><output id="o-detail">—</output><input type="range" id="detail" min="0" max="100" value="0"></div>
               <div class="slider small"><span>Flou de la hauteur</span><output id="o-blur">—</output><input type="range" id="blur" min="0" max="12" step="0.5" value="2"></div>
@@ -651,8 +650,8 @@
             <div class="row"><label class="check"><input type="checkbox" id="flatOnly"> Motif seulement dans les aplats</label></div>
           <h3>Lumière et rendu</h3>
             <div class="kv">
-              <div class="slider small"><span>Intensité globale de la lumière</span><output id="o-intensity">100%</output><input type="range" id="intensity" min="0" max="150" value="100"></div>
-              <div class="slider small"><span>Inclinaison max au glisser</span><output id="o-tilt">16°</output><input type="range" id="tilt" min="0" max="35" value="16"></div>
+              <div class="slider small"><span>Force de la lumière</span><output id="o-intensity">100%</output><input type="range" id="intensity" min="0" max="150" value="100"></div>
+              <div class="slider small"><span>Inclinaison maximale</span><output id="o-tilt">16°</output><input type="range" id="tilt" min="0" max="35" value="16"></div>
               
             </div>
           <details class="disc" id="accentPanel" open><summary>Second procédé superposé</summary><div class="inner">
@@ -765,9 +764,8 @@
           <div class="pre" id="preflight"></div>
         </section>
         <section class="panel plx__sec" aria-labelledby="plH4">
-          <div class="plx__ttl"><div><h2 id="plH4">Exporter</h2><p class="note" id="plSummary"></p></div></div>
+          <div class="plx__ttl"><div><h2 id="plH4">Autres fichiers</h2><p class="note">Un seul document à la fois, sans le dossier complet.</p></div></div>
           <div class="plx__exp">
-            <button type="button" class="btn accent big" data-export="print" id="plZip"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Dossier pour l'imprimeur (ZIP)</button>
             <button type="button" class="btn" data-export="pdf" id="plPdf"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> PDF prêt à imprimer</button>
             <button type="button" class="btn" data-export="impose" id="plImpose"><svg class="ic s" aria-hidden="true"><use href="#i-grid"/></svg> Planche d'imposition (PDF)</button>
           </div>
@@ -810,6 +808,7 @@
             <p class="note">Booster : film imprimé à plat (deux demi-dos, recto, soudure dorsale), sertissages haut et bas non imprimés. Display : boîte à rabats « straight tuck end », collage 15 mm.</p>
           </div></details>
         </section>
+        <div class="panel plx__bar"><div class="plx__bart"><button type="button" class="badge" id="plBarBadge" title="Voir le contrôle avant impression">—</button><p class="note" id="plSummary"></p></div><button type="button" class="btn accent big" data-export="print" id="plZip"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Dossier pour l'imprimeur (ZIP)</button></div>
       </div>
     </div>
   </section>

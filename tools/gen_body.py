@@ -90,7 +90,7 @@ help_inner = clean(L(16, 25)).replace(
     "1. Importe ton illustration (ou dépose-la sur la carte). 2. Choisis une finition dans le nuancier. 3. Indique où l'appliquer : partout, bordure, contours, sujet, ou peins la zone dans l'éditeur. 4. Ajoute d'autres cartes dans « Série », décline les raretés. 5. Vérifie le contrôle avant impression, puis exporte le dossier pour l'imprimeur.",
     "Carte : choisis le format, importe ton illustration, puis pose une finition et indique sa zone. Série : ajoute tes cartes et décline les raretés. Impression : vérifie le contrôle, puis exporte le dossier pour l'imprimeur. Présenter : place la carte dans un bloc acrylique, un cadre ou un slab, ou filme-la dans le Studio.")
 editor = clean(L(410, 438)).replace('<div><p class="kicker" style="margin:0">Éditeur de zone</p><h2 id="meTitle">—</h2></div>', '<div><h2>Éditeur de zone</h2><p class="note" id="meTitle">—</p></div>').replace('✦ Baguette', ic("wand", True) + ' Baguette').replace(ic("sparkle", True) + ' Baguette', ic("wand", True) + ' Baguette')
-plans = '    <div class="plans plx">\n      <div class="panel plx__main">\n        <div class="plx__head">\n          <div class="plx__ttl"><div><h2>Ce que reçoit l\'imprimeur</h2><p class="note" id="plShown">Le visuel du recto, avec ses repères.</p></div></div>\n          <div class="seg" id="dielineOpts"></div>\n        </div>\n        <div class="plx__tools">\n          <b class="plx__name" id="dlTitle">Carte</b>\n          <div class="seg" id="plMode" role="group" aria-label="Affichage d\'un masque"><button type="button" data-plmode="over" aria-pressed="true" title="Le masque en couleur, posé sur le visuel">Sur le visuel</button><button type="button" data-plmode="alone" aria-pressed="false" title="Le fichier tel que l\'imprimeur le reçoit">Fichier seul</button></div>\n          <span class="spacer"></span>\n          <div class="seg" id="dlArtSeg"><button type="button" data-art="1" aria-pressed="true">Avec le visuel</button><button type="button" data-art="0" aria-pressed="false">Lignes seules</button></div>\n        </div>\n        <div class="sheet" id="dielineView"></div>\n        <div class="sheet__foot"><span id="dlFoot"></span></div>\n      </div>\n      <div class="plx__side">\n        <section class="panel plx__sec" aria-labelledby="plH2">\n          <div class="plx__ttl"><div><h2 id="plH2">Calques envoyés à l\'imprimeur</h2><p class="note">Un fichier par ligne. Clique sur une ligne pour la voir sur la feuille, décoche-la pour ne pas l\'exporter.</p></div></div>\n          <div class="pll" id="plLayers"></div>\n          <p class="note" id="plNote"></p>\n        </section>\n        <section class="panel plx__sec" id="preAcc" aria-labelledby="plH3">\n          <div class="plx__ttl"><div><h2 id="plH3">Contrôle avant impression <span class="badge" id="preBadge">—</span></h2><p class="note">Ce que l\'application vérifie pour toi avant l\'envoi.</p></div></div>\n          <div class="pre" id="preflight"></div>\n        </section>\n        <section class="panel plx__sec" aria-labelledby="plH4">\n          <div class="plx__ttl"><div><h2 id="plH4">Exporter</h2><p class="note" id="plSummary"></p></div></div>\n          <div class="plx__exp">\n            <button type="button" class="btn accent big" data-export="print" id="plZip">[[download.s]] Dossier pour l\'imprimeur (ZIP)</button>\n            <button type="button" class="btn" data-export="pdf" id="plPdf">[[download.s]] PDF prêt à imprimer</button>\n            <button type="button" class="btn" data-export="impose" id="plImpose">[[grid.s]] Planche d\'imposition (PDF)</button>\n          </div>\n          <div class="plx__exp plx__exp--sub">\n            <button type="button" class="link-btn" id="dlExportSvg">[[scissors.s]] Plan de découpe (SVG)</button>\n            <button type="button" class="link-btn" id="dlPrint">Imprimer le plan à 100 %</button>\n            <button type="button" class="link-btn" id="dlExportPng">Visuel à plat (PNG)</button>\n          </div>\n        </section>\n        <section class="panel plx__sec plx__sec--set" aria-labelledby="plH5">\n          <div class="plx__ttl"><span class="plx__n plx__n--muted">[[sliders.s]]</span><div><h2 id="plH5">Réglages</h2><p class="note"><b id="dlDims">—</b> <span id="dlDimsNote"></span></p></div></div>\n          <details class="acc"><summary>Marges, résolution et dimensions</summary><div class="inner">\n            <div class="kv">\n              <label class="field">Fond perdu (mm)<input type="number" id="bleed" min="0" max="10" step="0.5" value="3"></label>\n              <label class="field">Zone sûre (mm)<input type="number" id="safe" min="0" max="10" step="0.5" value="3"></label>\n              <label class="field">Résolution des fichiers<select id="dpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="150">150 dpi (aperçu)</option></select></label>\n              <label class="field">Boosters par display<input type="number" id="packsPerBox" min="1" max="60" value="36"></label>\n            </div>\n            <div class="kv"><label class="field">Cartes par booster<input type="number" id="cardsPerPack" min="1" max="60" value="10"></label></div><p class="note" id="stackNote"></p>\n            <div class="kv" id="dlBooster">\n              <label class="field">Booster · largeur (mm)<input type="number" id="boosterW" min="40" max="120" step="0.5" value="67"></label>\n              <label class="field">Booster · hauteur (mm)<input type="number" id="boosterH" min="60" max="200" step="0.5" value="117"></label>\n              <label class="field">Sertissage (mm)<input type="number" id="crimp" min="5" max="20" step="0.5" value="10"></label>\n              <label class="field">Soudure dorsale (mm)<input type="number" id="fin" min="6" max="25" step="0.5" value="12"></label>\n            </div>\n            <div class="kv" id="dlBox">\n              <label class="field">Boîte · largeur (mm)<input type="number" id="boxW" min="30" max="400" step="0.5" value="135"></label>\n              <label class="field">Boîte · hauteur (mm)<input type="number" id="boxH" min="30" max="400" step="0.5" value="122"></label>\n              <label class="field">Boîte · profondeur (mm)<input type="number" id="boxD" min="10" max="300" step="0.5" value="74"></label>\n              <button type="button" class="btn small" id="boxAuto" style="align-self:end">Selon le nombre de boosters</button>\n            </div>\n          </div></details>\n          <details class="acc"><summary>Habillage du booster et de la boîte</summary><div class="inner">\n            <p class="note">Le recto de la carte sert de visuel principal ; le verso habille le dos du booster.</p>\n            <div class="kv"><label class="field">Titre du packaging<input type="text" id="packTitle" value="SÉRIE 01" maxlength="24"></label><label class="field">Sous-titre<input type="text" id="packSub" value="BOOSTER" maxlength="32"></label><label class="field">Couleur de boîte<input type="color" id="boxColor" value="#1b1d2a"></label><label class="field">Finition du sachet<select id="packFinish"><option value="h-oil">Film holographique</option><option value="h-silver">Métallisé argent</option><option value="h-secret">Holo diagonales</option><option value="h-cosmic">Holo cosmos</option><option value="i-none">Mat imprimé</option></select></label></div>\n          </div></details>\n          <details class="acc"><summary>Fabrication</summary><div class="inner">\n            <p class="note" style="font-weight:600;color:var(--ink)">Passes de fabrication de cette carte</p><ol class="passes" id="passes"></ol>\n            <p class="note">Carton 300 g, épaisseur 0,33 mm, quadri CMJN. Le dossier contient le recto et le verso avec fond perdu, un masque noir et blanc par procédé (dorure, holographique, vernis, embossage, encre), les plans SVG à l\'échelle 1:1 et une fiche technique.</p>\n            <p class="note">Booster : film imprimé à plat (deux demi-dos, recto, soudure dorsale), sertissages haut et bas non imprimés. Display : boîte à rabats « straight tuck end », collage 15 mm.</p>\n          </div></details>\n        </section>\n      </div>\n    </div>'
+plans = '    <div class="plans plx">\n      <div class="panel plx__main">\n        <div class="plx__head">\n          <div class="plx__ttl"><div><h2>Ce que reçoit l\'imprimeur</h2><p class="note" id="plShown">Le visuel du recto, avec ses repères.</p></div></div>\n          <div class="seg" id="dielineOpts"></div>\n        </div>\n        <div class="plx__tools">\n          <b class="plx__name" id="dlTitle">Carte</b>\n          <div class="seg" id="plMode" role="group" aria-label="Affichage d\'un masque"><button type="button" data-plmode="over" aria-pressed="true" title="Le masque en couleur, posé sur le visuel">Sur le visuel</button><button type="button" data-plmode="alone" aria-pressed="false" title="Le fichier tel que l\'imprimeur le reçoit">Fichier seul</button></div>\n          <span class="spacer"></span>\n          <div class="seg" id="dlArtSeg"><button type="button" data-art="1" aria-pressed="true">Avec le visuel</button><button type="button" data-art="0" aria-pressed="false">Lignes seules</button></div>\n        </div>\n        <div class="sheet" id="dielineView"></div>\n        <div class="sheet__foot"><span id="dlFoot"></span></div>\n      </div>\n      <div class="plx__side">\n        <section class="panel plx__sec" aria-labelledby="plH2">\n          <div class="plx__ttl"><div><h2 id="plH2">Calques envoyés à l\'imprimeur</h2><p class="note">Un fichier par ligne. Clique sur une ligne pour la voir sur la feuille, décoche-la pour ne pas l\'exporter.</p></div></div>\n          <div class="pll" id="plLayers"></div>\n          <p class="note" id="plNote"></p>\n        </section>\n        <section class="panel plx__sec" id="preAcc" aria-labelledby="plH3">\n          <div class="plx__ttl"><div><h2 id="plH3">Contrôle avant impression <span class="badge" id="preBadge">—</span></h2><p class="note">Ce que l\'application vérifie pour toi avant l\'envoi.</p></div></div>\n          <div class="pre" id="preflight"></div>\n        </section>\n        <section class="panel plx__sec" aria-labelledby="plH4">\n          <div class="plx__ttl"><div><h2 id="plH4">Autres fichiers</h2><p class="note">Un seul document à la fois, sans le dossier complet.</p></div></div>\n          <div class="plx__exp">\n            <button type="button" class="btn" data-export="pdf" id="plPdf">[[download.s]] PDF prêt à imprimer</button>\n            <button type="button" class="btn" data-export="impose" id="plImpose">[[grid.s]] Planche d\'imposition (PDF)</button>\n          </div>\n          <div class="plx__exp plx__exp--sub">\n            <button type="button" class="link-btn" id="dlExportSvg">[[scissors.s]] Plan de découpe (SVG)</button>\n            <button type="button" class="link-btn" id="dlPrint">Imprimer le plan à 100 %</button>\n            <button type="button" class="link-btn" id="dlExportPng">Visuel à plat (PNG)</button>\n          </div>\n        </section>\n        <section class="panel plx__sec plx__sec--set" aria-labelledby="plH5">\n          <div class="plx__ttl"><span class="plx__n plx__n--muted">[[sliders.s]]</span><div><h2 id="plH5">Réglages</h2><p class="note"><b id="dlDims">—</b> <span id="dlDimsNote"></span></p></div></div>\n          <details class="acc"><summary>Marges, résolution et dimensions</summary><div class="inner">\n            <div class="kv">\n              <label class="field">Fond perdu (mm)<input type="number" id="bleed" min="0" max="10" step="0.5" value="3"></label>\n              <label class="field">Zone sûre (mm)<input type="number" id="safe" min="0" max="10" step="0.5" value="3"></label>\n              <label class="field">Résolution des fichiers<select id="dpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="150">150 dpi (aperçu)</option></select></label>\n              <label class="field">Boosters par display<input type="number" id="packsPerBox" min="1" max="60" value="36"></label>\n            </div>\n            <div class="kv"><label class="field">Cartes par booster<input type="number" id="cardsPerPack" min="1" max="60" value="10"></label></div><p class="note" id="stackNote"></p>\n            <div class="kv" id="dlBooster">\n              <label class="field">Booster · largeur (mm)<input type="number" id="boosterW" min="40" max="120" step="0.5" value="67"></label>\n              <label class="field">Booster · hauteur (mm)<input type="number" id="boosterH" min="60" max="200" step="0.5" value="117"></label>\n              <label class="field">Sertissage (mm)<input type="number" id="crimp" min="5" max="20" step="0.5" value="10"></label>\n              <label class="field">Soudure dorsale (mm)<input type="number" id="fin" min="6" max="25" step="0.5" value="12"></label>\n            </div>\n            <div class="kv" id="dlBox">\n              <label class="field">Boîte · largeur (mm)<input type="number" id="boxW" min="30" max="400" step="0.5" value="135"></label>\n              <label class="field">Boîte · hauteur (mm)<input type="number" id="boxH" min="30" max="400" step="0.5" value="122"></label>\n              <label class="field">Boîte · profondeur (mm)<input type="number" id="boxD" min="10" max="300" step="0.5" value="74"></label>\n              <button type="button" class="btn small" id="boxAuto" style="align-self:end">Selon le nombre de boosters</button>\n            </div>\n          </div></details>\n          <details class="acc"><summary>Habillage du booster et de la boîte</summary><div class="inner">\n            <p class="note">Le recto de la carte sert de visuel principal ; le verso habille le dos du booster.</p>\n            <div class="kv"><label class="field">Titre du packaging<input type="text" id="packTitle" value="SÉRIE 01" maxlength="24"></label><label class="field">Sous-titre<input type="text" id="packSub" value="BOOSTER" maxlength="32"></label><label class="field">Couleur de boîte<input type="color" id="boxColor" value="#1b1d2a"></label><label class="field">Finition du sachet<select id="packFinish"><option value="h-oil">Film holographique</option><option value="h-silver">Métallisé argent</option><option value="h-secret">Holo diagonales</option><option value="h-cosmic">Holo cosmos</option><option value="i-none">Mat imprimé</option></select></label></div>\n          </div></details>\n          <details class="acc"><summary>Fabrication</summary><div class="inner">\n            <p class="note" style="font-weight:600;color:var(--ink)">Passes de fabrication de cette carte</p><ol class="passes" id="passes"></ol>\n            <p class="note">Carton 300 g, épaisseur 0,33 mm, quadri CMJN. Le dossier contient le recto et le verso avec fond perdu, un masque noir et blanc par procédé (dorure, holographique, vernis, embossage, encre), les plans SVG à l\'échelle 1:1 et une fiche technique.</p>\n            <p class="note">Booster : film imprimé à plat (deux demi-dos, recto, soudure dorsale), sertissages haut et bas non imprimés. Display : boîte à rabats « straight tuck end », collage 15 mm.</p>\n          </div></details>\n        </section>\n        <div class="panel plx__bar"><div class="plx__bart"><button type="button" class="badge" id="plBarBadge" title="Voir le contrôle avant impression">—</button><p class="note" id="plSummary"></p></div><button type="button" class="btn accent big" data-export="print" id="plZip">[[download.s]] Dossier pour l\'imprimeur (ZIP)</button></div>\n      </div>\n    </div>'
 serie_p1 = clean(L(263, 271)); serie_p2 = clean(L(274, 283))
 
 T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("layrys-theme")||"light",f=localStorage.getItem("layrys-font")||"";if(t==="dark"||t==="light")d.dataset.theme=t;if(f)d.dataset.font=f;if(localStorage.getItem("layrys-rail")==="min")d.dataset.rail="min";}catch(e){}})();</script>
@@ -181,13 +181,10 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           <span class="hero__demo" id="heroDemo" hidden>Carte d'exemple</span>
         </div>
       </div>
-      <div class="tutooffer" id="tutoOffer"><span class="tutooffer__ic" aria-hidden="true">[[book]]</span><p id="tutoOfferT"></p><div class="row"><button type="button" class="btn" data-tour><span data-tour-t>Commencer le tutoriel</span> [[right.s]]</button><button type="button" class="link-btn" data-tour-redo hidden>Recommencer</button></div></div>
-      <ul class="facts" aria-label="LAYRIS en chiffres">
-        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
-        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
-        <li><b id="factFmt">–</b><span>formats de carte</span></li>
-        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
-      </ul>
+      <div class="home__mine" id="homeMine">
+      <div class="home__sec home__sec--row"><h3>Tes cartes</h3><button type="button" class="link-btn" data-go="serie">Ouvrir la série [[right.s]]</button></div>
+      <div class="hstrip" id="homeCards"></div>
+      </div>
       <div class="home__sec home__sec--row"><div><h3>Les finitions</h3><p id="homeFxP">Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler.</p></div><button type="button" class="link-btn" data-go="atelier">Toutes les finitions [[right.s]]</button></div>
       <div class="fxrow" id="homeFx"></div>
       <div class="home__sec"><h3>Quatre espaces</h3><p>Chacun porte le nom de ce que tu y travailles. Tu passes de l'un à l'autre quand tu veux, dans l'ordre qui te convient.</p></div>
@@ -197,13 +194,12 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
         <article class="space"><span class="jv jv--print" aria-hidden="true"><span class="jprint"><span class="jc jthumb"></span></span></span><h4>Impression</h4><p>La planche et ses repères, les calques pour l'imprimeur, le contrôle, puis les fichiers.</p><button type="button" class="btn small" data-open-space="plans">Préparer l'impression [[right.s]]</button></article>
         <article class="space"><span class="jv jv--show" aria-hidden="true"><span class="slab"><span class="slab__lab"></span><span class="jc jthumb"></span></span></span><h4>Présenter</h4><p>Ta carte en volume ou en vidéo, avant même de l'imprimer.</p><div class="space__tabs"><button type="button" class="link-btn" data-go="maquettes">Maquettes</button><button type="button" class="link-btn" data-go="studio">Studio</button></div><button type="button" class="btn small" data-open-space="presenter">Présenter la carte [[right.s]]</button></article>
       </div>
-      <div class="home__sec"><h3>Pour apprendre</h3></div>
-      <div class="extras">
-        <button type="button" class="tool" data-go="guide">[[help]]<b>Guide</b><span>Anatomie d'une carte, marges, fond perdu : le vocabulaire de l'imprimeur, expliqué simplement.</span></button>
-        <button type="button" class="tool" data-tour>[[book]]<b>Tutoriel complet</b><span>Sept chapitres à suivre en manipulant : de la carte vide aux fichiers pour l'imprimeur, puis sa présentation.</span></button>
-      </div>
-      <div class="home__sec home__sec--row"><h3>Tes cartes</h3><button type="button" class="link-btn" data-go="serie">Ouvrir la série [[right.s]]</button></div>
-      <div class="hstrip" id="homeCards"></div>
+      <ul class="facts" aria-label="LAYRIS en chiffres">
+        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
+        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
+        <li><b id="factFmt">–</b><span>formats de carte</span></li>
+        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
+      </ul>
     </div>
   </section>
 
@@ -237,16 +233,16 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
       <aside class="panel insp" id="imgSide" aria-label="Choisir, cadrer et ajuster l'illustration">
         <div class="tabpane">
           <section class="imgsec">
-            <div class="imgsec__h"><h2>Choisir l'image</h2><div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps">[[compare.s]] Recto et verso</button></div></div>
+            <div class="imgsec__h"><h2 id="imgPickT">Choisir l'image</h2><div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps">[[compare.s]] Recto et verso</button></div></div>
             <p class="note" id="crFormat"></p>
             <div class="notice" id="crNoArt" hidden>[[help.s]]<span>Aucune illustration sur cette face pour l'instant. Importe la tienne ou clique sur un exemple.</span></div>
-            <div class="row"><label class="btn" for="file">[[upload.s]] Importer mon image</label><button type="button" class="btn" id="crLib">[[grid.s]] Ouvrir la bibliothèque</button></div>
+            <div class="row"><label class="btn" id="imgImport" for="file">[[upload.s]] Importer mon image</label><button type="button" class="btn" id="crLib">[[grid.s]] Ouvrir la bibliothèque</button></div>
             <div class="imggrid" id="imgGrid"></div>
           </section>
           <section class="imgsec" id="crImg" hidden>
             <div class="imgsec__h"><h2>Cadrer</h2><label class="check" id="crImgLockLbl" title="L'image ne peut pas laisser de carton visible : elle couvre toujours la carte et son fond perdu. Décoche pour la placer librement."><input type="checkbox" id="crImgLock" checked> Carte toujours couverte</label></div>
             <p class="note">Glisse l'image sur la carte. Molette : sa taille. Flèches du clavier : réglage fin.</p>
-            <div class="row" role="group" aria-label="Ajustement automatique"><button type="button" class="chip" id="crImgCover" title="Remplit la carte et son fond perdu">[[fit.s]] Remplir la carte</button><button type="button" class="chip" id="crImgContain" title="Montre toute l'image, quitte à laisser des marges">Image entière</button><button type="button" class="chip" id="crImgAuto" title="Remplit la carte et place le sujet au centre">[[target.s]] Centrer sur le sujet</button></div>
+            <div class="row" role="group" aria-label="Ajustement automatique"><button type="button" class="chip" id="crImgCover" title="Remplit la carte et son fond perdu">Remplir la carte</button><button type="button" class="chip" id="crImgContain" title="Montre toute l'image, quitte à laisser des marges">Image entière</button><button type="button" class="chip" id="crImgAuto" title="Remplit la carte et place le sujet au centre">Centrer le sujet</button></div>
             <div class="slider small"><span>Taille de l'image</span><output id="o-crImgS">100 %</output><input type="range" id="crImgS" min="20" max="300" value="100"></div>
             <div class="kv"><div class="slider small"><span>Décalage horizontal</span><output id="o-crImgX">0 %</output><input type="range" id="crImgX" min="-60" max="60" value="0"></div><div class="slider small"><span>Décalage vertical</span><output id="o-crImgY">0 %</output><input type="range" id="crImgY" min="-60" max="60" value="0"></div></div>
             <div class="imgrot"><div class="slider small"><span>Rotation</span><output id="o-crImgR">0°</output><input type="range" id="crImgR" min="-45" max="45" step="0.5" value="0"></div><div class="imgrot__q" role="group" aria-label="Quart de tour"><button type="button" class="chip" id="crImgRL" title="Quart de tour vers la gauche" aria-label="Quart de tour vers la gauche">[[undo.s]] 90°</button><button type="button" class="chip" id="crImgRR" title="Quart de tour vers la droite" aria-label="Quart de tour vers la droite">[[redo.s]] 90°</button></div></div>
@@ -285,10 +281,16 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           </div>
         </div>
       </div>
-      <aside class="panel insp" id="stSide" aria-label="Réglages du Studio">
-        <div class="tabpane">
-          <div><h2>Studio</h2><p class="note">Filme ta carte pour la présenter. La finition réagit au mouvement comme sur la vraie carte.</p></div>
-          <div class="crstep"><h3>Mouvement</h3>
+      <aside class="panel insp insp--flow" id="stSide" aria-label="Réglages du Studio">
+        <nav class="inspnav" id="stTabs" role="tablist" aria-label="Réglages du Studio">
+          <button type="button" role="tab" data-sttab="move" aria-selected="true" aria-pressed="true"><span>Mouvement</span></button>
+          <button type="button" role="tab" data-sttab="cards" aria-selected="false" aria-pressed="false"><span>Cartes</span></button>
+          <button type="button" role="tab" data-sttab="cam" aria-selected="false" aria-pressed="false"><span>Caméra</span></button>
+          <button type="button" role="tab" data-sttab="set" aria-selected="false" aria-pressed="false"><span>Décor</span></button>
+          <button type="button" role="tab" data-sttab="fx" aria-selected="false" aria-pressed="false"><span>Effets</span></button>
+        </nav>
+        <div class="inspflow" id="stFlow">
+          <div class="stpane" data-stpane="move">
             <div class="row"><div class="chips" id="stCats" aria-label="Familles de mouvements"></div></div>
             <div class="stgrid" id="stAnims"></div>
             <div class="slider small" id="stCountW" hidden><span>Nombre de cartes</span><output id="o-stCount">5 cartes</output><input type="range" id="stCount" min="2" max="24" step="1" value="5"></div>
@@ -315,32 +317,29 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             </div>
             <div class="row"><button type="button" class="btn small" id="stRandom">[[shuffle.s]] Surprends-moi</button><label class="check"><input type="checkbox" id="stFlip"> Inverser le sens</label></div>
           </div>
-          <div class="crstep"><h3>Cartes sur scène</h3>
+          <div class="stpane" data-stpane="cards" hidden>
             <div class="stcards" id="stCards"></div>
             <p class="note" id="stCardsNote"></p>
             <div class="row"><button type="button" class="btn small" id="stCardsAll">Revenir à toute la série</button><button type="button" class="btn small" id="stCardsNew" title="Ajoute à la série une carte avec une autre illustration">[[plus.s]] Nouvelle carte</button></div>
             <label class="check"><input type="checkbox" id="stRotate"> Changer de carte à chaque passage</label>
           </div>
-          <div class="crstep"><h3>Caméra</h3>
+          <div class="stpane" data-stpane="cam" hidden>
             <div class="slider small"><span>Durée</span><output id="o-stDur">8 s</output><input type="range" id="stDur" min="3" max="16" step="0.5" value="8"></div>
             <div class="kv"><div class="slider small"><span>Cadrage</span><output id="o-stZoom">100 %</output><input type="range" id="stZoom" min="65" max="150" step="1" value="100"></div><div class="slider small"><span>Hauteur de vue</span><output id="o-stCam">+4°</output><input type="range" id="stCam" min="-12" max="28" step="1" value="4"></div></div>
           </div>
-          <div class="crstep"><h3>Décor</h3>
+          <div class="stpane" data-stpane="set" hidden>
             <div class="chips" id="stBacks"></div>
             <div class="kv" id="stColors" hidden><label class="field">Centre<input type="color" id="stC1" value="#3b1d4a"></label><label class="field">Bords<input type="color" id="stC2" value="#0c0612"></label></div>
             <p class="q" style="margin:4px 0 0">Sol</p>
             <div class="seg" id="stFloor" aria-label="Type de sol"></div>
             <p class="note" id="stFloorNote"></p>
           </div>
-          <div class="crstep"><h3>Effets</h3>
+          <div class="stpane" data-stpane="fx" hidden>
             <div class="stfx" id="stFx"></div>
             <div class="slider small"><span>Intensité des effets</span><output id="o-stFxAmt">100 %</output><input type="range" id="stFxAmt" min="40" max="170" step="5" value="100"></div>
           </div>
-          <div class="crstep"><h3>Enregistrer</h3>
-            <div class="row"><button type="button" class="btn primary" id="stRec">[[camera.s]] Enregistrer la vidéo</button><button type="button" class="btn" id="stShot">[[download.s]] Image PNG</button></div>
-            <p class="note" id="stRecNote"></p>
-          </div>
         </div>
+        <div class="stbar"><div class="row"><button type="button" class="btn primary" id="stRec">[[camera.s]] Enregistrer la vidéo</button><button type="button" class="btn" id="stShot">[[download.s]] Image PNG</button></div><p class="note" id="stRecNote"></p></div>
       </aside>
     </div>
   </section>
@@ -351,9 +350,8 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
       <div class="work__main"><div id="creationStageHost"></div></div>
       <aside class="panel insp" id="crSide" aria-label="Composer la carte">
         <div class="tabpane">
-          <div><h2>Cadre et texte</h2><p class="note">Une option. Si ton illustration a déjà son cadre et ses textes, tu n'as rien à faire ici. Sinon, ajoute seulement ce qui manque.</p>
-            <div class="row"><button type="button" class="btn small" data-go="atelier">Aller aux finitions [[right.s]]</button><button type="button" class="link-btn" data-go="image">[[left.s]] Changer d'illustration</button></div></div>
-          <div class="crstep"><h3><i>1</i>Bordure</h3>
+          <div><h2>Cadre et texte</h2><p class="note">Une option. Si ton illustration a déjà son cadre et ses textes, tu n'as rien à faire ici. Sinon, ajoute seulement ce qui manque.</p></div>
+          <div class="crstep"><h3>Bordure</h3>
             <label class="field">Type de bordure<select id="cr-border"><option value="none">Aucune bordure</option><option value="thin">Simple</option><option value="double">Double filet</option><option value="ornate">Ornée, avec coins</option></select></label>
             <div class="crsub" id="crBorderOpts" hidden>
               <div class="slider small"><span>Épaisseur</span><output id="o-cr-bw">—</output><input type="range" id="cr-bw" min="0.5" max="10" step="0.25" value="3"></div>
@@ -365,25 +363,25 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             </div>
             <label class="field">Couleur de la bordure et du sous-titre<input type="color" id="cr-accent" value="#e8b44a"></label>
           </div>
-          <div class="crstep"><h3><i>2</i>Textes</h3>
+          <div class="crstep"><h3>Textes</h3>
             <label class="field">Fond derrière les textes<select id="cr-panel"><option value="none">Aucun fond</option><option value="band">Bandeau dégradé en bas de carte</option><option value="boxes">Cartouches : nom en haut, texte en bas</option></select></label>
             <label class="field">Nom du personnage<input type="text" id="cr-name" maxlength="28" placeholder="Ex. Séraphine"></label>
             <label class="field">Type ou sous-titre<input type="text" id="cr-type" maxlength="34" placeholder="Ex. Gardienne céleste"></label>
             <label class="field">Texte d'effet<textarea id="cr-effect" rows="3" maxlength="320" placeholder="Ce que fait la carte en jeu, ou une phrase d'ambiance"></textarea></label>
             <p class="note">Laisse un champ vide pour ne pas l'afficher. Glisse un texte sur la carte pour le placer ; clique dessus puis sur la croix, ou touche Suppr, pour l'enlever.</p>
           </div>
-          <div class="crstep"><h3><i>3</i>Collection</h3>
+          <div class="crstep"><h3>Collection</h3>
             <div class="kv"><label class="field">Rareté<select id="cr-rarity"><option value="">Non définie</option></select></label><label class="field">Artiste<input type="text" id="cr-artist" maxlength="30" placeholder="Nom de l'illustrateur"></label></div>
             <div class="row"><label class="check"><input type="checkbox" id="cr-showRar"> Imprimer la rareté</label><label class="check"><input type="checkbox" id="cr-showNum"> Imprimer le numéro</label></div>
             <p class="note">Le numéro est repris de la série : place de la carte sur le nombre total.</p>
           </div>
-          <div class="crstep"><h3><i>4</i>Sur la carte</h3>
+          <div class="crstep"><h3>Sur la carte</h3>
             <div class="crlist" id="crList"></div>
             <p class="note" id="crEmpty" hidden>La carte est vide.</p>
             <div class="row"><button type="button" class="btn small" id="crReplace">[[rotate.s]] Replacer les textes</button><button type="button" class="btn small" id="crClear">[[trash.s]] Tout effacer et recommencer</button></div>
             <p class="note">La corbeille retire un élément. « Tout effacer » retire la bordure et les textes, pas l'illustration. Ctrl + Z annule.</p>
           </div>
-          <div class="row"><button type="button" class="btn primary" data-go="atelier">Passer aux finitions [[right.s]]</button><button type="button" class="link-btn" data-go="guide">[[book.s]] Où placer chaque élément ?</button></div>
+          <div class="row"><button type="button" class="link-btn" data-go="guide">[[book.s]] Où placer chaque élément ?</button></div>
         </div>
       </aside>
     </div>
@@ -494,13 +492,12 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
               <button type="button" class="link-btn muted" id="mbReset" hidden>Détection automatique</button>
               <button type="button" class="link-btn" id="mbZone">Changer de zone</button>
             </div>
-            <div class="lightbar" id="lightBar">
-              <label class="field">Lumière<select id="lightSel" aria-label="Type de lumière"></select></label>
-              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion du spot</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
+            <div class="lightbar" id="lightBar" role="group" aria-label="Réglages de la lumière et des reflets" hidden>
+              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
               <div class="slider small"><span>Intensité</span><output id="o-mlP">100 %</output><input type="range" id="mlP" min="30" max="180" value="100"></div>
               <div class="slider small" title="Basse : lumière rasante qui creuse les reliefs. Haute : lumière large et uniforme"><span>Hauteur</span><output id="o-mlZ">moyenne</output><input type="range" id="mlZ" min="25" max="300" value="100"></div>
               <div class="slider small"><span>Température</span><output id="o-mlW">neutre</output><input type="range" id="mlW" min="-100" max="100" value="0"></div>
-              <button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button>
+              <div class="lightbar__opts"><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span><span class="spacer"></span><button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button></div>
             </div>
             <div class="lightpanel" id="lightPanel" hidden>
               <div class="slider small"><span>Position horizontale</span><output id="o-mlX">30 %</output><input type="range" id="mlX" min="-40" max="140" value="30"></div>
@@ -508,17 +505,20 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
               <p class="note">Tu peux aussi glisser le point lumineux directement sur la carte.</p>
             </div>
             <div class="lights" id="lightMenu" role="group" aria-label="Lumière" hidden></div>
-            <div class="stagebar">
+            <div class="stagebar stagefoot">
+              <label class="lampsel" title="Type de lumière">[[sun.s]]<select id="lightSel" aria-label="Type de lumière"></select></label>
+              <button type="button" class="btn small" id="lightMore" aria-expanded="false" aria-controls="lightBar" title="Lampe, reflets blancs, inclinaison et rotation">[[sliders.s]] Lumière et reflets</button>
+              <span class="spacer"></span>
+              <span class="note" id="footHint"></span>
               <div class="angle"><button type="button" id="angPrev" aria-label="Angle précédent">[[left.s]]</button><span id="angName">De face</span><button type="button" id="angNext" aria-label="Angle suivant">[[right.s]]</button></div>
               <button type="button" class="link-btn" id="flipBtn" title="Retourner la carte (F)">[[flip.s]] Retourner</button>
-              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span>
-              <span class="spacer"></span>
-              <span class="note" id="lightName"></span>
+              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label>
+              <span id="lightName" hidden></span>
             </div>
           </div>
         </div>
 
-        <div class="panel dock" id="atelierDock">
+        <div class="panel dock" id="atelierDock" hidden>
           <div class="dock__bar"><div class="seg" id="dockTabs"><button type="button" data-dock="lib" aria-pressed="true">Illustrations</button><button type="button" data-dock="cards" aria-pressed="false">Cartes de la série</button></div><span class="spacer"></span><button type="button" class="btn icon ghost small" id="dockToggle" aria-expanded="true" aria-label="Replier le tiroir" title="Replier le tiroir">[[down.s]]</button></div>
           <div class="dock__body" data-dockpane="lib">
         <div class="panel" id="libPanel">
@@ -548,8 +548,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
         </nav>
         <div class="inspflow" id="inspFlow">
           <section class="isec" data-pane="layers" id="layersPanel">
-            <div class="isec__h"><h3>Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration">[[plus.s]] Finition</button>@@ADDKIND@@</div></div>
-            <p class="isec__lead">Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.</p>
+            <div class="isec__h"><h3 title="Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.">Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration">[[plus.s]] Finition</button>@@ADDKIND@@</div></div>
             <div class="stack__list" id="stackList" role="listbox" aria-label="Calques de la carte"></div>
             <div class="pfiles" id="printFiles"></div>
             <div class="menu" hidden><button type="button" class="link-btn" id="layerBtn">[[layers.s]] <span id="layerBtnName">Illustration</span> [[down.s]]</button><div class="menu__list left" id="layerMenu" hidden></div></div>
@@ -818,5 +817,7 @@ out = out.replace(_n, '<h3>Fluidité</h3><div class="seg perf-seg" id="perfSeg">
 for _a, _b in [('aria-label="Apparence : thème et police" title="Apparence"', 'aria-label="Affichage : thème, police et fluidité" title="Affichage"')]:
     assert out.count(_a) == 1, _a; out = out.replace(_a, _b)
 for _a, _b in [("ouvrir dans l'atelier", "ouvrir dans Finitions"), ("Ouvrir dans l'atelier", "Ouvrir dans Finitions"), ("modifiable dans l'atelier", "modifiable dans Finitions"), ("dans l'atelier", "dans Finitions")]: out = out.replace(_a, _b)
+for _a, _b in [("<span>Intensité globale de la lumière</span>", "<span>Force de la lumière</span>"), ("<span>Inclinaison max au glisser</span>", "<span>Inclinaison maximale</span>"), ("<span>Foil sous les encres sombres</span>", "<span>Foil sous le noir</span>")]:
+    assert out.count(_a) == 1, _a; out = out.replace(_a, _b)
 open(SRC + "body.html", "w", encoding="utf8").write(out)
 print(len(out))

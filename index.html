@@ -18,7 +18,7 @@
   --hot: linear-gradient(135deg, #ff6a00 0%, #ff961f 55%, #ffc24a 100%); --hot-ink: #261200;
   --rail: #17150f; --rail-ink: #f4f1ea; --rail-muted: #a8a294; --rail-line: #2e2b22;
   --stage: #dcd9d1; --stage-2: #efede7; --stage-ink: #26231b; --stage-muted: #6a655a; --stage-chip: rgba(255,255,255,.72); --stage-line: rgba(24,22,15,.12); --stage-dot: rgba(24,22,15,.07);
-  --ok: #1c8048; --ok-soft: #e2f4e8; --warn: #b85f00; --warn-soft: #fdeed7; --err: #c2372a; --err-soft: #fbe5e1;
+  --ok: #17703d; --ok-soft: #e2f4e8; --warn: #985000; --warn-soft: #fdeed7; --err: #c2372a; --err-soft: #fbe5e1;
   --p-foil: #c08a1e; --p-holo: #7a5cf0; --p-varnish: #1e9bb0; --p-emboss: #6f7a8c; --p-ink: #d23c97; --p-none: #9a9486;
   --shadow: 0 1px 2px rgba(30,24,10,.05), 0 6px 18px -10px rgba(30,24,10,.18); --shadow-pop: 0 2px 4px rgba(30,24,10,.06), 0 18px 44px -14px rgba(30,24,10,.32);
   --radius: 12px; --radius-s: 8px;
@@ -113,7 +113,7 @@ kbd { font-family: var(--font-body); font-size: 11px; font-weight: 600; border: 
 .btn.icon { width: 34px; padding: 0; } .btn.ghost { border-color: transparent; background: transparent; } .btn.ghost:hover { background: var(--surface-3); }
 .link-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 6px; border-radius: 6px; font-weight: 600; font-size: 12.5px; color: var(--ink); cursor: pointer; }
 .link-btn:hover { background: var(--surface-3); } .link-btn.muted { color: var(--muted); font-weight: 500; }
-.link { background: none; border: 0; padding: 0; color: var(--sel); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--sel-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .seg { display: inline-flex; background: var(--surface-3); border-radius: 9px; padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { border: 0; background: transparent; padding: 5px 11px; border-radius: 7px; font-weight: 600; font-size: 12.5px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .seg button:hover { color: var(--ink); }
@@ -461,7 +461,6 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .lightbar { display: grid; grid-template-columns: minmax(150px, 1.25fr) repeat(4, minmax(0, 1fr)) auto; gap: 6px 14px; align-items: end; padding: 9px 12px 10px; border-top: 1px solid var(--line); }
 .lightbar .field select { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
 .lightpanel { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)) minmax(0, 1fr); gap: 6px 14px; align-items: end; padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
-@media (max-width: 1300px) { .lightbar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .lightbar, .lightpanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .reliefzone { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
 .lighthandle { position: absolute; z-index: 6; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: radial-gradient(circle at 38% 34%, #fff 0 22%, #ffd77a 62%, #ff9a1f 100%); box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 18px 4px rgba(255,200,90,.55); cursor: grab; touch-action: none; transform: translateZ(24px); }
@@ -473,8 +472,8 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .crbox__del { display: none; position: absolute; right: -12px; top: -12px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--sel); color: #fff; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
 .crbox.is-picked .crbox__del { display: inline-flex; }
 .crbox__del .ic { width: 13px; height: 13px; }
-.hint { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 6px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--faint); font: 700 10px/1 var(--font-body); cursor: help; vertical-align: 1px; flex: none; }
-.hint::after { content: ""; position: absolute; inset: -7px; }
+.hint { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin-left: 6px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--muted); font: 700 11px/1 var(--font-body); cursor: help; vertical-align: 1px; flex: none; }
+.hint::after { content: ""; position: absolute; inset: -5px; }
 .hint:hover, .hint[aria-expanded="true"] { color: var(--sel); border-color: var(--sel); }
 .flabel { display: inline-flex; align-items: center; }
 .hintpop { position: fixed; z-index: 200; max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.45; font-weight: 500; box-shadow: var(--shadow-pop); pointer-events: none; }
@@ -519,7 +518,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .stcard i { position: absolute; left: 0; bottom: 0; min-width: 20px; padding: 1px 5px; border-radius: 0 6px 0 5px; background: var(--sel); color: #fff; font: 700 11.5px/1.5 var(--font-body); font-style: normal; text-align: center; }
 .stsw { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border-radius: 50%; border: 1px solid rgba(128,128,128,.5); vertical-align: -2px; }
 .stfx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-#stSide.is-busy .crstep:not(:last-child) { opacity: .5; pointer-events: none; }
+#stSide.is-busy .inspnav, #stSide.is-busy .inspflow { opacity: .5; pointer-events: none; }
 @media (min-width: 981px) and (min-height: 560px) {
   #page-studio { overflow: hidden; display: flex; flex-direction: column; }
   #page-studio > .work { flex: 1; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 420px; gap: 14px; }
@@ -896,8 +895,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 @media (max-width: 520px) { .fxrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .fxt, .hero__try button { transition: none; } .fxt:hover { transform: none; } }
 /* ---- v66: the options under the stage hold on one line ---- */
-.stagebar .check { white-space: nowrap; } #beamsAmt:disabled { opacity: .4; } .beamsgrp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #lightMenu + .stagebar { column-gap: 8px; }
-#lightMenu + .stagebar { flex-wrap: wrap; row-gap: 6px; } #lightMenu + .stagebar > .spacer { display: none; } #lightMenu + .stagebar .angle span { min-width: 0; }
+.stagebar .check { white-space: nowrap; } #beamsAmt:disabled { opacity: .4; } .beamsgrp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } 
 /* ---- v67: an empty card says so, with the way to the Illustration step; the home marks its example card ---- */
 .emptynote { flex: none; display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 9px 12px 9px 14px; border: 1px solid var(--sel); border-radius: 12px; background: var(--sel-soft); color: var(--sel-ink); font-size: 13.5px; font-weight: 500; }
 .emptynote[hidden] { display: none; } .emptynote > svg { flex: none; } .emptynote > span { flex: 1; min-width: 0; }
@@ -922,7 +920,6 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .stage__mode[hidden] { display: none; }
 .stage__mode button { min-height: 30px; padding: 3px 11px; font-size: 12.5px; }
 #stagePanel[data-step="image"] #panMode, #stagePanel[data-step="image"] #fxTag { display: none; }
-#stagePanel[data-step="image"] #lightMenu + .stagebar > .angle, #stagePanel[data-step="image"] #flipBtn, #stagePanel[data-step="image"] #hoverTiltLbl, #stagePanel[data-step="image"] #autoRotLbl, #stagePanel[data-step="image"] .beamsgrp, #stagePanel[data-step="image"] .lightbar { display: none; }
 .stage.img-grabbing, .stage.img-grabbing * { cursor: grabbing !important; }
 .imgbox { position: absolute; z-index: 4; box-sizing: border-box; border: 1.5px dashed rgba(255,255,255,.75); outline: 1px dashed rgba(0,0,0,.45); outline-offset: -3px; pointer-events: none; transform-origin: 50% 50%; }
 .imgbox[hidden] { display: none; }
@@ -1052,7 +1049,7 @@ button.plrow__main { cursor: pointer; } button.plrow__main:hover { background: v
 .srow--head { padding-top: 2px; padding-bottom: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); border-radius: 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .srow:not(.srow--head):hover { background: var(--surface-2); }
 .srow[aria-current="true"], .srow[aria-current="true"]:hover { background: var(--sel-soft); border-color: color-mix(in srgb, var(--sel) 45%, transparent); }
-.srow__ord { display: grid; gap: 1px; } .srow__ord button, .srow__ic { width: 28px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
+.srow__ord { display: grid; gap: 1px; } .srow__ord button, .srow__ic { width: 28px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .srow__ic { width: 32px; height: 32px; border-radius: 8px; } .srow__ord button:hover:not(:disabled), .srow__ic:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); } .srow__ord button:disabled, .srow__ic:disabled { opacity: .3; }
 .srow__num { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .srow__img { position: relative; width: 50px; aspect-ratio: var(--card-aspect, .716); padding: 0; overflow: hidden; border: 0; border-radius: 5px; background: var(--surface-3); color: var(--muted); display: grid; place-items: center; box-shadow: 0 6px 12px -8px rgba(0,0,0,.5); }
@@ -1182,10 +1179,6 @@ button.plrow__main { cursor: pointer; } button.plrow__main:hover { background: v
 .tour__resume:focus-visible, .tour__pillx:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
 @media (min-width: 981px) { :root:not([data-rail="min"]) .tour__pill { left: 272px; } }
 @media (max-width: 980px) { .tour__pill { left: 16px; bottom: 76px; } .tour.is-right .tour__card { right: 16px; } }
-.tutooffer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 13px 16px 13px 14px; border: 1px solid color-mix(in srgb, var(--sel) 32%, var(--line)); border-radius: 18px; background: var(--sel-soft); }
-.tutooffer__ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--sel); } .tutooffer__ic svg { width: 22px; height: 22px; }
-.tutooffer p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); } .tutooffer .row { flex-wrap: nowrap; }
-@media (max-width: 760px) { .tutooffer { grid-template-columns: auto minmax(0, 1fr); } .tutooffer .row { grid-column: 1 / -1; flex-wrap: wrap; } }
 .tutoblock__h { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: start; justify-content: space-between; } .tutoblock__h > div:first-child { flex: 1 1 420px; min-width: 0; display: grid; gap: 6px; }
 .tutoblock__st { margin: 0; font-size: 13px; font-weight: 600; color: var(--sel-ink); }
 .tutochaps { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 16px; }
@@ -1199,7 +1192,6 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 .seg button { min-height: 28px; }
 .imgsec__h .seg button { min-height: 28px; height: 28px; padding-block: 2px; }
 .imgsec__h .seg { height: 34px; align-items: center; }
-@media (min-width: 1301px) and (max-width: 1560px) { .lightbar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .lights { padding-right: 40px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
 @media (min-width: 981px) and (max-width: 1500px) { #stagePanel > .stagebar { gap: 6px; padding-inline: 10px; } #viewsRow button { padding-inline: 6px; } .cardnav button { padding-inline: 6px; } .cardnav #cardNavName { max-width: 170px; padding-inline: 8px; } }
 /* ---- v68: sidebar and header. No Accueil button: the logo leads home. The five steps are a numbered path (done = check, here = orange); the tools are quieter.
@@ -1356,6 +1348,46 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 }
 /* comparing adds a selector to the bar: it wraps rather than cutting the card name */
 #stagePanel > .stagebar:has(#cmpWith:not([hidden])) { flex-wrap: wrap; row-gap: 6px; } #stagePanel > .stagebar:has(#cmpWith:not([hidden])) > .cardnav { flex: 0 0 auto; }
+/* ---- v69: ergonomics. The card first: one row of controls under it, the lamp folded behind a button, no drawer.
+   Illustration keeps its framing tools in sight, printing keeps its export button in sight, messages never cover a control. ---- */
+.stagefoot { gap: 8px 12px; } .stagefoot .angle span { min-width: 74px; }
+.lampsel { position: relative; display: inline-flex; align-items: center; color: var(--muted); } .lampsel svg { position: absolute; left: 9px; pointer-events: none; } .lampsel select { width: 172px; min-height: 32px; padding: 3px 26px 3px 31px; font-size: 13px; color: var(--ink); }
+#lightMore[aria-expanded="true"] { background: var(--sel-soft); border-color: var(--sel); color: var(--sel-ink); }
+.lightbar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; padding: 10px 14px 8px; background: var(--surface-2); }
+.lightbar__opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 13px; } .lightbar__opts .check { white-space: nowrap; } .lightbar__opts .spacer { flex: 1; } .lightbar__opts #beamsAmt { width: 90px !important; }
+#footHint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #footHint:empty { display: none; }
+#stagePanel[data-step="image"] .lampsel, #stagePanel[data-step="image"] #lightMore, #stagePanel[data-step="image"] .angle, #stagePanel[data-step="image"] #flipBtn, #stagePanel[data-step="image"] .lightbar, #stagePanel[data-step="image"] .lightpanel { display: none; }
+#stagePanel[data-step="image"] .stagefoot .spacer { display: none; } #stagePanel[data-step="image"] #footHint { flex: 1; }
+/* the handles of the picture stay free: the zoom tools stand on the side, the hint goes under the card */
+#stagePanel[data-step="image"] .stage__zoom { flex-direction: column; top: 50%; transform: translateY(-50%); } #stagePanel[data-step="image"] .stage__zoom output { min-width: 0; font-size: 11px; padding: 3px 0; }
+#stagePanel[data-step="image"] .stage__info, #stagePanel[data-step="image"] .stage__hint { display: none; }
+.imggrid.is-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-height: 176px; overflow-y: auto; padding: 4px 4px 5px; margin: 0 -4px; scrollbar-width: thin; }
+.imggrid.is-strip .gtile { gap: 3px; } .imggrid.is-strip .gtile__meta span, .imggrid.is-strip .gtile__tag { display: none; } .imggrid.is-strip .gtile__meta b { font-size: 11px; font-weight: 500; color: var(--muted); }
+.imggrid.is-strip .gtile[aria-selected="true"] b { color: var(--ink); font-weight: 600; }
+.imggrid.is-strip .gtile__acts { right: 3px; top: 3px; left: 3px; gap: 2px; justify-content: space-between; } .imggrid.is-strip .gtile__acts button { width: 24px; height: 24px; }
+/* layers: what repeats is folded, the finishes come into sight without scrolling */
+#insp .pfiles { padding: 0; border: 0; background: none; gap: 5px 6px; } .pfiles__t { flex: 0 0 auto; margin-right: 2px; }
+#layerProps:not([open]) { display: none; } #insp .isec[data-pane="layers"] { padding-bottom: 14px; }
+.fxnow:has(#fxNone[hidden]) .slider { display: none; }
+/* printing: check and export at the foot of the column, always visible */
+.plx__bar { position: sticky; bottom: 0; z-index: 3; display: grid; gap: 9px; padding: 11px 14px 13px; box-shadow: 0 -14px 26px -18px rgba(0,0,0,.55); } .plx__bar .btn.big { width: 100%; justify-content: center; }
+.plx__bart { display: flex; align-items: center; gap: 10px; min-width: 0; } .plx__bart .note { min-width: 0; font-size: 12px; } .plx__bart .badge { flex: none; cursor: pointer; }
+@media (max-width: 760px) { .plx__bar { bottom: 72px; } }
+.home__mine { display: grid; gap: 14px; }
+#pageNext { border-color: var(--line-2); color: var(--ink); }
+.toast { text-align: center; }
+.plx__bart .badge { min-height: 26px; }
+:root:not([data-theme="dark"]) .mock__foot .mock__hint { color: #615c53; }
+:root:not([data-theme="dark"]) .srow__sub em, :root:not([data-theme="dark"]) .gtile__tag { background: #b54400; }
+.stpane { display: grid; gap: 11px; padding: 14px; align-content: start; }
+.stbar { flex: none; display: grid; gap: 7px; padding: 11px 14px 13px; border-top: 1px solid var(--line); background: var(--surface); } .stbar .row { flex-wrap: nowrap; } .stbar .btn { flex: 0 0 auto; justify-content: center; } .stbar .btn.primary { flex: 1; } .stbar .note:empty { display: none; }
+/* every light is in sight: nothing hides past the edge of the row */
+#mkLights { flex-wrap: wrap; overflow: visible; padding-right: 12px; -webkit-mask-image: none; mask-image: none; } #mkLights .sep { display: none; }
+.lampsel select { text-overflow: ellipsis; }
+@media (max-width: 1180px) { .stagefoot { gap: 6px 8px; } .lampsel select { width: 146px; font-size: 12.5px; } #lightMore, .stagefoot #flipBtn { font-size: 0; gap: 0; padding-inline: 9px; min-height: 32px; } .stagefoot .angle span { min-width: 58px; }
+  .lightbar .hint, .lightbar .slider output { display: none; } .lightbar { gap: 6px 14px; padding: 8px 12px 6px; } .lightbar__opts { gap: 4px 12px; } .lightbar__opts .spacer { display: none; } .lightbar__opts #beamsAmt { width: 56px !important; } }
+@media (max-width: 760px) { .top__right { margin-left: auto; } .stagefoot { flex-wrap: wrap; } .lightbar .slider output { display: block; } }
+@media (max-width: 760px) { .lightbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .imggrid.is-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -1465,13 +1497,10 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
           <span class="hero__demo" id="heroDemo" hidden>Carte d'exemple</span>
         </div>
       </div>
-      <div class="tutooffer" id="tutoOffer"><span class="tutooffer__ic" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span><p id="tutoOfferT"></p><div class="row"><button type="button" class="btn" data-tour><span data-tour-t>Commencer le tutoriel</span> <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button><button type="button" class="link-btn" data-tour-redo hidden>Recommencer</button></div></div>
-      <ul class="facts" aria-label="LAYRIS en chiffres">
-        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
-        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
-        <li><b id="factFmt">–</b><span>formats de carte</span></li>
-        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
-      </ul>
+      <div class="home__mine" id="homeMine">
+      <div class="home__sec home__sec--row"><h3>Tes cartes</h3><button type="button" class="link-btn" data-go="serie">Ouvrir la série <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+      <div class="hstrip" id="homeCards"></div>
+      </div>
       <div class="home__sec home__sec--row"><div><h3>Les finitions</h3><p id="homeFxP">Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler.</p></div><button type="button" class="link-btn" data-go="atelier">Toutes les finitions <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
       <div class="fxrow" id="homeFx"></div>
       <div class="home__sec"><h3>Quatre espaces</h3><p>Chacun porte le nom de ce que tu y travailles. Tu passes de l'un à l'autre quand tu veux, dans l'ordre qui te convient.</p></div>
@@ -1481,13 +1510,12 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
         <article class="space"><span class="jv jv--print" aria-hidden="true"><span class="jprint"><span class="jc jthumb"></span></span></span><h4>Impression</h4><p>La planche et ses repères, les calques pour l'imprimeur, le contrôle, puis les fichiers.</p><button type="button" class="btn small" data-open-space="plans">Préparer l'impression <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></article>
         <article class="space"><span class="jv jv--show" aria-hidden="true"><span class="slab"><span class="slab__lab"></span><span class="jc jthumb"></span></span></span><h4>Présenter</h4><p>Ta carte en volume ou en vidéo, avant même de l'imprimer.</p><div class="space__tabs"><button type="button" class="link-btn" data-go="maquettes">Maquettes</button><button type="button" class="link-btn" data-go="studio">Studio</button></div><button type="button" class="btn small" data-open-space="presenter">Présenter la carte <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></article>
       </div>
-      <div class="home__sec"><h3>Pour apprendre</h3></div>
-      <div class="extras">
-        <button type="button" class="tool" data-go="guide"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><b>Guide</b><span>Anatomie d'une carte, marges, fond perdu : le vocabulaire de l'imprimeur, expliqué simplement.</span></button>
-        <button type="button" class="tool" data-tour><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><b>Tutoriel complet</b><span>Sept chapitres à suivre en manipulant : de la carte vide aux fichiers pour l'imprimeur, puis sa présentation.</span></button>
-      </div>
-      <div class="home__sec home__sec--row"><h3>Tes cartes</h3><button type="button" class="link-btn" data-go="serie">Ouvrir la série <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
-      <div class="hstrip" id="homeCards"></div>
+      <ul class="facts" aria-label="LAYRIS en chiffres">
+        <li><b id="factFx">–</b><span>finitions d'impression simulées</span></li>
+        <li><b id="factMk">–</b><span>maquettes 3D à faire tourner</span></li>
+        <li><b id="factFmt">–</b><span>formats de carte</span></li>
+        <li><b>PDF · PNG</b><span>fichiers et masques pour l'imprimeur</span></li>
+      </ul>
     </div>
   </section>
 
@@ -1532,16 +1560,16 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
       <aside class="panel insp" id="imgSide" aria-label="Choisir, cadrer et ajuster l'illustration">
         <div class="tabpane">
           <section class="imgsec">
-            <div class="imgsec__h"><h2>Choisir l'image</h2><div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps"><svg class="ic s" aria-hidden="true"><use href="#i-compare"/></svg> Recto et verso</button></div></div>
+            <div class="imgsec__h"><h2 id="imgPickT">Choisir l'image</h2><div class="seg" id="splitSeg" role="group" aria-label="Affichage de la carte"><button type="button" data-split="0" aria-pressed="true">Une face</button><button type="button" data-split="1" aria-pressed="false" title="Affiche le recto et le verso en même temps"><svg class="ic s" aria-hidden="true"><use href="#i-compare"/></svg> Recto et verso</button></div></div>
             <p class="note" id="crFormat"></p>
             <div class="notice" id="crNoArt" hidden><svg class="ic s" aria-hidden="true"><use href="#i-help"/></svg><span>Aucune illustration sur cette face pour l'instant. Importe la tienne ou clique sur un exemple.</span></div>
-            <div class="row"><label class="btn" for="file"><svg class="ic s" aria-hidden="true"><use href="#i-upload"/></svg> Importer mon image</label><button type="button" class="btn" id="crLib"><svg class="ic s" aria-hidden="true"><use href="#i-grid"/></svg> Ouvrir la bibliothèque</button></div>
+            <div class="row"><label class="btn" id="imgImport" for="file"><svg class="ic s" aria-hidden="true"><use href="#i-upload"/></svg> Importer mon image</label><button type="button" class="btn" id="crLib"><svg class="ic s" aria-hidden="true"><use href="#i-grid"/></svg> Ouvrir la bibliothèque</button></div>
             <div class="imggrid" id="imgGrid"></div>
           </section>
           <section class="imgsec" id="crImg" hidden>
             <div class="imgsec__h"><h2>Cadrer</h2><label class="check" id="crImgLockLbl" title="L'image ne peut pas laisser de carton visible : elle couvre toujours la carte et son fond perdu. Décoche pour la placer librement."><input type="checkbox" id="crImgLock" checked> Carte toujours couverte</label></div>
             <p class="note">Glisse l'image sur la carte. Molette : sa taille. Flèches du clavier : réglage fin.</p>
-            <div class="row" role="group" aria-label="Ajustement automatique"><button type="button" class="chip" id="crImgCover" title="Remplit la carte et son fond perdu"><svg class="ic s" aria-hidden="true"><use href="#i-fit"/></svg> Remplir la carte</button><button type="button" class="chip" id="crImgContain" title="Montre toute l'image, quitte à laisser des marges">Image entière</button><button type="button" class="chip" id="crImgAuto" title="Remplit la carte et place le sujet au centre"><svg class="ic s" aria-hidden="true"><use href="#i-target"/></svg> Centrer sur le sujet</button></div>
+            <div class="row" role="group" aria-label="Ajustement automatique"><button type="button" class="chip" id="crImgCover" title="Remplit la carte et son fond perdu">Remplir la carte</button><button type="button" class="chip" id="crImgContain" title="Montre toute l'image, quitte à laisser des marges">Image entière</button><button type="button" class="chip" id="crImgAuto" title="Remplit la carte et place le sujet au centre">Centrer le sujet</button></div>
             <div class="slider small"><span>Taille de l'image</span><output id="o-crImgS">100 %</output><input type="range" id="crImgS" min="20" max="300" value="100"></div>
             <div class="kv"><div class="slider small"><span>Décalage horizontal</span><output id="o-crImgX">0 %</output><input type="range" id="crImgX" min="-60" max="60" value="0"></div><div class="slider small"><span>Décalage vertical</span><output id="o-crImgY">0 %</output><input type="range" id="crImgY" min="-60" max="60" value="0"></div></div>
             <div class="imgrot"><div class="slider small"><span>Rotation</span><output id="o-crImgR">0°</output><input type="range" id="crImgR" min="-45" max="45" step="0.5" value="0"></div><div class="imgrot__q" role="group" aria-label="Quart de tour"><button type="button" class="chip" id="crImgRL" title="Quart de tour vers la gauche" aria-label="Quart de tour vers la gauche"><svg class="ic s" aria-hidden="true"><use href="#i-undo"/></svg> 90°</button><button type="button" class="chip" id="crImgRR" title="Quart de tour vers la droite" aria-label="Quart de tour vers la droite"><svg class="ic s" aria-hidden="true"><use href="#i-redo"/></svg> 90°</button></div></div>
@@ -1580,10 +1608,16 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
           </div>
         </div>
       </div>
-      <aside class="panel insp" id="stSide" aria-label="Réglages du Studio">
-        <div class="tabpane">
-          <div><h2>Studio</h2><p class="note">Filme ta carte pour la présenter. La finition réagit au mouvement comme sur la vraie carte.</p></div>
-          <div class="crstep"><h3>Mouvement</h3>
+      <aside class="panel insp insp--flow" id="stSide" aria-label="Réglages du Studio">
+        <nav class="inspnav" id="stTabs" role="tablist" aria-label="Réglages du Studio">
+          <button type="button" role="tab" data-sttab="move" aria-selected="true" aria-pressed="true"><span>Mouvement</span></button>
+          <button type="button" role="tab" data-sttab="cards" aria-selected="false" aria-pressed="false"><span>Cartes</span></button>
+          <button type="button" role="tab" data-sttab="cam" aria-selected="false" aria-pressed="false"><span>Caméra</span></button>
+          <button type="button" role="tab" data-sttab="set" aria-selected="false" aria-pressed="false"><span>Décor</span></button>
+          <button type="button" role="tab" data-sttab="fx" aria-selected="false" aria-pressed="false"><span>Effets</span></button>
+        </nav>
+        <div class="inspflow" id="stFlow">
+          <div class="stpane" data-stpane="move">
             <div class="row"><div class="chips" id="stCats" aria-label="Familles de mouvements"></div></div>
             <div class="stgrid" id="stAnims"></div>
             <div class="slider small" id="stCountW" hidden><span>Nombre de cartes</span><output id="o-stCount">5 cartes</output><input type="range" id="stCount" min="2" max="24" step="1" value="5"></div>
@@ -1610,32 +1644,29 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
             </div>
             <div class="row"><button type="button" class="btn small" id="stRandom"><svg class="ic s" aria-hidden="true"><use href="#i-shuffle"/></svg> Surprends-moi</button><label class="check"><input type="checkbox" id="stFlip"> Inverser le sens</label></div>
           </div>
-          <div class="crstep"><h3>Cartes sur scène</h3>
+          <div class="stpane" data-stpane="cards" hidden>
             <div class="stcards" id="stCards"></div>
             <p class="note" id="stCardsNote"></p>
             <div class="row"><button type="button" class="btn small" id="stCardsAll">Revenir à toute la série</button><button type="button" class="btn small" id="stCardsNew" title="Ajoute à la série une carte avec une autre illustration"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg> Nouvelle carte</button></div>
             <label class="check"><input type="checkbox" id="stRotate"> Changer de carte à chaque passage</label>
           </div>
-          <div class="crstep"><h3>Caméra</h3>
+          <div class="stpane" data-stpane="cam" hidden>
             <div class="slider small"><span>Durée</span><output id="o-stDur">8 s</output><input type="range" id="stDur" min="3" max="16" step="0.5" value="8"></div>
             <div class="kv"><div class="slider small"><span>Cadrage</span><output id="o-stZoom">100 %</output><input type="range" id="stZoom" min="65" max="150" step="1" value="100"></div><div class="slider small"><span>Hauteur de vue</span><output id="o-stCam">+4°</output><input type="range" id="stCam" min="-12" max="28" step="1" value="4"></div></div>
           </div>
-          <div class="crstep"><h3>Décor</h3>
+          <div class="stpane" data-stpane="set" hidden>
             <div class="chips" id="stBacks"></div>
             <div class="kv" id="stColors" hidden><label class="field">Centre<input type="color" id="stC1" value="#3b1d4a"></label><label class="field">Bords<input type="color" id="stC2" value="#0c0612"></label></div>
             <p class="q" style="margin:4px 0 0">Sol</p>
             <div class="seg" id="stFloor" aria-label="Type de sol"></div>
             <p class="note" id="stFloorNote"></p>
           </div>
-          <div class="crstep"><h3>Effets</h3>
+          <div class="stpane" data-stpane="fx" hidden>
             <div class="stfx" id="stFx"></div>
             <div class="slider small"><span>Intensité des effets</span><output id="o-stFxAmt">100 %</output><input type="range" id="stFxAmt" min="40" max="170" step="5" value="100"></div>
           </div>
-          <div class="crstep"><h3>Enregistrer</h3>
-            <div class="row"><button type="button" class="btn primary" id="stRec"><svg class="ic s" aria-hidden="true"><use href="#i-camera"/></svg> Enregistrer la vidéo</button><button type="button" class="btn" id="stShot"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Image PNG</button></div>
-            <p class="note" id="stRecNote"></p>
-          </div>
         </div>
+        <div class="stbar"><div class="row"><button type="button" class="btn primary" id="stRec"><svg class="ic s" aria-hidden="true"><use href="#i-camera"/></svg> Enregistrer la vidéo</button><button type="button" class="btn" id="stShot"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Image PNG</button></div><p class="note" id="stRecNote"></p></div>
       </aside>
     </div>
   </section>
@@ -1646,9 +1677,8 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
       <div class="work__main"><div id="creationStageHost"></div></div>
       <aside class="panel insp" id="crSide" aria-label="Composer la carte">
         <div class="tabpane">
-          <div><h2>Cadre et texte</h2><p class="note">Une option. Si ton illustration a déjà son cadre et ses textes, tu n'as rien à faire ici. Sinon, ajoute seulement ce qui manque.</p>
-            <div class="row"><button type="button" class="btn small" data-go="atelier">Aller aux finitions <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button><button type="button" class="link-btn" data-go="image"><svg class="ic s" aria-hidden="true"><use href="#i-left"/></svg> Changer d'illustration</button></div></div>
-          <div class="crstep"><h3><i>1</i>Bordure</h3>
+          <div><h2>Cadre et texte</h2><p class="note">Une option. Si ton illustration a déjà son cadre et ses textes, tu n'as rien à faire ici. Sinon, ajoute seulement ce qui manque.</p></div>
+          <div class="crstep"><h3>Bordure</h3>
             <label class="field">Type de bordure<select id="cr-border"><option value="none">Aucune bordure</option><option value="thin">Simple</option><option value="double">Double filet</option><option value="ornate">Ornée, avec coins</option></select></label>
             <div class="crsub" id="crBorderOpts" hidden>
               <div class="slider small"><span>Épaisseur</span><output id="o-cr-bw">—</output><input type="range" id="cr-bw" min="0.5" max="10" step="0.25" value="3"></div>
@@ -1660,25 +1690,25 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
             </div>
             <label class="field">Couleur de la bordure et du sous-titre<input type="color" id="cr-accent" value="#e8b44a"></label>
           </div>
-          <div class="crstep"><h3><i>2</i>Textes</h3>
+          <div class="crstep"><h3>Textes</h3>
             <label class="field">Fond derrière les textes<select id="cr-panel"><option value="none">Aucun fond</option><option value="band">Bandeau dégradé en bas de carte</option><option value="boxes">Cartouches : nom en haut, texte en bas</option></select></label>
             <label class="field">Nom du personnage<input type="text" id="cr-name" maxlength="28" placeholder="Ex. Séraphine"></label>
             <label class="field">Type ou sous-titre<input type="text" id="cr-type" maxlength="34" placeholder="Ex. Gardienne céleste"></label>
             <label class="field">Texte d'effet<textarea id="cr-effect" rows="3" maxlength="320" placeholder="Ce que fait la carte en jeu, ou une phrase d'ambiance"></textarea></label>
             <p class="note">Laisse un champ vide pour ne pas l'afficher. Glisse un texte sur la carte pour le placer ; clique dessus puis sur la croix, ou touche Suppr, pour l'enlever.</p>
           </div>
-          <div class="crstep"><h3><i>3</i>Collection</h3>
+          <div class="crstep"><h3>Collection</h3>
             <div class="kv"><label class="field">Rareté<select id="cr-rarity"><option value="">Non définie</option></select></label><label class="field">Artiste<input type="text" id="cr-artist" maxlength="30" placeholder="Nom de l'illustrateur"></label></div>
             <div class="row"><label class="check"><input type="checkbox" id="cr-showRar"> Imprimer la rareté</label><label class="check"><input type="checkbox" id="cr-showNum"> Imprimer le numéro</label></div>
             <p class="note">Le numéro est repris de la série : place de la carte sur le nombre total.</p>
           </div>
-          <div class="crstep"><h3><i>4</i>Sur la carte</h3>
+          <div class="crstep"><h3>Sur la carte</h3>
             <div class="crlist" id="crList"></div>
             <p class="note" id="crEmpty" hidden>La carte est vide.</p>
             <div class="row"><button type="button" class="btn small" id="crReplace"><svg class="ic s" aria-hidden="true"><use href="#i-rotate"/></svg> Replacer les textes</button><button type="button" class="btn small" id="crClear"><svg class="ic s" aria-hidden="true"><use href="#i-trash"/></svg> Tout effacer et recommencer</button></div>
             <p class="note">La corbeille retire un élément. « Tout effacer » retire la bordure et les textes, pas l'illustration. Ctrl + Z annule.</p>
           </div>
-          <div class="row"><button type="button" class="btn primary" data-go="atelier">Passer aux finitions <svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button><button type="button" class="link-btn" data-go="guide"><svg class="ic s" aria-hidden="true"><use href="#i-book"/></svg> Où placer chaque élément ?</button></div>
+          <div class="row"><button type="button" class="link-btn" data-go="guide"><svg class="ic s" aria-hidden="true"><use href="#i-book"/></svg> Où placer chaque élément ?</button></div>
         </div>
       </aside>
     </div>
@@ -1797,13 +1827,12 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
               <button type="button" class="link-btn muted" id="mbReset" hidden>Détection automatique</button>
               <button type="button" class="link-btn" id="mbZone">Changer de zone</button>
             </div>
-            <div class="lightbar" id="lightBar">
-              <label class="field">Lumière<select id="lightSel" aria-label="Type de lumière"></select></label>
-              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion du spot</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
+            <div class="lightbar" id="lightBar" role="group" aria-label="Réglages de la lumière et des reflets" hidden>
+              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
               <div class="slider small"><span>Intensité</span><output id="o-mlP">100 %</output><input type="range" id="mlP" min="30" max="180" value="100"></div>
               <div class="slider small" title="Basse : lumière rasante qui creuse les reliefs. Haute : lumière large et uniforme"><span>Hauteur</span><output id="o-mlZ">moyenne</output><input type="range" id="mlZ" min="25" max="300" value="100"></div>
               <div class="slider small"><span>Température</span><output id="o-mlW">neutre</output><input type="range" id="mlW" min="-100" max="100" value="0"></div>
-              <button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button>
+              <div class="lightbar__opts"><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span><span class="spacer"></span><button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button></div>
             </div>
             <div class="lightpanel" id="lightPanel" hidden>
               <div class="slider small"><span>Position horizontale</span><output id="o-mlX">30 %</output><input type="range" id="mlX" min="-40" max="140" value="30"></div>
@@ -1811,17 +1840,20 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
               <p class="note">Tu peux aussi glisser le point lumineux directement sur la carte.</p>
             </div>
             <div class="lights" id="lightMenu" role="group" aria-label="Lumière" hidden></div>
-            <div class="stagebar">
+            <div class="stagebar stagefoot">
+              <label class="lampsel" title="Type de lumière"><svg class="ic s" aria-hidden="true"><use href="#i-sun"/></svg><select id="lightSel" aria-label="Type de lumière"></select></label>
+              <button type="button" class="btn small" id="lightMore" aria-expanded="false" aria-controls="lightBar" title="Lampe, reflets blancs, inclinaison et rotation"><svg class="ic s" aria-hidden="true"><use href="#i-sliders"/></svg> Lumière et reflets</button>
+              <span class="spacer"></span>
+              <span class="note" id="footHint"></span>
               <div class="angle"><button type="button" id="angPrev" aria-label="Angle précédent"><svg class="ic s" aria-hidden="true"><use href="#i-left"/></svg></button><span id="angName">De face</span><button type="button" id="angNext" aria-label="Angle suivant"><svg class="ic s" aria-hidden="true"><use href="#i-right"/></svg></button></div>
               <button type="button" class="link-btn" id="flipBtn" title="Retourner la carte (F)"><svg class="ic s" aria-hidden="true"><use href="#i-flip"/></svg> Retourner</button>
-              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span>
-              <span class="spacer"></span>
-              <span class="note" id="lightName"></span>
+              <label class="check" id="marksLbl"><input type="checkbox" id="marks"> Repères</label>
+              <span id="lightName" hidden></span>
             </div>
           </div>
         </div>
 
-        <div class="panel dock" id="atelierDock">
+        <div class="panel dock" id="atelierDock" hidden>
           <div class="dock__bar"><div class="seg" id="dockTabs"><button type="button" data-dock="lib" aria-pressed="true">Illustrations</button><button type="button" data-dock="cards" aria-pressed="false">Cartes de la série</button></div><span class="spacer"></span><button type="button" class="btn icon ghost small" id="dockToggle" aria-expanded="true" aria-label="Replier le tiroir" title="Replier le tiroir"><svg class="ic s" aria-hidden="true"><use href="#i-down"/></svg></button></div>
           <div class="dock__body" data-dockpane="lib">
         <div class="panel" id="libPanel">
@@ -1859,8 +1891,7 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
         </nav>
         <div class="inspflow" id="inspFlow">
           <section class="isec" data-pane="layers" id="layersPanel">
-            <div class="isec__h"><h3>Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg> Finition</button><select id="addKind" aria-label="Ajouter un calque" style="width:auto"><option value="">Ajouter…</option><option value="finish">Couche de finition sur l'image</option><option value="text">Texte</option><option value="bg">Fond uni ou dégradé</option><option value="badge">Badge</option><option value="frame">Cadre généré</option><option value="serial">Numéro de série 001/010</option><option value="cardname">Nom de la carte</option></select></div></div>
-            <p class="isec__lead">Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.</p>
+            <div class="isec__h"><h3 title="Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.">Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg> Finition</button><select id="addKind" aria-label="Ajouter un calque" style="width:auto"><option value="">Ajouter…</option><option value="finish">Couche de finition sur l'image</option><option value="text">Texte</option><option value="bg">Fond uni ou dégradé</option><option value="badge">Badge</option><option value="frame">Cadre généré</option><option value="serial">Numéro de série 001/010</option><option value="cardname">Nom de la carte</option></select></div></div>
             <div class="stack__list" id="stackList" role="listbox" aria-label="Calques de la carte"></div>
             <div class="pfiles" id="printFiles"></div>
             <div class="menu" hidden><button type="button" class="link-btn" id="layerBtn"><svg class="ic s" aria-hidden="true"><use href="#i-layers"/></svg> <span id="layerBtnName">Illustration</span> <svg class="ic s" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu__list left" id="layerMenu" hidden></div></div>
@@ -1989,7 +2020,7 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
               <div class="slider small"><span>Angle du motif</span><output id="o-angle">—</output><input type="range" id="angle" min="-180" max="180" value="0"></div>
               <div class="slider small"><span>Paillettes</span><output id="o-sparkle">—</output><input type="range" id="sparkle" min="0" max="150" value="0"></div>
               <div class="slider small"><span>Bandes de couleur</span><output id="o-bands">—</output><input type="range" id="bands" min="0" max="300" value="100"></div>
-              <div class="slider small"><span>Foil sous les encres sombres</span><output id="o-ink">—</output><input type="range" id="ink" min="0" max="100" value="100"></div>
+              <div class="slider small"><span>Foil sous le noir</span><output id="o-ink">—</output><input type="range" id="ink" min="0" max="100" value="100"></div>
               <div class="slider small"><span>Ombres de cavité</span><output id="o-cavity">—</output><input type="range" id="cavity" min="0" max="150" value="30"></div>
               <div class="slider small"><span>Détails fins</span><output id="o-detail">—</output><input type="range" id="detail" min="0" max="100" value="0"></div>
               <div class="slider small"><span>Flou de la hauteur</span><output id="o-blur">—</output><input type="range" id="blur" min="0" max="12" step="0.5" value="2"></div>
@@ -2012,8 +2043,8 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
             <div class="row"><label class="check"><input type="checkbox" id="flatOnly"> Motif seulement dans les aplats</label></div>
           <h3>Lumière et rendu</h3>
             <div class="kv">
-              <div class="slider small"><span>Intensité globale de la lumière</span><output id="o-intensity">100%</output><input type="range" id="intensity" min="0" max="150" value="100"></div>
-              <div class="slider small"><span>Inclinaison max au glisser</span><output id="o-tilt">16°</output><input type="range" id="tilt" min="0" max="35" value="16"></div>
+              <div class="slider small"><span>Force de la lumière</span><output id="o-intensity">100%</output><input type="range" id="intensity" min="0" max="150" value="100"></div>
+              <div class="slider small"><span>Inclinaison maximale</span><output id="o-tilt">16°</output><input type="range" id="tilt" min="0" max="35" value="16"></div>
               
             </div>
           <details class="disc" id="accentPanel" open><summary>Second procédé superposé</summary><div class="inner">
@@ -2126,9 +2157,8 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
           <div class="pre" id="preflight"></div>
         </section>
         <section class="panel plx__sec" aria-labelledby="plH4">
-          <div class="plx__ttl"><div><h2 id="plH4">Exporter</h2><p class="note" id="plSummary"></p></div></div>
+          <div class="plx__ttl"><div><h2 id="plH4">Autres fichiers</h2><p class="note">Un seul document à la fois, sans le dossier complet.</p></div></div>
           <div class="plx__exp">
-            <button type="button" class="btn accent big" data-export="print" id="plZip"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Dossier pour l'imprimeur (ZIP)</button>
             <button type="button" class="btn" data-export="pdf" id="plPdf"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> PDF prêt à imprimer</button>
             <button type="button" class="btn" data-export="impose" id="plImpose"><svg class="ic s" aria-hidden="true"><use href="#i-grid"/></svg> Planche d'imposition (PDF)</button>
           </div>
@@ -2171,6 +2201,7 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
             <p class="note">Booster : film imprimé à plat (deux demi-dos, recto, soudure dorsale), sertissages haut et bas non imprimés. Display : boîte à rabats « straight tuck end », collage 15 mm.</p>
           </div></details>
         </section>
+        <div class="panel plx__bar"><div class="plx__bart"><button type="button" class="badge" id="plBarBadge" title="Voir le contrôle avant impression">—</button><p class="note" id="plSummary"></p></div><button type="button" class="btn accent big" data-export="print" id="plZip"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Dossier pour l'imprimeur (ZIP)</button></div>
       </div>
     </div>
   </section>
@@ -4831,6 +4862,7 @@ ${inner}
     box.append(el("p", "pll__g", "Avec le dossier"));
     for (const [key, name, sub, file] of PL_EXTRA) row(key, name, sub, n > 1 && key === "pdf" ? "serie_pret-a-imprimer.pdf" : file, icon(key === "pdf" ? "proof" : key === "reperes" ? "target" : key === "plan/carte" ? "scissors" : "booster"), "", false);
     $("#plNote").textContent = n > 1 ? `Ce choix vaut pour les ${n} cartes de la série. La fiche technique liste les fichiers réellement exportés.` : "La fiche technique du dossier liste les fichiers réellement exportés.";
+    { const b = $("#plBarBadge"); if (b && !b.dataset.on) { b.dataset.on = "1"; b.addEventListener("click", () => { const p = $("#preAcc"); if (p) p.scrollIntoView({ block: "start", behavior: "smooth" }); }); } }
     $("#plSummary").textContent = `${files} type${files > 1 ? "s" : ""} de fichier coché${files > 1 ? "s" : ""}${off ? `, ${off} écarté${off > 1 ? "s" : ""}` : ""} · ${d.w + 2 * project.print.bleed} × ${d.h + 2 * project.print.bleed} mm avec fond perdu · ${dpi} dpi`;
     const im = $("#plImpose"); if (im) im.hidden = n < 2;
     for (const b of $$("#plMode [data-plmode]")) b.setAttribute("aria-pressed", String((ui.plMode || "over") === b.dataset.plmode));
@@ -5203,7 +5235,7 @@ ${inner}
   function selectFormat(id) { project.formatId = id; const f = fmt(); project.pack.packs = f.pack.packs; project.pack.cards = f.pack.cards; $("#packsPerBox").value = f.pack.packs; $("#cardsPerPack").value = f.pack.cards; applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
   function applyCardWidth() {
     const d = fmtDims(); const a = d.w / d.h; const bw = bench.clientWidth || 640; const bh = Math.max(170, (bench.clientHeight || 620) - 96);
-    let w = Math.min(bw - 70, bench.classList.contains("is-fs") ? 1600 : (a >= 1 ? 620 : 520), bh * a);
+    let w = Math.min(bw - (ui.page === "image" ? 128 : 70), bench.classList.contains("is-fs") ? 1600 : (a >= 1 ? 620 : 520), bh * a);
     if (ui.marks) w = Math.min(w, (bw - 56) * 0.72, bh * a * 0.72);
     const px = Math.max(120, Math.round(w)); card.style.setProperty("--card-w", px + "px"); protect.style.setProperty("--card-w", px + "px");
     const ppm = px / d.w; card.style.setProperty("--thick", Math.max(1.5, 0.33 * ppm).toFixed(2) + "px"); card.style.setProperty("--bleed-px", (project.print.bleed * ppm).toFixed(2) + "px"); drawMarks(ppm);
@@ -5237,7 +5269,7 @@ ${inner}
   }
   window.addEventListener("resize", () => { resize(); ui.dirty = true; });
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { resize(); ui.dirty = true; }); ro.observe(bench); ro.observe(card); }
-  document.addEventListener("input", () => { ui.dirty = true; }); document.addEventListener("change", () => { ui.dirty = true; }); document.addEventListener("click", () => { ui.dirty = true; });
+  document.addEventListener("input", () => { ui.dirty = true; }); document.addEventListener("change", () => { ui.dirty = true; }); document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#stTabs")) return; /* these tabs only change what the panel shows */ ui.dirty = true; });
 
   /* ---- popovers and menus ---- */
   const POPS = [["#helpBtn", "#helpPop"], ["#exportBtn", "#exportMenu"], ["#layerBtn", "#layerMenu"], ["#lookBtn", "#lookPop"]];
@@ -5462,7 +5494,7 @@ ${inner}
     if (ui.perf !== "auto" || ui.autoLow || document.hidden || !(dt > 0) || dt > 400) { perf.sum = 0; perf.n = 0; return; } perf.sum += dt; perf.n++;
     if (perf.n < 20 && perf.sum < 1500) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
     if (avg > 90) perf.score += 2; else if (avg > 45) perf.score++; else if (avg < 28) perf.score = Math.max(0, perf.score - 1);
-    if (perf.score >= 3) { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Tu peux le changer dans le menu Affichage, en haut à droite."); }
+    if (perf.score >= 3) { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Réglage : Affichage, en bas à gauche."); }
   }
   { let v = "auto", a = ""; try { v = localStorage.getItem("layrys-perf") || "auto"; a = localStorage.getItem("layrys-perf-auto") || ""; } catch (e) {} ui.perf = PERF_TXT[v] && v !== "autoLow" ? v : "auto"; if (params.get("perf") === "low") ui.perf = "fluid"; else if (params.get("perf") === "high") ui.perf = "quality";
     /* a slow machine found earlier starts light at once; the measure is taken again after a week */
@@ -5511,7 +5543,7 @@ ${inner}
   /* navigation by spaces: each space is named after what is worked on; a space with several pages shows them as tabs in the header and remembers the last one */
   const SPACES = { carte: ["format", "image", "atelier", "creation"], serie: ["serie"], plans: ["plans"], presenter: ["maquettes", "studio"] };
   const SPACE_NAME = { carte: "Carte", serie: "Série", plans: "Impression", presenter: "Présenter" };
-  const NEXT_PAGE = { format: "image", image: "atelier", atelier: "serie", serie: "plans" };
+  const NEXT_PAGE = { format: "image", image: "atelier", atelier: "serie", creation: "serie", serie: "plans" };
   const spaceOf = p => { for (const k in SPACES) if (SPACES[k].includes(p)) return k; return ""; };
   function spaceTab(k) { let t = ""; try { t = localStorage.getItem("layrys-tab-" + k) || ""; } catch (e) {} return SPACES[k].includes(t) ? t : SPACES[k][0]; }
   function setPage(p) {
@@ -5618,7 +5650,7 @@ ${inner}
   function renderPreflight() {
     const el = $("#preflight"); el.innerHTML = ""; const items = preflightItems(false); let warn = 0;
     for (const it of items) { const r = document.createElement("div"); r.className = it.level; const i = document.createElement("i"); const sp = document.createElement("span"); sp.textContent = it.text; r.append(i, sp); el.append(r); if (it.level === "warn") warn++; }
-    const badge = $("#preBadge"); badge.textContent = warn ? `${warn} point${warn > 1 ? "s" : ""} à vérifier` : "Prêt"; badge.className = "badge " + (warn ? "warn" : "ok");
+    const badge = $("#preBadge"); badge.textContent = warn ? `${warn} point${warn > 1 ? "s" : ""} à vérifier` : "Prêt"; badge.className = "badge " + (warn ? "warn" : "ok"); { const b2 = $("#plBarBadge"); if (b2) { b2.textContent = badge.textContent; b2.className = badge.className; } }
     const ps = $("#passes"); ps.innerHTML = ""; for (const st of fabricationSteps()) { const li = document.createElement("li"); li.textContent = st; ps.append(li); }
   }
 
@@ -5696,7 +5728,7 @@ ${inner}
   function previewFx(id) { const L = sel(); if (!L || !L.src || ui.pv || L.presetId === id) return; ui.pv = { layer: L, fx: L.fx, presetId: L.presetId, analysis: L.analysis, baseScale: ui.baseScale, tag: $("#fxname").textContent }; applyPreset(L, id); const p = PRESET_BY_ID[id]; $("#fxname").textContent = "Aperçu : " + (p ? p.label : ""); ui.dirty = true; }
   function endPreview() { const s = ui.pv; if (!s) return; ui.pv = null; s.layer.fx = s.fx; s.layer.presetId = s.presetId; if (s.layer.analysis !== s.analysis) { s.layer.analysis = s.analysis; s.layer.version++; } ui.baseScale = s.baseScale; $("#fxname").textContent = s.tag; ui.dirty = true; }
   function mlSync() {
-    const on = ui.light === "manual"; $("#lightPanel").hidden = !on; const hd = $("#lightHandle"); if (hd) { hd.hidden = !on; hd.style.left = ML.x + "%"; hd.style.top = ML.y + "%"; }
+    const on = ui.light === "manual"; $("#lightPanel").hidden = !on || $("#lightBar").hidden; const hd = $("#lightHandle"); if (hd) { hd.hidden = !on; hd.style.left = ML.x + "%"; hd.style.top = ML.y + "%"; }
     const ls = $("#lightSel"); if (!ls.options.length) { const names = { follow: "Suit le curseur", fixed: "Fixe", anim: "Animée", env: "Spéciale" }; let grp = null, last = ""; for (const [id, label, , def] of LIGHTS) { const k = def.env ? "env" : def.kind; if (k !== last) { grp = document.createElement("optgroup"); grp.label = names[k] || k; ls.append(grp); last = k; } const op = document.createElement("option"); op.value = id; const t = label.replace("Fixe · ", "").replace("Animée · ", ""); op.textContent = t.charAt(0).toUpperCase() + t.slice(1); grp.append(op); } }
     ls.value = ui.light; const set = (id, v, t) => { $("#" + id).value = v; $("#o-" + id).value = t; };
     set("mlX", ML.x, Math.round(ML.x) + " %"); set("mlY", ML.y, Math.round(ML.y) + " %"); set("mlS", Math.round(ML.soft * 100), ML.soft < 0.12 ? "nette" : ML.soft < 0.5 ? "douce" : "très diffuse"); set("mlZ", Math.round(ML.z * 100), ML.z < 0.6 ? "rasante" : ML.z > 1.6 ? "haute" : "moyenne"); set("mlP", Math.round(ML.power * 100), Math.round(ML.power * 100) + " %"); set("mlW", Math.round(ML.warm * 100), ML.warm > 0.15 ? "chaude" : ML.warm < -0.15 ? "froide" : "neutre");
@@ -5729,8 +5761,10 @@ ${inner}
   }
 
   /* ---- export, project, autosave ---- */
-  let toastTimer = null; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800); }
-  function toastUndo(msg, back) { const t = $("#toast"); t.textContent = msg + " "; const b = document.createElement("button"); b.type = "button"; b.className = "toast__act"; b.textContent = "Annuler"; b.addEventListener("click", () => { t.hidden = true; back(); }); t.append(b); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 9000); }
+  /* a message sits over the picture, under its toolbar: it never covers a button. Pages without a picture keep it at the foot of the window */
+  function toastPlace(t) { const s = $$("#bench, #mkStage, #stView").find(e => e.getClientRects().length); t.style.left = t.style.top = t.style.bottom = t.style.maxWidth = ""; if (!s || innerWidth <= 760) return; const r = s.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight - 160 || r.width < 260) return; t.style.left = Math.round(r.left + r.width / 2) + "px"; t.style.top = Math.round(r.top + 58) + "px"; t.style.bottom = "auto"; t.style.maxWidth = Math.round(r.width - 32) + "px"; }
+  let toastTimer = null; function toast(msg) { const t = $("#toast"); t.textContent = msg; toastPlace(t); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800); }
+  function toastUndo(msg, back) { const t = $("#toast"); t.textContent = msg + " "; const b = document.createElement("button"); b.type = "button"; b.className = "toast__act"; b.textContent = "Annuler"; b.addEventListener("click", () => { t.hidden = true; back(); }); t.append(b); toastPlace(t); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 8000); }
   document.addEventListener("change", e => { const el = e.target; if (!el || el.tagName !== "INPUT" || el.type !== "number") return; const mn = el.min !== "" ? +el.min : -Infinity, mx = el.max !== "" ? +el.max : Infinity; let v = el.value.trim() === "" ? NaN : +el.value; if (!isFinite(v)) v = el.defaultValue !== "" && isFinite(+el.defaultValue) ? +el.defaultValue : (isFinite(mn) ? mn : 0); v = Math.min(mx, Math.max(mn, v)); if (String(v) !== el.value) el.value = String(v); }, true);
   async function saveFile(name, data) { 
     if (window.claude && typeof window.claude.use === "function") { const dl = await window.claude.use("downloads").catch(() => null); if (dl) { try { await dl.save({ filename: name, data }); toast("Enregistré : " + name); } catch (e) { if (!e || e.code !== "declined") toast("Enregistrement indisponible ici"); } return; } }
@@ -5830,7 +5864,10 @@ ${inner}
     hd.addEventListener("keydown", e => { const k = e.key, st = e.shiftKey ? 10 : 2; if (k === "ArrowLeft") ML.x = clamp(ML.x - st, -40, 140); else if (k === "ArrowRight") ML.x = clamp(ML.x + st, -40, 140); else if (k === "ArrowUp") ML.y = clamp(ML.y - st, -40, 140); else if (k === "ArrowDown") ML.y = clamp(ML.y + st, -40, 140); else return; e.preventDefault(); e.stopPropagation(); mlApply(); });
     for (const [id, fn] of [["mlX", v => { ML.x = v; }], ["mlY", v => { ML.y = v; }], ["mlS", v => { ML.soft = v / 100; }], ["mlZ", v => { ML.z = v / 100; }], ["mlP", v => { ML.power = v / 100; }], ["mlW", v => { ML.warm = v / 100; }]]) $("#" + id).addEventListener("input", e => { fn(+e.target.value); mlApply(); });
     $("#mlReset").addEventListener("click", () => { Object.assign(ML, { x: 30, y: 22, z: 1, warm: 0, power: 1, soft: 0.2 }); mlApply(); });
-    $("#lightSel").addEventListener("change", e => setLight(e.target.value));
+    $("#lightSel").addEventListener("change", e => { setLight(e.target.value); if (e.target.value === "manual") lightFold(true); });
+    /* the lamp settings stay folded: the card keeps the room */
+    const lightFold = v => { $("#lightBar").hidden = !v; $("#lightMore").setAttribute("aria-expanded", String(v)); try { localStorage.setItem("layrys-lightbar", v ? "1" : ""); } catch (e) {} mlSync(); };
+    { let v = false; try { v = localStorage.getItem("layrys-lightbar") === "1"; } catch (e) {} $("#lightMore").addEventListener("click", () => lightFold($("#lightBar").hidden)); lightFold(v); }
     $("#reliefZone").addEventListener("change", e => { const l = sel(); if (!l) return; const v = +e.target.value; if (v === 3 && !l.reliefImg) { openMaskEditor("relief"); return; } l.fx.reliefZone = v; ui.dirty = true; invalidateThumbs(); commit(); });
     $("#reliefDetect").addEventListener("click", () => openMaskEditor("relief", "detect"));
     $("#reliefPaint").addEventListener("click", () => openMaskEditor("relief"));
@@ -6269,7 +6306,7 @@ ${inner}
       renderCardList(); if (ui.page === "maquettes") { renderMkSlots(); renderMkPicker(); }
     }, 140);
   }
-  function renderCardList() {
+  function renderCardList() { if ($("#atelierDock").hidden) return;
     const el = $("#cardList"); if (!el) return; el.innerHTML = ""; const n = project.cards.length; $("#cardsCount").textContent = "· " + n;
     project.cards.forEach((c, i) => {
       const row = document.createElement("div"); row.className = "crow"; row.setAttribute("role", "button"); row.tabIndex = 0; row.setAttribute("aria-selected", String(i === project.cardIndex));
@@ -6647,6 +6684,8 @@ ${inner}
       const warm = all.filter(i => MK.scene.slots[i].warm && !MK.texReady.has(mkTexKey(i, cam))); MK.warmLeft = warm.length; if (!MK.queue.length && warm.length && !MK.animating) MK.queue.push(warm[0]);
       let budget = ui.low ? 1 : (MK.ft > 0.026 ? 1 : MK.ft > 0.02 ? 2 : 3); if (MK.animating) budget = 1; if (fresh.length) budget = Math.max(budget, Math.min(fresh.length, MK.animating ? 2 : (ui.low ? 2 : 4)));
       while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, lt, MK.packAspect || p.boosterW / p.boosterH, ui.low ? 384 : 512, ui.low ? 768 : 1024); } else if (MK.scene.slots[i]) mkRenderSlot(i, cam, lt); }
+      /* first opening: the picture of the card and the preparation of the 3D scene are both slow. When the first took long, the scene waits for the next frame, so the page answers in between */
+      if (!MK.drawn) { MK.drawn = true; if (performance.now() - f0 > 80) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; } }
       /* if the three.js engine fails while drawing, the product goes back to the first engine instead of leaving an empty stage */
       try { MK.r.draw(MK.scene, v, lt); MK.dirty = false; } catch (e) { if (MK.r !== MK.r3 || MK.fail3) throw e; console.error(e); MK.fail3 = true; mockBuild(false); MK.dirty = true; }
       if (warmOnly) { const cost = performance.now() - f0; MK.warmNext = performance.now() + (cost > 24 ? Math.min(500, cost * 1.5) : 0); }
@@ -7181,9 +7220,9 @@ ${inner}
   }
   function imgSync() {
     const box = $("#crImg"); if (!box) return; const l = imgTarget(), doc = curDoc();
-    { const d = fmtDims(), b = project.print.bleed, n = v => String(+(+v).toFixed(1)).replace(".", ","), px = v => Math.round(v / 25.4 * 300); $("#crFormat").textContent = `Carte de ${n(d.w)} × ${n(d.h)} mm : prépare l'image en ${n(d.w + 2 * b)} × ${n(d.h + 2 * b)} mm (fond perdu de ${n(b)} mm compris), soit ${px(d.w + 2 * b)} × ${px(d.h + 2 * b)} px à 300 dpi.`; } box.hidden = !l; $("#crAdj").hidden = !l; $("#crNoArt").hidden = !!l;
-    for (const b of $$("[data-imgmove]")) b.setAttribute("aria-pressed", String(!!ui.imgMove)); $("#stageMode").hidden = ui.page !== "image" || !l;
-    if (!ui.picking && !ui.brush) $("#hint").textContent = ui.imgMove ? (ui.page === "image" ? (l ? (ui.split ? "Glisser : déplacer · Molette : taille" : "Glisser : déplacer · Molette : taille · Molette à côté : zoom") : "Choisis une illustration dans le panneau de droite") : "Glisser pour déplacer l'image · Molette pour sa taille") : HINT;
+    { const d = fmtDims(), b = project.print.bleed, n = v => String(+(+v).toFixed(1)).replace(".", ","), px = v => Math.round(v / 25.4 * 300); $("#crFormat").textContent = `Carte de ${n(d.w)} × ${n(d.h)} mm : prépare l'image en ${n(d.w + 2 * b)} × ${n(d.h + 2 * b)} mm (fond perdu de ${n(b)} mm compris), soit ${px(d.w + 2 * b)} × ${px(d.h + 2 * b)} px à 300 dpi.`; } box.hidden = !l; $("#crAdj").hidden = !l; $("#crNoArt").hidden = !!l; $("#crFormat").hidden = !!l; $("#imgGrid").classList.toggle("is-strip", !!l); $("#imgImport").classList.toggle("primary", !l); $("#imgPickT").textContent = l ? "Image" : "Choisir l'image";
+    for (const b of $$("[data-imgmove], .stack__mv")) b.setAttribute("aria-pressed", String(!!ui.imgMove)); $("#stageMode").hidden = ui.page !== "image" || !l;
+    if (!ui.picking && !ui.brush) $("#hint").textContent = ui.imgMove ? (ui.page === "image" ? (l ? (ui.split ? "Glisser : déplacer · Molette : taille" : "Glisser : déplacer · Molette : taille · Molette à côté : zoom") : "Choisis une illustration dans le panneau de droite") : "Glisser pour déplacer l'image · Molette pour sa taille") : HINT; $("#footHint").textContent = ui.page === "image" ? $("#hint").textContent : "";
     imgBoxSync(l); if (!l) return; const A = l.adj || (l.adj = { bri: 0, con: 0, sat: 0, temp: 0, sharp: 0.7, fx: 1, fy: 1 });
     const set = (id, v, txt) => { const el = $("#" + id); if (document.activeElement !== el) el.value = v; $("#o-" + id).value = txt; }, sg = v => (v > 0 ? "+" : "") + v + " %", sn = v => (v > 0 ? "+" : "") + v;
     const p = Math.round(l.scale / imgCover(l) * 100), ox = Math.round((l.x - 0.5) * 100), oy = Math.round((l.y - 0.5) * 100); set("crImgS", p, p + " %"); set("crImgX", ox, sg(ox)); set("crImgY", oy, sg(oy));
@@ -7767,6 +7806,10 @@ ${inner}
     }
     ST.raf = requestAnimationFrame(stFrame);
   }
+  /* one family of settings at a time: the recording buttons stay at the foot of the panel */
+  function stTab(k) { for (const b of $$("#stTabs [data-sttab]")) { const on = b.dataset.sttab === k; b.setAttribute("aria-selected", String(on)); b.setAttribute("aria-pressed", String(on)); b.tabIndex = on ? 0 : -1; } for (const p of $$("#stFlow [data-stpane]")) p.hidden = p.dataset.stpane !== k; $("#stFlow").scrollTop = 0; }
+  for (const b of $$("#stTabs [data-sttab]")) b.addEventListener("click", () => stTab(b.dataset.sttab));
+  $("#stTabs").addEventListener("keydown", e => { const t = [...$$("#stTabs [data-sttab]")], i = t.indexOf(document.activeElement); if (i < 0 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return; e.preventDefault(); const n = t[(i + (e.key === "ArrowRight" ? 1 : t.length - 1)) % t.length]; stTab(n.dataset.sttab); n.focus(); });
   function studioEnter() {
     let g = null; try { g = stInit(); } catch (e) { console.error(e); } $("#stNoGl").hidden = !!(g && R); if (!g || !R) return;
     ST.keep = [canvas.width, canvas.height]; ST.pw = 0; ST.err = false; for (const e of g.faces.values()) { e.fs = -1; e.bs = -1; } g.title.key = ""; stUi(); ST.last = performance.now(); ST.tDrawn = -1; stWake(2500); if (!ST.raf) ST.raf = requestAnimationFrame(stFrame);
@@ -7817,7 +7860,7 @@ ${inner}
     $("#stCardsAll").addEventListener("click", () => { ST.cards = []; ST.lap = 0; stSave(); stUi(); });
     $("#stCardsNew").addEventListener("click", () => { newCard(); ST.cardsSig = ""; setTimeout(() => { ST.cardsSig = ""; stUi(); }, 2200); stUi(); }); $("#stPrev").addEventListener("click", () => step(-1)); $("#stNext").addEventListener("click", () => step(1));
     $("#stRec").addEventListener("click", () => studioRecord().catch(e => { console.error(e); ST.rec = null; $("#stRec").disabled = false; toast("Vidéo impossible : " + (e && e.message || e)); })); $("#stShot").addEventListener("click", () => studioShot());
-    { const wake = e => { if (ui.page !== "studio") return; if (e.type === "pointermove" && !e.buttons) return; stWake(500); };
+    { const wake = e => { if (ui.page !== "studio") return; if (e.type === "pointermove" && !e.buttons) return; const n = e.target && e.target.closest ? e.target : null; if (n && (n.closest("#stTabs, .rail, .top") || (e.type === "wheel" && !n.closest("#stPanel")))) return; /* changing tab or scrolling the settings changes nothing on the scene */ stWake(500); };
       for (const ev of ["pointerdown", "pointermove", "pointerup", "wheel", "keydown", "keyup", "input", "change", "click"]) document.addEventListener(ev, wake, { capture: true, passive: true });
       window.addEventListener("resize", () => stWake(600)); document.addEventListener("fullscreenchange", () => stWake(900)); document.addEventListener("visibilitychange", () => stWake(600));
       if (window.ResizeObserver) new ResizeObserver(() => stWake(500)).observe($("#stView")); }
@@ -7857,7 +7900,7 @@ ${inner}
       { tab: "zone", target: "#zones", need: "art", title: "Choisis où elle va", text: "Une finition ne couvre pas forcément toute la carte : partout, le sujet, les contours, une couleur. Cette zone devient le masque envoyé à l'imprimeur.", todo: "Clique sur une zone",
         start: s => { endPreview(); s.v = tourZones(); }, done: s => !ui.pv && tourZones() !== s.v, auto: true },
       { tab: "zone", target: "#zoneViews", actIn: '#insp [data-pane="zone"]', need: "art", title: "Vérifie et affine le masque", text: "« Zone teintée » montre la zone sur la carte, « Masque » montre le fichier noir et blanc de l'imprimeur. Les curseurs en dessous adoucissent le bord ou le déplacent.", todo: "Change de vue ou bouge un curseur", act: "input" },
-      { target: "#card", need: "art", title: "Incline la carte", text: "Fais glisser la carte : la finition réagit à la lumière comme sur une vraie carte. Les reflets blancs se coupent sous la carte.", todo: "Incline la carte",
+      { target: "#card", need: "art", title: "Incline la carte", text: "Fais glisser la carte : la finition réagit à la lumière comme sur une vraie carte. « Lumière et reflets », sous la carte, règle la lampe et coupe les reflets blancs.", todo: "Incline la carte",
         pre: () => { const b = document.querySelector('#zoneViews [data-zview="0"]'); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); },
         start: s => { s.v = false; }, done: s => { if (!s.v) { const cs = getComputedStyle(tiltEl), a = parseFloat(cs.getPropertyValue("--rotate-x")) || 0, b = parseFloat(cs.getPropertyValue("--rotate-y")) || 0; if (Math.abs(a) + Math.abs(b) > 2) s.v = true; } return s.v; } },
       { tab: "layers", target: "#stackAdd", need: "art", title: "Ajoute une deuxième finition", text: "Chaque finition est un calque, avec sa propre zone. Le bouton « Finition » en ajoute une par-dessus, par exemple un vernis brillant sur le sujet.", todo: "Clique sur « Finition »",
@@ -7883,7 +7926,7 @@ ${inner}
       { target: "#mkShot", title: "Garde une image", text: "Ce bouton enregistre la vue en PNG, pour montrer ta carte avant même de l'imprimer.", todo: "Clique pour enregistrer, ou passe", act: "click" },
     ] },
     { id: "studio", name: "Studio", page: "studio", steps: [
-      { target: "#stAnims", title: "Choisis un mouvement", text: "Une carte, plusieurs cartes ou un deck entier : clique sur un mouvement pour le voir joué avec tes cartes.", todo: "Clique sur un mouvement", act: "click", auto: true },
+      { target: "#stAnims", pre: () => stTab("move"), title: "Choisis un mouvement", text: "Une carte, plusieurs cartes ou un deck entier : clique sur un mouvement pour le voir joué avec tes cartes.", todo: "Clique sur un mouvement", act: "click", auto: true },
       { target: tourBox("#stPlay", "#stSeek"), title: "Lance, mets en pause", text: "Le bouton lance ou arrête l'animation, la barre permet d'aller à un instant précis.", todo: "Clique sur lecture ou pause", act: "input" },
       { target: "#stFull", title: "Passe en plein écran", text: "L'animation prend tout l'écran. Pour revenir : le bouton « Quitter le plein écran », la touche Échap ou la touche F.", todo: "Clique, regarde, puis reviens", act: "click" },
       { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Enregistrer la vidéo » filme l'animation, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },
@@ -7938,7 +7981,6 @@ ${inner}
     const gl = document.querySelector("#tutoChaps"); if (gl) gl.innerHTML = html;
     for (const b of $$("[data-tour]")) { const t = b.querySelector("[data-tour-t]"); if (t) t.textContent = started ? "Reprendre le tutoriel" : sv.st === "done" ? "Refaire le tutoriel" : "Commencer le tutoriel"; }
     for (const b of $$("[data-tour-redo]")) b.hidden = !started;
-    const of = document.querySelector("#tutoOffer"); if (of) { of.hidden = sv.st === "done"; const t = of.querySelector("#tutoOfferT"); if (t) t.textContent = started ? "Tutoriel en cours : " + tourWhere() + "." : "Première fois ici ? Fabrique ta première carte avec le tutoriel : 7 chapitres, de la carte vide aux fichiers pour l'imprimeur, puis sa présentation."; }
     const gs = document.querySelector("#tutoState"); if (gs) gs.textContent = sv.st === "done" ? "Tutoriel terminé. Tu peux rejouer un chapitre." : started ? "En cours : " + tourWhere() + "." : "7 chapitres, " + TOUR.length + " gestes à faire toi-même. Compte une dizaine de minutes.";
   }
   /* the panel goes to the corner where it hides the least of what the step points at */
@@ -8051,7 +8093,7 @@ ${inner}
     $("#factFx").textContent = PRESETS.length; $("#factMk").textContent = PRODUCTS.reduce((n, g) => n + g[1].length, 0); $("#factFmt").textContent = FORMATS.length;
     { const box = $("#homeFx"); if (!box.childElementCount) for (const id of HOME_FX) { const p = PRESET_BY_ID[id]; if (!p) continue; const b = document.createElement("button"), im = document.createElement("span"), t = document.createElement("b"), s = document.createElement("span"); b.type = "button"; b.className = "fxt"; b.dataset.fx = id; b.title = "Poser « " + p.label + " » sur la carte et ouvrir Finitions"; im.className = "fxt__img"; t.textContent = p.label; s.textContent = p.sub || ""; b.append(im, t, s); b.addEventListener("click", () => homeFxApply(id)); box.append(b); } }
     H.fx = {}; H.fxKey = "";
-    { const demo = !cardHasArt(); home.classList.toggle("is-demo", demo); $("#heroDemo").hidden = !demo; $("#heroTry button").textContent = demo ? "L'exemple" : "La tienne"; $("#homeFxP").textContent = demo ? "Une carte d'exemple sous six finitions. Choisis ton illustration pour voir la tienne." : "Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler."; }
+    { const demo = !cardHasArt(); home.classList.toggle("is-demo", demo); $("#homeMine").hidden = demo && n < 2; $("#heroDemo").hidden = !demo; $("#heroTry button").textContent = demo ? "L'exemple" : "La tienne"; $("#homeFxP").textContent = demo ? "Une carte d'exemple sous six finitions. Choisis ton illustration pour voir la tienne." : "Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler."; }
     H.back = ""; H.sig = ""; H.drawn = ""; homeFill(); clearInterval(H.timer); H.timer = setInterval(homeFill, 450); heroIntro();
   }
   /* fills what needs the renderer, a little at a time: the images may still be loading when the home opens */
