@@ -66,7 +66,7 @@
   }
   function stColors() {
     const b = ST_BACKS.find(x => x[0] === ST.back) || ST_BACKS[0]; if (ST.back === "custom") return [stRgb(ST.c1), stRgb(ST.c2)];
-    if (ST.back === "auto") { const l = tourMain(); const key = l ? l.src : null; if (ST.autoKey !== key || !ST.autoCol) { let r = 0.2, g = 0.17, bl = 0.14; try { const d = l.analysis.data; let n = 0, sr = 0, sg = 0, sb = 0; for (let i = 0; i < d.length; i += 4 * 97) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); const w = (mx - mn) / 255 + 0.05; sr += d[i] * w; sg += d[i + 1] * w; sb += d[i + 2] * w; n += w; } r = sr / n / 255; g = sg / n / 255; bl = sb / n / 255; } catch (e) {} ST.autoKey = key; ST.autoCol = [[r * 0.5 + 0.03, g * 0.5 + 0.03, bl * 0.5 + 0.03], [r * 0.1, g * 0.1, bl * 0.1]]; } return ST.autoCol; }
+    if (ST.back === "auto") { const l = tourMain(); const key = l ? l.src : null; if (ST.autoKey !== key || !ST.autoCol) { let r = 0.2, g = 0.17, bl = 0.14; try { const d = l.analysis.data; if (!d) { anWhen(l.analysis, () => { ST.autoCol = null; stWake(400); }); throw 0; } let n = 0, sr = 0, sg = 0, sb = 0; for (let i = 0; i < d.length; i += 4 * 97) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); const w = (mx - mn) / 255 + 0.05; sr += d[i] * w; sg += d[i + 1] * w; sb += d[i + 2] * w; n += w; } r = sr / n / 255; g = sg / n / 255; bl = sb / n / 255; } catch (e) {} ST.autoKey = key; ST.autoCol = [[r * 0.5 + 0.03, g * 0.5 + 0.03, bl * 0.5 + 0.03], [r * 0.1, g * 0.1, bl * 0.1]]; } return ST.autoCol; }
     return [stRgb(b[2]), stRgb(b[3])];
   }
   function stResize() {
@@ -164,13 +164,11 @@
   /* the picker: one thumbnail per card of the series; a click puts the card on stage or takes it off, and the order of the clicks is the order on stage */
   function stCardsUi() {
     const box = $("#stCards"); if (!box || ui.page !== "studio") return; ST.cards = ST.cards.filter(id => project.cards.some(c => c.id === id));
-    const sig = project.cards.map(c => c.id + (c.thumb ? 1 : 0) + c.name).join("|") + "#" + ST.cards.join(",") + "#" + project.cardIndex;
+    const sig = project.cards.map(c => c.id + c.name).join("|") + "#" + ST.cards.join(",") + "#" + project.cardIndex;
     if (sig !== ST.cardsSig) { ST.cardsSig = sig; box.textContent = "";
-      const miss = []; project.cards.forEach((c, i) => { const rank = ST.cards.indexOf(c.id), b = document.createElement("button"); b.type = "button"; b.className = "stcard"; b.setAttribute("aria-pressed", String(rank >= 0)); const nm = c.name || "Carte " + (i + 1); b.title = nm + (rank >= 0 ? " · retirer de la scène" : " · mettre sur scène"); b.setAttribute("aria-label", b.title); if (c.thumb) b.style.backgroundImage = `url(${c.thumb})`; else miss.push([c, b]);
+      project.cards.forEach((c, i) => { const rank = ST.cards.indexOf(c.id), b = document.createElement("button"); b.type = "button"; b.className = "stcard"; b.setAttribute("aria-pressed", String(rank >= 0)); const nm = c.name || "Carte " + (i + 1); b.title = nm + (rank >= 0 ? " · retirer de la scène" : " · mettre sur scène"); b.setAttribute("aria-label", b.title); thumbOn(b, c);
         if (rank >= 0) { const t = document.createElement("i"); t.textContent = rank + 1; b.append(t); } else if (!ST.cards.length && i === project.cardIndex) b.classList.add("is-lead");
-        b.addEventListener("click", () => { const k = ST.cards.indexOf(c.id); if (k >= 0) ST.cards.splice(k, 1); else ST.cards.push(c.id); ST.lap = 0; stSave(); stUi(); }); box.append(b); });
-      /* pictures of cards never seen: one at a time, once the scene is up */
-      const next = () => { if (ui.page !== "studio" || !miss.length || !miss[0][1].isConnected) return; if (ST.prep || ui.busy) { setTimeout(next, 250); return; } const [c, b] = miss.shift(); if (T && !c.thumb) try { c.thumb = snapshotDoc(c.front, 320, [0.35, 0.3], [0, 0]); } catch (e) {} if (c.thumb) b.style.backgroundImage = `url(${c.thumb})`; setTimeout(next, 60); }; if (miss.length) setTimeout(next, 250); }
+        b.addEventListener("click", () => { const k = ST.cards.indexOf(c.id); if (k >= 0) ST.cards.splice(k, 1); else ST.cards.push(c.id); ST.lap = 0; stSave(); stUi(); }); box.append(b); }); }
     const k = ST.cards.length; $("#stCardsNote").textContent = k ? `${k} carte${k > 1 ? "s" : ""} choisie${k > 1 ? "s" : ""}. Les numéros donnent l'ordre d'apparition ; clique sur une carte pour l'ajouter ou la retirer.` : project.cards.length > 1 ? "Aucun choix : toute la série est utilisée, à partir de la carte affichée. Clique sur des cartes pour choisir lesquelles montrer, et dans quel ordre." : "Ta série n'a qu'une carte. Ajoute-en une pour varier ce qui est montré.";
     $("#stCardsAll").disabled = !k;
   }

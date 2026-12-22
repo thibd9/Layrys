@@ -435,7 +435,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 .lightbar { display: grid; grid-template-columns: minmax(150px, 1.25fr) repeat(4, minmax(0, 1fr)) auto; gap: 6px 14px; align-items: end; padding: 9px 12px 10px; border-top: 1px solid var(--line); }
 .lightbar .field select { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
 .lightpanel { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)) minmax(0, 1fr); gap: 6px 14px; align-items: end; padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
-@media (max-width: 620px) { .lightbar, .lightpanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .lightpanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .reliefzone { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: end; }
 .lighthandle { position: absolute; z-index: 6; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: radial-gradient(circle at 38% 34%, #fff 0 22%, #ffd77a 62%, #ff9a1f 100%); box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 18px 4px rgba(255,200,90,.55); cursor: grab; touch-action: none; transform: translateZ(24px); }
 .lighthandle.grabbing { cursor: grabbing; } .lighthandle:focus-visible { outline: 2px solid var(--sel); outline-offset: 3px; }
@@ -810,7 +810,7 @@ select.mini { min-height: 28px; padding: 3px 26px 3px 9px; font-size: 12.5px; fo
 @media (max-width: 520px) { .fxrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .fxt, .hero__try button { transition: none; } .fxt:hover { transform: none; } }
 /* ---- v66: the options under the stage hold on one line ---- */
-.stagebar .check { white-space: nowrap; } #beamsAmt:disabled { opacity: .4; } .beamsgrp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.stagebar .check { white-space: nowrap; }
 /* ---- v67: an empty card says so, with the way to the Illustration step; the home marks its example card ---- */
 .emptynote { flex: none; display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 9px 12px 9px 14px; border: 1px solid var(--sel); border-radius: 12px; background: var(--sel-soft); color: var(--sel-ink); font-size: 13.5px; font-weight: 500; }
 .emptynote--warn { border-color: var(--warn); background: var(--warn-soft); color: var(--ink); } .emptynote[hidden] { display: none; } .emptynote > svg { flex: none; } .emptynote > span { flex: 1; min-width: 0; }
@@ -1193,10 +1193,20 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 .stagefoot { gap: 8px 12px; } .stagefoot .angle span { min-width: 74px; }
 .lampsel { position: relative; display: inline-flex; align-items: center; color: var(--muted); } .lampsel svg { position: absolute; left: 9px; pointer-events: none; } .lampsel select { width: 172px; min-height: 32px; padding: 3px 26px 3px 31px; font-size: 13px; color: var(--ink); }
 #lightMore[aria-expanded="true"] { background: var(--sel-soft); border-color: var(--sel); color: var(--sel-ink); }
-.lightbar { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; padding: 10px 14px 8px; background: var(--surface-2); }
-.lightbar__opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 13px; } .lightbar__opts .check { white-space: nowrap; } .lightbar__opts .spacer { flex: 1; } .lightbar__opts #beamsAmt { width: 90px !important; }
+.lightbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 14px 9px; background: var(--surface-2); } .lightbar[hidden], .lbpane[hidden], .gts__z[hidden] { display: none; }
+.lightbar__top { display: flex; align-items: center; gap: 10px; } .lightbar__top .spacer { flex: 1; }
+.lbpane { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 16px; min-width: 0; } .lbpane--row { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; min-height: 30px; align-items: center; }
+/* the shape of the reflection: six small cards that show it */
+.gts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 3px; } .gt { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 32px; padding: 2px 8px 2px 5px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.gt svg { width: 18px; height: 23px; flex: none; fill: #fff; } .gt__c { fill: #4a5568; } .gt:hover { border-color: var(--faint); } .gt[aria-pressed="true"] { border-color: var(--sel); background: var(--sel-soft); color: var(--sel-ink); }
+.gts__z { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); } .xw { font-style: normal; } .gts__z { min-width: 0; } .gts__z select { flex: 0 1 196px; width: 196px; min-width: 0; min-height: 32px; padding-block: 3px; font-size: 13px; color: var(--ink); }
+.lbpane.is-off > .slider, .lightbar:has(.is-off) .gts__z { opacity: .55; }
+/* an element that shows a card (see thumbOn) */
+[data-th] { background-size: cover; background-position: center; }
+/* a figure of a slider can be typed */
+.slider output { cursor: text; border-radius: 4px; } .slider output:hover { color: var(--ink); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; } .slider output:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; } .slider > input.numin { grid-column: 2; grid-row: 1; justify-self: end; width: 62px; min-height: 0; height: 20px; padding: 0 5px; font-size: 12px; text-align: right; border: 1px solid var(--sel); border-radius: 4px; background: var(--surface); color: var(--ink); } .slider output[hidden] { display: none; }
 #footHint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #footHint:empty { display: none; }
-#stagePanel[data-step="image"] .lampsel, #stagePanel[data-step="image"] #lightMore, #stagePanel[data-step="image"] .angle, #stagePanel[data-step="image"] #flipBtn, #stagePanel[data-step="image"] .lightbar, #stagePanel[data-step="image"] .lightpanel { display: none; }
+#stagePanel[data-step="image"] .lampsel, #stagePanel[data-step="image"] #lightMore, #stagePanel[data-step="image"] #beamsLbl, #stagePanel[data-step="image"] .angle, #stagePanel[data-step="image"] #flipBtn, #stagePanel[data-step="image"] .lightbar, #stagePanel[data-step="image"] .lightpanel { display: none; }
 #stagePanel[data-step="image"] .stagefoot .spacer { display: none; } #stagePanel[data-step="image"] #footHint { flex: 1; }
 /* the handles of the picture stay free: the zoom tools stand on the side, the hint goes under the card */
 #stagePanel[data-step="image"] .stage__zoom { flex-direction: column; top: 50%; transform: translateY(-50%); } #stagePanel[data-step="image"] .stage__zoom output { min-width: 0; font-size: 11px; padding: 3px 0; }
@@ -1224,11 +1234,13 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 /* every light is in sight: nothing hides past the edge of the row */
 #mkLights { flex-wrap: wrap; overflow: visible; padding-right: 12px; -webkit-mask-image: none; mask-image: none; } #mkLights .sep { display: none; }
 .lampsel select { text-overflow: ellipsis; }
+@media (max-width: 1520px) { .stagefoot { gap: 6px 9px; } .lampsel select { width: 152px; } .stagefoot .angle span { min-width: 64px; } }
 @media (max-width: 1400px) { .stagefoot { gap: 6px 8px; } .lampsel select { width: 146px; font-size: 12.5px; } #lightMore, .stagefoot #flipBtn { font-size: 0; gap: 0; padding-inline: 9px; min-height: 32px; } .stagefoot .angle span { min-width: 58px; } }
 @media (max-width: 1180px) {
-  .lightbar .hint, .lightbar .slider output { display: none; } .lightbar { gap: 6px 14px; padding: 8px 12px 6px; } .lightbar__opts { gap: 4px 12px; } .lightbar__opts .spacer { display: none; } .lightbar__opts #beamsAmt { width: 56px !important; } }
-@media (max-width: 760px) { .top__right { margin-left: auto; } .stagefoot { flex-wrap: wrap; } .lightbar .slider output { display: block; } }
-@media (max-width: 760px) { .lightbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .imggrid.is-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .xw, #marksLbl .hint { display: none; } #lbTabs button { padding-inline: 7px; } .stagefoot .lampsel select { width: 128px; }
+  .lightbar .hint { display: none; } .lightbar { gap: 8px; padding: 8px 12px; } .lbpane { gap: 6px 14px; } .gt { padding: 3px 8px 3px 5px; } }
+@media (max-width: 760px) { .top__right { margin-left: auto; } .stagefoot { flex-wrap: wrap; } }
+@media (max-width: 760px) { .lbpane { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gt { min-height: 44px; } .lightbar__top { flex-wrap: wrap; } .gts__z { order: 9; flex: 1 1 100%; } .gts__z select { width: auto; flex: 1; min-height: 44px; } .imggrid.is-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* ---- v70: the sidebar, one block. Every page is listed by its name, in three groups; the page open is the only one lit. Labelled from 1160 px wide,
    icons with their names below that or once folded; on a phone, a bar with four spaces, whose pages are tabs in the header ---- */
 :root { --rail-w: 92px; }

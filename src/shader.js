@@ -16,7 +16,8 @@ uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpe
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
 uniform vec4 uWindow;
 uniform vec2 uFlip; uniform vec4 uAdj;
-uniform float uClipZone, uLightSoft, uBeams, uSharp, uGrain, uGrainMM;
+uniform float uClipZone, uLightSoft, uBeams, uSharp, uGrain, uGrainMM, uGf, uHalo;
+uniform vec4 uGl, uGm;
 uniform int uReliefZone;
 uniform vec3 uTint, uAccentTint;
 uniform vec3 uPicks[4];
@@ -223,26 +224,34 @@ vec3 tanh3(vec3 x){ vec3 e=exp(2.*clamp(x,-10.,10.)); return (e-1.)/(e+1.); }
 vec3 softclip(vec3 c){ return mix(c, 0.82+0.18*tanh3((c-0.82)/0.18), step(0.82,c)); }
 /* soft proof: compress colours that CMYK inks cannot reach, ink black is not zero, paper white is slightly warm */
 vec3 proofInk(vec3 c){ float l=lum(c); float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)); float sat=mx-mn; vec3 d=mix(c, vec3(l), 0.24*smoothstep(0.45,1.0,sat)); d=0.05+d*0.88; return d*vec3(1.0,0.985,0.955); }
-#define BAND(a,b) (smoothstep((a)-e,(a)+e,u)*(1.-smoothstep((b)-e,(b)+e,u)))
-/* the light of a window on a gloss: clean white bands (a wide pane, a narrow one, a hairline) and the dark of the frame beside them. They lean, swing and slide
-   across the card as it tilts. x = white, y = dark. period sets how far apart the groups repeat, e how soft the edges are */
-vec2 winBands(vec2 pc, float period, float e){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang));
-  float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.085,period);
-  return vec2(0.74*BAND(0.20,0.278)+0.6*BAND(0.326,0.352)+0.4*BAND(0.374,0.383), 0.1*BAND(0.07,0.14)+0.07*BAND(0.47,0.52)); }
+/* ---- white reflections: what a glossy card shows of the lamps of the room ----
+   The card is a mirror under its print: turning it slides the picture of the lamp across it, twice as fast as the card turns. The lamp is a shape in the plane of the
+   card: q is the place of the point in that shape, d its distance to the edge (negative inside).
+   uGl = shape, angle, width, blur. uGm = place across, place along, how much it follows the card, where it shows. Returns x the light, y the halo around it, z the dark room beside it */
+float gBox(vec2 q, vec2 b, float r){ vec2 d=abs(q)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
+float gIn(float d, float e){ return 1.-smoothstep(-e,e,d); }
+vec3 glareAt(vec2 pc, vec2 nk, float blur){
+  int k=int(uGl.x+0.5); float mv=uGm.z, sx=sin(uTilt.x), sy=sin(uTilt.y), an=uGl.y-sx*(k==1||k==3?0.95:0.45)*mv, c=cos(an), s=sin(an), w=uGl.z; /* the reflection turns as well as it slides */
+  vec2 o=pc-uGm.xy*vec2(uAspect,1.)*0.5+mv*vec2(sx*0.8,sy*0.5)+mv*(uPointer-vec2(0.3,0.78))*vec2(0.26,0.1)+nk;
+  vec2 q=vec2(c*o.x+s*o.y,-s*o.x+c*o.y); q.x+=0.045*q.y*q.y; /* a card is never quite flat: the edges of a long reflection bow a little */
+  float P=1.05+0.4*w; q.x=mod(q.x+0.5*P,P)-0.5*P; /* the next lamp comes in when this one has left */
+  vec2 g=q/w; float e=max(blur,uGl.w)/w, d, core, lit=1.;
+  if(k==2){ g.x*=1.+0.3*g.y; d=gBox(g,vec2(0.155,0.235),0.004); d=max(d,0.0075-abs(g.x)); d=max(d,0.0075-abs(abs(g.y)-0.079)); lit=0.8+0.8*g.y-0.5*g.x; }
+  else if(k==3){ d=gBox(g,vec2(0.011,0.43),0.011); lit=1.-0.5*smoothstep(0.2,0.43,abs(g.y)); }
+  else if(k==4){ d=gBox(g,vec2(0.155,0.235),0.03); vec2 h=(g-vec2(0.03,0.07))/vec2(0.2,0.3); lit=1.-0.62*min(dot(h,h),1.); }
+  else if(k==5){ g.x*=1.+0.25*g.y; d=gBox(g,vec2(0.16,0.27),0.003); d=max(d,abs(mod(g.y,0.045)-0.0225)-0.0125); lit=0.78+0.8*g.y-0.4*g.x; }
+  else if(k==6){ d=abs(length(g)-0.15)-0.021; lit=0.86+0.14*sin(atan(g.y,g.x)*2.+0.6); }
+  else { /* a row of tubes seen side by side: one wide, one medium, a hairline, one further away. Brightest in the middle of their length */
+    float a=abs(g.x+0.05)-0.056, b=abs(g.x-0.052)-0.024, h=abs(g.x-0.1)-0.005, f=abs(g.x-0.255)-0.019; d=min(min(a,f),min(b,h));
+    core=max(max(gIn(a,e)*(0.93+0.07*step(-0.075,g.x)),0.88*gIn(b,e)),max(0.7*gIn(h,e),0.62*gIn(f,e))); lit=1.-0.36*smoothstep(0.1,0.7,abs(q.y+0.08)); }
+  if(k>1) core=gIn(d,e); float dw=max(d,0.)*w;
+  return vec3(core*clamp(lit,0.,1.), exp(-dw*(k==3?16.:26.))*(k==3?0.9:0.42), (1.-core)*exp(-dw*7.)); }
 /* the card stock. q is in millimetres. Paper is a felt of fibres: short strokes lying in every direction (three stretched noises, turned), a fine tooth between
    them, and the slow clouds of the sheet (its formation). Returns a height between 0 and 1 */
 float paperH(vec2 q){
   float a=vnoise(rot(0.19)*q*vec2(0.55,2.6)+3.1), b=vnoise(rot(1.05)*q*vec2(0.5,2.4)+11.7), c=vnoise(rot(-1.0)*q*vec2(0.6,2.75)+27.3);
   float fib=max(a,max(b,c)); float tooth=vnoise(q*3.7+5.3); float cloud=vnoise(q*0.3+1.9);
   return fib*0.55+tooth*0.3+cloud*0.15; }
-/* the same window seen in a film that covers the whole card: a laminate is not a mirror, so the panes are blurred, they fade towards their ends and one is brighter
-   than the other. e is the blur (small on a gloss film, wide on a matte one) */
-float winSoft(vec2 pc, float e){ float ang=-0.35+sin(uTilt.x)*0.9; vec2 bd=vec2(cos(ang),sin(ang)), bl=vec2(-bd.y,bd.x);
-  float t=dot(pc,bd)+sin(uTilt.x)*1.5-sin(uTilt.y)*0.7+(uPointer.x-0.5)*0.3-(uPointer.y-0.5)*0.12; float u=mod(t+0.62,1.5)-0.75;
-  float v=dot(pc,bl)+sin(uTilt.y)*0.55-(uPointer.y-0.5)*0.1-0.06;
-  float a=smoothstep(-0.115-e,-0.115+e,u)*(1.-smoothstep(0.012-e,0.012+e,u)), b=smoothstep(0.045-e,0.045+e,u)*(1.-smoothstep(0.082-e,0.082+e,u));
-  float len=1.-smoothstep(0.16,0.46+e*2.,abs(v)); float lift=0.82+0.18*smoothstep(-0.4,0.4,v);
-  return (a+0.62*b)*len*len*lift; }
 void main(){
   vec2 cuv=vUv;
   vec2 pc=(cuv-0.5)*vec2(uAspect,1.);
@@ -260,12 +269,12 @@ void main(){
       if(fade>0.){ float h0=paperH(q); vec2 gr=vec2(paperH(q+vec2(0.12,0.))-h0, paperH(q+vec2(0.,0.12))-h0)/0.12; float k=uGrain*fade;
         Np=normalize(vec3(-gr*0.3*k,1.)); float sh=dot(gr,normalize(L.xy+vec2(1e-4)));
         float sg=k*(0.06*(0.55-h0)+0.11*sh); pg=clamp(sg+k*0.02,0.,0.3); pl=clamp(-sg,0.,0.25)*0.5; } }
-    float n0h=max(dot(Np,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5+pl);
-    /* the window on the whole card: two blurred panes that slide with the tilt and can leave the card. A veil over the print (see the blending of this pass),
-       not light added to it. The crisp bands are kept for varnished zones, which are the only mirror-like surface of a card */
+    float n0h=max(dot(Np,H),0.); float ndv=max(dot(N0,V),0.); float g=uHalo*(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.34*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.2,0.55,uLightSoft))*0.13)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5+pl);
+    /* the lamps seen in the film of the card. The light covers the print (alpha), its halo is added to it, and the print beside it looks a little deeper. The paper under the
+       film roughens the edges, and the film itself is never perfectly even */
     float va=pg;
-    if(uBeams>0.){ float mt=1.-smoothstep(0.08,0.45,uGlare); float ws=winSoft(pc, mix(0.02,0.075,mt));
-      float w=clamp(ws*uBeams*0.42*mix(1.,0.5,mt)*(1.+0.3*pow(1.-ndv,2.)),0.,0.8); cc+=lightCol*w; va=max(va,w); }
+    if(uBeams>0. && uGm.w<0.5){ vec2 q=pc*88.; vec2 wv=vec2(vnoise(q*0.11+3.7),vnoise(q*0.11+31.2))-0.5; vec3 gl=glareAt(pc, Np.xy*0.007+wv*0.005, 1.2/uRes.y);
+      float k=min(uBeams*(1.+0.35*pow(1.-ndv,2.)),1.), w=gl.x*k*0.97; cc=cc*(1.-w)+lightCol*(w+gl.y*k*0.3*(1.-gl.x)); va=max(va*(1.-w),w+gl.y*k*0.1*(1.-gl.x)+gl.z*k*0.13); }
     if(uEnv==1){ cc*=vec3(0.22,0.12,0.5); va*=0.3; } else if(uEnv==2){ cc*=0.03; va*=0.03; } gl_FragColor=vec4(cc,va); return; }
   /* layer space */
   vec2 lp=rot(-uRot)*((cuv-uCenter)*vec2(uAspect,1.))*uFlip; /* uFlip mirrors the picture, its masks and its relief together */
@@ -446,10 +455,12 @@ void main(){
   }
   if(uView==2){ vec3 f=(uBlend==2||uBlend==3)?col:foil*uFoilAmt*(1.+relief)+relief*0.3; gl_FragColor=vec4(f*m*uIntensity*a, a); return; }
   /* a thick gloss varnish deepens the colours under it and carries a broad reflection of the lamp */
-  float wet=clamp(uGlare-0.75,0.,1.)*m*uIntensity; if(wet>0.){ vec3 dc=pow(max(col,0.),vec3(1.2))*1.05; dc=mix(vec3(lum(dc)),dc,1.2); col=mix(col,dc,wet)+lightCol*ggx(NdH,0.5)*0.16*wet;
-    /* a selective varnish shows the window only where it lies: the bands stop at the edge of the varnished shape */
-    if(uBeams>0.){ float zv=smoothstep(0.,0.35,wet)*uBeams; vec2 wb=winBands(pc,0.62,1.1/uRes.y+0.0009); col=mix(col*(1.-wb.y*zv), lightCol, clamp(wb.x*0.85*zv,0.,0.9)); } }
-  float g=(ggx(max(dot(N,H),0.), mix(0.07,0.36,uLightSoft))*0.3*mix(1.,0.5,uLightSoft)+ggx(n0h, mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-NdV,4.));
+  float wet=clamp(uGlare-0.75,0.,1.)*m*uIntensity; if(wet>0.){ vec3 dc=pow(max(col,0.),vec3(1.2))*1.05; dc=mix(vec3(lum(dc)),dc,1.2); col=mix(col,dc,wet)+lightCol*ggx(NdH,0.5)*0.16*wet; }
+  /* the lamps in the finish itself. Three places: the varnished shapes of a card that shows them everywhere (sharper there than on the film around), the zone of the finish only,
+     or the whole picture except its subject, as if the character stood in front. A relief bends the light */
+  if(uBeams>0. && uGf>0.){ float gz=uGm.w<0.5?smoothstep(0.,0.35,wet):uGm.w<1.5?m:1.-smoothstep(0.35,0.65,aux2(uv).r);
+    if(gz>0.){ vec3 gl=glareAt(pc, -N.xy*0.045, 1.2/uRes.y); float k=min(uBeams*uGf,1.)*gz; col=mix(col*(1.-gl.z*k*0.13)+lightCol*gl.y*k*0.28, lightCol, clamp(gl.x*k*0.97,0.,1.)); } }
+  float g=uHalo*(ggx(max(dot(N,H),0.), mix(0.07,0.36,uLightSoft))*0.3*mix(1.,0.5,uLightSoft)+ggx(n0h, mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-NdV,4.));
   float fres=pow(1.-NdV,3.)*0.15;
   float sheenR=(ggx(NdH,0.34)-ggx(n0h,0.34))*0.2*min(uGlare,1.)*min(1.,uRelief)*(uReliefSrc==0?1.:0.45); sheenR=sheenR>0.?min(sheenR,0.2):sheenR*0.4;
   col+=lightCol*(g*uGlare*mix(1.,m,0.7)+fres*uGlare*0.5+sheenR*m);

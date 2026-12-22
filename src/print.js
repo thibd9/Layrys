@@ -155,7 +155,7 @@
     if (!pages.length) throw new Error("aucun calque coché dans Impression");
     return buildPdf(pages, { title: `Layris · ${n > 1 ? project.title : project.cards[0].name} · ${fmt().game} · ${d.w} × ${d.h} mm` });
   }
-  async function exportPdf() { anFlush();
+  async function exportPdf() { await anReady(allDocs());
     if (!T) { toast("WebGL indisponible"); return; } const n = project.cards.length; toast(n > 1 ? `Préparation du PDF de la série (${n} cartes)…` : "Préparation du PDF…"); ui.busy = true;
     try { const blob = await buildPrintPdf(); await saveFile(`layris-${slugify(n > 1 ? project.title : project.cards[0].name)}_pret-a-imprimer.pdf`, blob); toast("PDF prêt : traits de coupe, repères, fond perdu, barres de contrôle"); } finally { ui.busy = false; ui.dirty = true; }
   }
@@ -167,11 +167,11 @@
     if (!slots.length) throw new Error("aucun visuel");
     return buildSheetsPdf(buildImposition(L, slots, o.back, `LAYRIS · ${project.title} · ${fmt().game} ${d.w} × ${d.h} mm · fond perdu ${L.b} mm`), { title: `Layris · imposition ${o.sheet}` });
   }
-  async function exportImposition() { anFlush();
+  async function exportImposition() { await anReady(allDocs());
     if (!T) { toast("WebGL indisponible"); return; } toast("Préparation de la planche d'imposition…"); ui.busy = true;
     try { const blob = await buildImpositionPdf(); await saveFile(`layris-${slugify(project.title)}_imposition-${project.impose.sheet}.pdf`, blob); toast("Planche prête : traits de coupe pour chaque carte"); } finally { ui.busy = false; ui.dirty = true; }
   }
-  async function exportPrintFiles() { anFlush();
+  async function exportPrintFiles() { await anReady(allDocs());
     if (!T) { toast("WebGL indisponible"); return; }
     const n = project.cards.length, multi = n > 1; toast(multi ? `Préparation de la série (${n} cartes)…` : "Préparation des fichiers d'impression…");
     const d = fmtDims(); const bleed = project.print.bleed, safe = project.print.safe, dpi = project.print.dpi; const files = [], pages = []; const pre = new Map();

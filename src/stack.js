@@ -41,10 +41,11 @@
     if (!T || !l.src) return "";
     const ca = aspect(), fxOn = layerHasFx(l), key = [l.id, l.version, l.maskVersion, fxOn, l.fx.mask, l.fx.maskInvert, l.fx.maskThr, l.fx.maskSoft, l.fx.maskGrow, l.fx.maskEdge, l.fx.maskShift, l.fx.pattern, l.fx.scale, l.fx.angle, l.win, l.pickTol, JSON.stringify(l.picks), l.x, l.y, l.scale, l.rot, ca, l.adj ? Object.values(l.adj).join("/") : ""].join("|");
     const hit = stackThumbs.get(l.id); if (hit && hit.key === key) return hit.url;
-    const k = Math.min(2, window.devicePixelRatio || 1); thumbCanvas.width = Math.round(46 * k); thumbCanvas.height = Math.round(46 * k / ca);
-    const temp = { ...l, opacity: 1, blend: "normal", visible: true, fx: { ...l.fx, accent: 0 } };
-    T.renderDoc({ stock: "#17181c", layers: [temp], coat: 0 }, { pointer: [0.5, 0.5], tilt: [0, 0], aspect: ca, intensity: 1, seed: ui.seed, selectedId: null, view: fxOn && l.fx.mask !== 0 ? 3 : 1, viewAll: true, clearColor: [0.09, 0.094, 0.11], noCoat: true });
-    const url = thumbCanvas.toDataURL("image/jpeg", 0.85); stackThumbs.set(l.id, { key, url }); return url;
+    const last = hit ? hit.url : ""; if (hit && hit.ask === key) return last; if (hit) hit.ask = key; else stackThumbs.set(l.id, { key: "", ask: key, url: "" });
+    const temp = { ...l, opacity: 1, blend: "normal", visible: true, fx: { ...l.fx, accent: 0 } }, zone = fxOn && l.fx.mask !== 0;
+    miniAsk({ key: "layer:" + l.id, first: true, w: Math.round(46 * Math.min(2, window.devicePixelRatio || 1)), a: ca, o: { pointer: [0.5, 0.5], view: zone ? 3 : 1, viewAll: true, clearColor: [0.09, 0.094, 0.11], noCoat: true }, doc: () => curDoc().layers.some(q => q.id === l.id) ? (temp.analysis = l.analysis, { stock: "#17181c", layers: [temp], coat: 0 }) : (stackThumbs.delete(l.id), null),
+      done: url => { stackThumbs.set(l.id, { key, url }); const el = document.querySelector(`#stackList [data-id="${l.id}"] .stack__th`); if (el) el.style.backgroundImage = `url(${url})`; } });
+    return last;
   }
   const stackSub = l => { const p = PRESET_BY_ID[l.presetId]; return layerHasFx(l) ? p.label + " · " + (MASK_LABEL[l.fx.mask] || "toute la carte") + (l.fx.maskInvert ? ", inversé" : "") : (l.fx.clip ? "Choisis sa finition ci-dessous" : "Sans finition"); };
   function stackFiles(l) { const f = layerPrint(l); return l.visible ? (f.length ? "Imprimeur : " + f.map(o => o[1]).join(" + ") : "Rien à imprimer pour l'instant") : "Masqué : absent des fichiers d'impression"; }

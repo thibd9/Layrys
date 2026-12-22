@@ -521,11 +521,28 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
               <button type="button" class="link-btn" id="mbZone">Changer de zone</button>
             </div>
             <div class="lightbar" id="lightBar" role="group" aria-label="Réglages de la lumière et des reflets" hidden>
-              <div class="slider small" title="Taille et douceur du reflet de la lampe"><span>Diffusion</span><output id="o-mlS">douce</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
-              <div class="slider small"><span>Intensité</span><output id="o-mlP">100 %</output><input type="range" id="mlP" min="30" max="180" value="100"></div>
-              <div class="slider small" title="Basse : lumière rasante qui creuse les reliefs. Haute : lumière large et uniforme"><span>Hauteur</span><output id="o-mlZ">moyenne</output><input type="range" id="mlZ" min="25" max="300" value="100"></div>
-              <div class="slider small"><span>Température</span><output id="o-mlW">neutre</output><input type="range" id="mlW" min="-100" max="100" value="0"></div>
-              <div class="lightbar__opts"><label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label><span class="beamsgrp"><label class="check" id="beamsLbl" title="Le reflet blanc d'une fenêtre glisse sur la carte quand elle s'incline. Décoche pour l'enlever."><input type="checkbox" id="beams" checked> Reflets blancs</label><input type="range" id="beamsAmt" min="10" max="100" value="60" style="width:58px" aria-label="Force des reflets blancs" title="Force des reflets blancs"></span><span class="spacer"></span><button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button></div>
+              <div class="lightbar__top"><div class="seg seg--mini" id="lbTabs"><button type="button" data-lb="glare" aria-pressed="true">Reflets blancs</button><button type="button" data-lb="lamp" aria-pressed="false">Lampe</button><button type="button" data-lb="move" aria-pressed="false">Mouvement</button></div><span class="spacer"></span><label class="field gts__z">Où<select id="glZone"><option value="0">Toute la carte</option><option value="2">Derrière le personnage</option><option value="1">Sur la finition seulement</option></select></label><button type="button" class="link-btn muted" id="mlReset">Réinitialiser</button></div>
+              <div class="lbpane" data-lbp="glare">
+                <svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="gtc"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6"/></clipPath></svg>
+                <div class="gts" id="glKinds" role="group" aria-label="Forme du reflet"><button type="button" class="gt" data-gk="1" aria-pressed="true"><svg viewBox="0 0 22 28" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6" class="gt__c"/><g clip-path="url(#gtc)"><path d="M10 0h5L7 28H2zM17.6 0h1.9l-8 28H9.600z"/></g></svg>Bandes</button><button type="button" class="gt" data-gk="2" aria-pressed="false"><svg viewBox="0 0 22 28" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6" class="gt__c"/><g clip-path="url(#gtc)"><path d="M7 6h4v5H7zM12 6h4v5h-4zM7 12h4v5H7zM12 12h4v5h-4zM7 18h4v4H7zM12 18h4v4h-4z"/></g></svg>Fenêtre</button><button type="button" class="gt" data-gk="3" aria-pressed="false"><svg viewBox="0 0 22 28" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6" class="gt__c"/><g clip-path="url(#gtc)"><path d="M14.200 4.500l1.900.7-7.300 18.300-1.900-.7z"/></g></svg>Néon</button><button type="button" class="gt" data-gk="4" aria-pressed="false"><svg viewBox="0 0 22 28" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6" class="gt__c"/><g clip-path="url(#gtc)"><rect x="6" y="6.500" width="10" height="13" rx="2.500" opacity=".85"/></g></svg>Softbox</button><button type="button" class="gt" data-gk="5" aria-pressed="false"><svg viewBox="0 0 22 28" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6" class="gt__c"/><g clip-path="url(#gtc)"><path d="M6 6h10v1.900H6zM6 9.400h10v1.900H6zM6 12.800h10v1.900H6zM6 16.200h10v1.900H6zM6 19.600h10v1.900H6z"/></g></svg>Store</button><button type="button" class="gt" data-gk="6" aria-pressed="false"><svg viewBox="0 0 22 28" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="25" rx="2.6" class="gt__c"/><g clip-path="url(#gtc)"><path fill-rule="evenodd" d="M11 7.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zm0 2.300a4.200 4.200 0 1 1 0 8.400 4.200 4.200 0 0 1 0-8.400z"/></g></svg>Anneau</button></div>
+                <div class="slider small"><span>Intensité</span><output id="o-glK">—</output><input type="range" id="glK" min="5" max="100" step="1" value="88"></div>
+                <div class="slider small"><span>Largeur</span><output id="o-glW">—</output><input type="range" id="glW" min="30" max="250" step="1" value="100"></div>
+                <div class="slider small"><span>Netteté</span><output id="o-glS">—</output><input type="range" id="glS" min="0" max="100" step="1" value="90"></div>
+                <div class="slider small"><span>Inclinaison</span><output id="o-glA">—</output><input type="range" id="glA" min="-90" max="90" step="1" value="20"></div>
+                <div class="slider small"><span>Position</span><output id="o-glX">—</output><input type="range" id="glX" min="-120" max="120" step="1" value="40"></div>
+                <div class="slider small"><span>Hauteur</span><output id="o-glY">—</output><input type="range" id="glY" min="-120" max="120" step="1" value="0"></div>
+                <div class="slider small"><span>Suit la carte</span><output id="o-glM">—</output><input type="range" id="glM" min="0" max="200" step="1" value="100"></div>
+              </div>
+              <div class="lbpane" data-lbp="lamp" hidden>
+                <div class="slider small"><span>Éclat de la lampe</span><output id="o-glH">—</output><input type="range" id="glH" min="0" max="250" step="1" value="100"></div>
+                <div class="slider small"><span>Diffusion</span><output id="o-mlS">20 %</output><input type="range" id="mlS" min="0" max="100" value="20"></div>
+                <div class="slider small"><span>Intensité</span><output id="o-mlP">100 %</output><input type="range" id="mlP" min="30" max="180" value="100"></div>
+                <div class="slider small"><span>Hauteur de la lampe</span><output id="o-mlZ">100 %</output><input type="range" id="mlZ" min="25" max="300" value="100"></div>
+                <div class="slider small"><span>Température</span><output id="o-mlW">0</output><input type="range" id="mlW" min="-100" max="100" value="0"></div>
+              </div>
+              <div class="lbpane lbpane--row" data-lbp="move" hidden>
+                <label class="check" id="hoverTiltLbl" title="La carte s'incline vers le pointeur quand tu la survoles"><input type="checkbox" id="hoverTilt" checked> Inclinaison</label><label class="check" id="autoRotLbl" title="La carte tourne doucement toute seule, pour voir vivre la finition"><input type="checkbox" id="autoRot"> Rotation auto</label>
+              </div>
             </div>
             <div class="lightpanel" id="lightPanel" hidden>
               <div class="slider small"><span>Position horizontale</span><output id="o-mlX">30 %</output><input type="range" id="mlX" min="-40" max="140" value="30"></div>
@@ -535,7 +552,8 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="lights" id="lightMenu" role="group" aria-label="Lumière" hidden></div>
             <div class="stagebar stagefoot">
               <label class="lampsel" title="Type de lumière">[[sun.s]]<select id="lightSel" aria-label="Type de lumière"></select></label>
-              <button type="button" class="btn small" id="lightMore" aria-expanded="false" aria-controls="lightBar" title="Lampe, reflets blancs, inclinaison et rotation">[[sliders.s]] Lumière et reflets</button>
+              <button type="button" class="btn small" id="lightMore" aria-expanded="false" aria-controls="lightBar" title="Forme et réglages des reflets blancs, lampe, inclinaison et rotation">[[sliders.s]] Lumière et reflets</button>
+              <label class="check" id="beamsLbl" title="Affiche ou enlève les reflets blancs sur la carte (G). Ils servent à l'aperçu et aux vidéos, jamais aux fichiers d'impression."><input type="checkbox" id="beams" checked> <span>Reflets<i class="xw"> blancs</i></span></label>
               <span class="spacer"></span>
               <span class="note" id="footHint"></span>
               <div class="angle"><button type="button" id="angPrev" aria-label="Angle précédent">[[left.s]]</button><span id="angName">De face</span><button type="button" id="angNext" aria-label="Angle suivant">[[right.s]]</button></div>
@@ -842,6 +860,7 @@ for a_, b_ in [
     ('<div class="chips" id="meTools"><button type="button" class="chip" data-tool="brush" aria-pressed="true">', '<div class="chips" id="meTools"><button type="button" class="chip" data-tool="shape" aria-pressed="true" title="Clique ou glisse sur l\'image : chaque région délimitée par les contours est ajoutée d\'un coup">' + ic("target", True) + ' Formes</button><button type="button" class="chip" data-tool="brush" aria-pressed="false">'),
     ('<span>Tolérance de la baguette</span>', '<span>Tolérance (formes et baguette)</span>'),
     ("<kbd>M</kbd> repères d'impression", "<kbd>M</kbd> faire miroiter la carte"),
+    ("<span><kbd>L</kbd> lumière suivante</span>", "<span><kbd>G</kbd> afficher ou enlever les reflets blancs</span><span><kbd>L</kbd> lumière suivante</span>"),
 ]:
     assert out.count(a_) == 1, a_[:60]; out = out.replace(a_, b_)
 _coat = '<div class="slider small"><span>Brillance du laminage</span><output id="o-coat">60%</output><input type="range" id="coat" min="0" max="150" value="60"></div>'

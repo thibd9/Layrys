@@ -6,7 +6,7 @@
     let i = cards.findIndex(c => c.front.layers.includes(layer) || c.back.layers.includes(layer)); if (i < 0) i = project.cardIndex || 0; const c = cards[i] || {};
     return t.replace(/\{n\}/g, pad3(i + 1)).replace(/\{total\}/g, pad3(cards.length)).replace(/\{nom\}/g, c.name || "").replace(/\{serie\}/g, project.title || "");
   }
-  function regenTokens() { for (const c of project.cards) for (const doc of [c.front, c.back]) for (const l of doc.layers) if (l.kind === "text" && l.text.text.indexOf("{") >= 0) { regen(l); c.thumb = ""; } ui.dirty = true; }
+  function regenTokens() { for (const c of project.cards) for (const doc of [c.front, c.back]) for (const l of doc.layers) if (l.kind === "text" && l.text.text.indexOf("{") >= 0) { regen(l); stale(c); } ui.dirty = true; }
   function addTokenText(kind) {
     const doc = curDoc(); const l = newLayer("text", kind === "serial" ? "Numéro de série" : "Nom de la carte");
     if (kind === "serial") { Object.assign(l.text, { text: "{n}/{total}", font: "JetBrains Mono", weight: "700", size: 3.4, spacing: 1, upper: false, shadow: true }); l.x = 0.5 + 0.34; l.y = 0.5 + 0.455; applyPreset(l, "i-none"); }
@@ -20,7 +20,7 @@
     if (l.maskImg) { const w = l.maskImg.naturalWidth || l.maskImg.width, h = l.maskImg.naturalHeight || l.maskImg.height; const [m, x] = cv(w, h); x.drawImage(l.maskImg, 0, 0); m.dataset.brush = "1"; c.maskImg = m; }
     return c;
   }
-  function cloneCard(c, name) { return { id: uid(), name, rarity: c.rarity || "", qty: c.qty == null ? 1 : c.qty, notes: c.notes || "", thumb: "", pre: null, front: { id: "front", stock: c.front.stock, fill: c.front.fill || "", coat: c.front.coat, layers: c.front.layers.map(cloneLayer) }, back: { id: "back", stock: c.back.stock, fill: c.back.fill || "", coat: c.back.coat, layers: c.back.layers.map(cloneLayer) } }; }
+  function cloneCard(c, name) { return { id: uid(), name, rarity: c.rarity || "", qty: c.qty == null ? 1 : c.qty, notes: c.notes || "", thumb: c.thumb || "", stale: true, pre: null, front: { id: "front", stock: c.front.stock, fill: c.front.fill || "", coat: c.front.coat, layers: c.front.layers.map(cloneLayer) }, back: { id: "back", stock: c.back.stock, fill: c.back.fill || "", coat: c.back.coat, layers: c.back.layers.map(cloneLayer) } }; }
   /* the illustration of a card is the image layer one actually sees: the top-most visible one */
   function mainLayer(card) { const imgs = card.front.layers.filter(l => l.kind === "image"); return [...imgs].reverse().find(l => l.src && l.visible) || imgs.find(l => l.src) || imgs[0] || null; }
   function setCard(i) {
@@ -57,19 +57,19 @@
   function syncFinishes() {
     const src = curCard(); const srcImgs = src.front.layers.filter(l => l.kind === "image"); if (!srcImgs.length || project.cards.length < 2) { toast("Il faut au moins deux cartes dans la série"); return; }
     const was = []; for (const c of project.cards) if (c !== src) for (const l of c.front.layers) if (l.kind === "image") was.push([c, l, { fx: { ...l.fx }, presetId: l.presetId, picks: l.picks.map(p => [...p]), pickTol: l.pickTol, win: [...l.win], opacity: l.opacity, blend: l.blend }]);
-    for (const c of project.cards) { if (c === src) continue; c.front.layers.filter(l => l.kind === "image").forEach((l, i) => { const s = srcImgs[Math.min(i, srcImgs.length - 1)]; const blur = l.fx.blur; const mask = s.fx.mask === 4 ? (l.maskImg ? 4 : 0) : s.fx.mask; l.fx = { ...s.fx, mask }; l.presetId = s.presetId; l.picks = s.picks.map(p => [...p]); l.pickTol = s.pickTol; l.win = [...s.win]; l.opacity = s.opacity; l.blend = s.blend; if (l.src && blur !== l.fx.blur) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; } }); c.thumb = ""; c.pre = null; }
+    for (const c of project.cards) { if (c === src) continue; c.front.layers.filter(l => l.kind === "image").forEach((l, i) => { const s = srcImgs[Math.min(i, srcImgs.length - 1)]; const blur = l.fx.blur; const mask = s.fx.mask === 4 ? (l.maskImg ? 4 : 0) : s.fx.mask; l.fx = { ...s.fx, mask }; l.presetId = s.presetId; l.picks = s.picks.map(p => [...p]); l.pickTol = s.pickTol; l.win = [...s.win]; l.opacity = s.opacity; l.blend = s.blend; if (l.src && blur !== l.fx.blur) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; } }); stale(c); }
     renderSeries(true); autosave();
-    toastUndo(`Finitions de « ${src.name} » appliquées à ${project.cards.length - 1} carte${project.cards.length > 2 ? "s" : ""}.`, () => { for (const [c, l, o] of was) { const blur = l.fx.blur; Object.assign(l, o); if (l.src && blur !== l.fx.blur) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; } c.thumb = ""; c.pre = null; } renderSeries(true); mockInvalidate(true); ui.dirty = true; autosave(); toast("Finitions d'origine rétablies"); });
+    toastUndo(`Finitions de « ${src.name} » appliquées à ${project.cards.length - 1} carte${project.cards.length > 2 ? "s" : ""}.`, () => { for (const [c, l, o] of was) { const blur = l.fx.blur; Object.assign(l, o); if (l.src && blur !== l.fx.blur) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; } stale(c); } renderSeries(true); mockInvalidate(true); ui.dirty = true; autosave(); toast("Finitions d'origine rétablies"); });
   }
   function newCard() {
     if (tooFast("newCard")) return;
-    const src = curCard(); const c = cloneCard(src, "Carte " + (project.cards.length + 1)); c.front.layers = []; c.rarity = ""; c.qty = 1; c.notes = "";
+    const src = curCard(); const c = cloneCard(src, "Carte " + (project.cards.length + 1)); c.front.layers = []; c.stale = true; c.rarity = ""; c.qty = 1; c.notes = "";
     project.cards.push(c); regenTokens(); renderSeries.focus = [project.cards.length - 1, "name"]; setCard(project.cards.length - 1); autosave(); toast(c.name + " ajoutée. Elle est vide : choisis son illustration.");
   }
   function cardsFromFiles(files) {
     const list = [...files].filter(f => f.type.startsWith("image/")); if (!list.length) return; const tpl = curCard(); let left = list.length, fill = !cardHasArt(tpl);
     list.forEach(f => loadFile(f, (im, name) => {
-      const nm = name.replace(/\.[^.]+$/, "").slice(0, 32); const onTpl = fill; fill = false; const c = onTpl ? tpl : cloneCard(tpl, nm); if (onTpl) { if (/^Carte \d+$/.test(c.name)) c.name = nm; c.thumb = ""; c.pre = null; }
+      const nm = name.replace(/\.[^.]+$/, "").slice(0, 32); const onTpl = fill; fill = false; const c = onTpl ? tpl : cloneCard(tpl, nm); if (onTpl) { if (/^Carte \d+$/.test(c.name)) c.name = nm; stale(c); }
       let l = mainLayer(c); if (!l) { l = newLayer("image", nm); applyPreset(l, "i-none"); c.front.layers.push(l); }
       setSrc(l, im); delete l.assetId; l.name = nm; fitLayer(l, "cover"); if (l.fx.mask === 4) { const cat = (PRESET_BY_ID[l.presetId] || {}).cat; l.fx.mask = (cat === "foil" || cat === "varnish" || cat === "emboss") ? 10 : 0; l.maskImg = null; }
       if (!onTpl) project.cards.push(c);
@@ -81,7 +81,7 @@
     return names.length ? names.join(" + ") : "Impression seule";
   }
   function updateCardNav() { const n = project.cards.length, i = project.cardIndex; { const b = $("#cardNavName"), nm = curCard().name; b.textContent = n > 1 ? `${i + 1}/${n} · ${nm}` : nm; b.title = (n > 1 ? `Carte ${i + 1} sur ${n} : ${nm}. ` : "") + "Ouvrir la série"; } $("#cardPrev").disabled = i <= 0; $("#cardNext").disabled = i >= n - 1; if (ui.page === "atelier") { renderCardList(); renderSheet(); } checkStray(); }
-  function syncBacks() { for (const c of project.cards) { if (c.back === project.back) continue; for (const l of c.back.layers) if (l.kind === "back") regen(l); c.thumb = ""; } }
+  function syncBacks() { for (const c of project.cards) { if (c.back === project.back) continue; for (const l of c.back.layers) if (l.kind === "back") regen(l); c.stale = true; } }
   /* ---- Série (v67): the cards of the set as a list. One row per card: order, number, thumbnail, name, rarity, copies to print, state, actions ---- */
   const cardQty = c => c.qty == null ? 1 : Math.max(0, c.qty | 0);
   function serieSum() {
@@ -105,13 +105,12 @@
     const open = (i, p) => { if (i !== project.cardIndex) setCard(i); setPage(p); };
     project.cards.forEach((c, i) => {
       const has = cardHasArt(c), cur = i === project.cardIndex, nm = c.name || "Carte " + (i + 1);
-      if (has && T && (full || !c.thumb)) c.thumb = snapshotDoc(c.front, 320, [0.35, 0.3], [0, 0]);
       if (has && (full || c.pre == null)) { try { c.pre = swapCard(c, () => preflightItems(true).filter(it => it.level === "warn").length); } catch (e) { c.pre = 0; } }
       const row = document.createElement("div"); row.className = "srow" + (has ? "" : " is-empty"); row.dataset.i = i; row.setAttribute("role", "listitem"); if (cur) row.setAttribute("aria-current", "true");
       const ord = document.createElement("span"); ord.className = "srow__ord"; const up = btn("", ICO("up", 1), "Monter « " + nm + " » dans la série", () => { renderSeries.focus = [i - 1, "up"]; moveCard(i, -1); }, "up"), dn = btn("", ICO("down", 1), "Descendre « " + nm + " » dans la série", () => { renderSeries.focus = [i + 1, "down"]; moveCard(i, 1); }, "down"); up.disabled = i === 0; dn.disabled = i === n - 1; ord.append(up, dn);
       const num = document.createElement("span"); num.className = "srow__num"; num.textContent = pad3(i + 1);
       const img = btn("srow__img", "", cur ? "Carte active" : "Rendre « " + nm + " » active", () => { if (i !== project.cardIndex) setCard(i); }, "img"); img.setAttribute("aria-pressed", String(cur)); img.addEventListener("dblclick", () => open(i, has ? "atelier" : "image"));
-      if (has && c.thumb) { const im = document.createElement("img"); im.alt = ""; im.src = c.thumb; img.append(im); } else img.innerHTML = ICO("image");
+      if (has) thumbOn(img, c); else img.innerHTML = ICO("image");
       const main = document.createElement("div"); main.className = "srow__main";
       const name = document.createElement("input"); name.type = "text"; name.className = "srow__name"; name.maxLength = 40; name.value = c.name; name.dataset.k = "name"; name.setAttribute("aria-label", "Nom de la carte " + pad3(i + 1)); name.autocomplete = "off";
       name.addEventListener("input", () => { c.name = name.value; updateCardNav(); if (cur) $("#serieCurName").textContent = `${pad3(i + 1)} ${c.name}`; }); name.addEventListener("change", () => { regenTokens(); autosave(); });
@@ -169,21 +168,22 @@
     for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) if (px[(y * w + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const box = x1 < 0 ? null : [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h]; l._bb = { v: l.version, box }; return box;
   }
-  function preflightItems(quick) {
+  /* card, when given: that card, and only what is known without drawing it (definition, bleed, hidden layers) */
+  function preflightItems(quick, card) {
     const d = fmtDims(); const b = project.print.bleed, safe = project.print.safe; const items = []; const add = (level, text) => items.push({ level, text });
-    for (const [face, doc] of [["Recto", project.front], ["Verso", project.back]]) {
+    for (const [face, doc] of [["Recto", card ? card.front : project.front], ["Verso", card ? card.back : project.back]]) {
       const imgs = doc.layers.filter(l => l.kind === "image" && l.visible && l.src);
       if (!imgs.length) add(face === "Recto" ? "warn" : "ok", `${face} : ${face === "Recto" ? "aucune illustration importée" : "pas d'image, motif généré"}`);
       for (const l of imgs) {
         const wmm = l.scale * d.w; const dpi = l.w / (wmm / 25.4); add(dpi >= 300 ? "ok" : "warn", `${face} · « ${l.name} » : ${Math.round(dpi)} dpi à l'impression (${l.w} × ${l.h} px)` + (dpi >= 300 ? "" : ". Vise 300 dpi ou plus"));
         const hmm = wmm * l.h / l.w; const covers = wmm >= d.w + 2 * b - 0.01 && hmm >= d.h + 2 * b - 0.01 && Math.abs(l.x - 0.5) * d.w <= (wmm - d.w - 2 * b) / 2 + 0.01 && Math.abs(l.y - 0.5) * d.h <= (hmm - d.h - 2 * b) / 2 + 0.01; if (l === imgs[0]) add(covers ? "ok" : "warn", covers ? `${face} · le visuel couvre le fond perdu de ${b} mm` : `${face} · le visuel ne couvre pas le fond perdu (${b} mm) : agrandis-le dans « Recadrer »`);
-        if (l.analysis && l.analysis.data) { const px = l.analysis.data; let hot = 0, tot = 0; for (let i = 0; i < px.length; i += 16) { const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); tot++; if (mx > 232 && (mx - mn) / mx > 0.88) hot++; } const r = hot / Math.max(1, tot); if (r > 0.06) add("warn", `${face} · « ${l.name} » : ${Math.round(r * 100)} % de couleurs très saturées, plus ternes une fois imprimées en CMJN. Vérifie avec « Épreuve papier »`); }
+        if (!card && l.analysis && l.analysis.data) { const px = l.analysis.data; let hot = 0, tot = 0; for (let i = 0; i < px.length; i += 16) { const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); tot++; if (mx > 232 && (mx - mn) / mx > 0.88) hot++; } const r = hot / Math.max(1, tot); if (r > 0.06) add("warn", `${face} · « ${l.name} » : ${Math.round(r * 100)} % de couleurs très saturées, plus ternes une fois imprimées en CMJN. Vérifie avec « Épreuve papier »`); }
       }
       for (const l of doc.layers) {
         if (!l.visible) { add("info", `${face} · calque « ${l.name} » masqué : il ne sera pas exporté`); continue; }
-        if ((l.kind === "text" || l.kind === "badge") && l.src && !l.rot) { const bb = alphaBox(l); if (bb) { const x0 = l.x + (bb[0] - 0.5) * l.scale, x1 = l.x + (bb[2] - 0.5) * l.scale, y0 = l.y + (bb[1] - 0.5) * l.scale, y1 = l.y + (bb[3] - 0.5) * l.scale; const sx = safe / d.w, sy = safe / d.h; const inside = x0 >= sx && x1 <= 1 - sx && y0 >= sy && y1 <= 1 - sy; add(inside ? "ok" : "warn", inside ? `${face} · « ${l.name} » est dans la zone de sécurité` : `${face} · « ${l.name} » dépasse la zone de sécurité de ${safe} mm : il risque d'être coupé`); } }
+        if (!card && (l.kind === "text" || l.kind === "badge") && l.src && !l.rot) { const bb = alphaBox(l); if (bb) { const x0 = l.x + (bb[0] - 0.5) * l.scale, x1 = l.x + (bb[2] - 0.5) * l.scale, y0 = l.y + (bb[1] - 0.5) * l.scale, y1 = l.y + (bb[3] - 0.5) * l.scale; const sx = safe / d.w, sy = safe / d.h; const inside = x0 >= sx && x1 <= 1 - sx && y0 >= sy && y1 <= 1 - sy; add(inside ? "ok" : "warn", inside ? `${face} · « ${l.name} » est dans la zone de sécurité` : `${face} · « ${l.name} » dépasse la zone de sécurité de ${safe} mm : il risque d'être coupé`); } }
       }
-      if (T) for (const prc of procsOf(doc)) { if (prc !== "foil" && prc !== "varnish" && prc !== "emboss") continue; let r = null; try { r = thinRatio(doc, prc); } catch (e) { r = null; } if (r == null) continue; const nm = { foil: "dorure", varnish: "vernis", emboss: "embossage" }[prc]; add(r > 0.25 ? "warn" : "ok", r > 0.25 ? `${face} · ${nm} : ${Math.round(r * 100)} % de la zone est plus fine que 0,3 mm et risque de mal marquer. Épaissis-la dans l'éditeur de zone (Dilater)` : `${face} · ${nm} : traits d'au moins 0,3 mm`); }
+      if (T && !card) for (const prc of procsOf(doc)) { if (prc !== "foil" && prc !== "varnish" && prc !== "emboss") continue; let r = null; try { r = thinRatio(doc, prc); } catch (e) { r = null; } if (r == null) continue; const nm = { foil: "dorure", varnish: "vernis", emboss: "embossage" }[prc]; add(r > 0.25 ? "warn" : "ok", r > 0.25 ? `${face} · ${nm} : ${Math.round(r * 100)} % de la zone est plus fine que 0,3 mm et risque de mal marquer. Épaissis-la dans l'éditeur de zone (Dilater)` : `${face} · ${nm} : traits d'au moins 0,3 mm`); }
     }
     if (!quick) { add(safe >= 2 ? "ok" : "warn", `Sécurité ${safe} mm` + (safe >= 2 ? "" : " : 3 mm recommandés")); add(b >= 2 ? "ok" : "warn", `Fond perdu ${b} mm` + (b >= 2 ? "" : " : 3 mm recommandés")); }
     return items;
@@ -194,9 +194,9 @@
     card.classList.toggle("comparing", !!ui.compare); $("#cmpBtn").setAttribute("aria-pressed", String(!!ui.compare)); const selEl = $("#cmpWith"); $("#cmpBar").hidden = !ui.compare; if (!ui.compare || !T) return;
     const opts = [["art", "Sans finition"]].concat(project.cards.filter(c => c !== curCard()).map(c => ["card:" + c.id, "Carte : " + c.name])); if (!opts.some(o => o[0] === ui.cmpWith)) ui.cmpWith = "art";
     selEl.innerHTML = ""; for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = t; selEl.append(o); } selEl.value = ui.cmpWith;
-    const back = ui.face === "back"; const px = Math.max(300, Math.min(1400, Math.round(card.clientWidth * Math.min(window.devicePixelRatio || 1, 2)))); const a = aspect(); let url, label;
+    const back = ui.face === "back"; const px = Math.max(300, Math.min(1400, Math.round(card.clientWidth * Math.min(window.devicePixelRatio || 1, 2)))); const a = aspect(); let url, label; { const w = ui.cmpWith === "art" ? curDoc() : (o => back ? o.back : o.front)(project.cards.find(c => "card:" + c.id === ui.cmpWith)); if (!docReady(w, { view: ui.cmpWith === "art" ? 1 : 0, viewAll: true })) { clearTimeout(updateCmp.t); updateCmp.t = setTimeout(updateCmp, 60); return; } }
     if (ui.cmpWith === "art") { thumbCanvas.width = px; thumbCanvas.height = Math.round(px / a); T.renderDoc(curDoc(), { pointer: [0.5, 0.5], tilt: [0, 0], aspect: a, intensity: 1, seed: ui.seed, selectedId: null, view: 1, viewAll: true, proof: ui.proof }); url = thumbCanvas.toDataURL("image/jpeg", 0.92); label = "Sans finition"; }
-    else { const c = project.cards.find(c => "card:" + c.id === ui.cmpWith); url = snapshotDoc(back ? c.back : c.front, px, [0.35, 0.3], [0, 0], { proof: ui.proof }); label = c.name; }
+    else { const c = project.cards.find(c => "card:" + c.id === ui.cmpWith); url = snapshotDoc(back ? c.back : c.front, px, [0.35, 0.3], [0, 0], { proof: ui.proof, glare: glareO() }); label = c.name; }
     $(back ? "#cmpBack" : "#cmpFront").src = url; $("#cmpTagL").textContent = label; $("#cmpTagR").textContent = ui.cmpWith === "art" ? "Avec finition" : curCard().name;
   }
   function toggleCompare() { ui.compare = !ui.compare; if (ui.compare && !card.style.getPropertyValue("--cmp")) card.style.setProperty("--cmp", "50%"); updateCmp(); }
@@ -212,7 +212,7 @@
 
   /* ---- hook called after every committed change ---- */
   var commitTimer = null;
-  function onCommit() { clearTimeout(commitTimer); commitTimer = setTimeout(() => { if (ui.page === "image") imgSync(); if (ui.page === "creation") crList(); const c = curCard(); if (c) { c.thumb = ""; c.pre = null; } if (ui.compare) updateCmp(); if (ui.page === "serie") renderSeries(false); if (ui.page === "plans") renderPreflight(); if (ui.page === "atelier") { renderCardList(); renderSheet(); } mockInvalidate(false); }, 300); }
+  function onCommit() { clearTimeout(commitTimer); commitTimer = setTimeout(() => { if (ui.page === "image") imgSync(); if (ui.page === "creation") crList(); const c = curCard(); if (c) { stale(c); } if (ui.compare) updateCmp(); if (ui.page === "serie") renderSeries(false); if (ui.page === "plans") renderPreflight(); if (ui.page === "atelier") { renderCardList(); renderSheet(); } railSync(); mockInvalidate(false); }, 300); }
 
   /* ================= zone editor (full screen) ================= */
   var ME = { layer: null, w: 0, h: 0, mask: null, mx: null, px: null, tool: "brush", mode: "add", size: 44, hard: 0.85, tol: 0.18, contig: true, view: "over", undo: [], drawing: false, last: null, rect0: null, zoom: 1 };
@@ -280,7 +280,8 @@
       for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { let v = t[y * w + x]; const k1 = Math.min(h - 1, y + r); for (let k = Math.max(0, y - r); k <= k1; k++) { const q = t[k * w + x]; if (grow ? q > v : q < v) v = q; } a[y * w + x] = v; } }
     mePut(a); meRender(); meStats();
   }
-  function openMaskEditor() { anFlush(); /* the editor reads the subject and the contours of the picture */
+  function openMaskEditor(...args) {
+    { const l0 = sel(); if (l0 && l0.src && l0.analysis && l0.analysis.pending) { if (!openMaskEditor.wait) { openMaskEditor.wait = true; toast("Lecture des contours de l'image…"); anWhen(l0.analysis, () => { openMaskEditor.wait = false; if (sel() === l0) openMaskEditor(...args); }); } return; } } /* the editor reads the subject and the contours of the picture */
     const l = sel(); if (!l || !l.src) { toast("Importe d'abord une illustration"); return; } if (!T) { toast("WebGL indisponible"); return; }
     setBrush(false); setPicking(0); closeMenus(); ME.shapes = null; ME.hoverLab = -1; ME.tool = "shape"; for (const b of $$("#meTools [data-tool]")) b.setAttribute("aria-pressed", String(b.dataset.tool === "shape")); ME.layer = l; ME.w = 1024; ME.h = Math.max(16, Math.round(1024 * l.h / l.w)); ME.undo = []; ME.zoom = 1; $("#meZoom").value = 100; $("#o-meZoom").value = "100%";
     const imgC = $("#meImg"), ov = $("#meOv"); imgC.width = ov.width = ME.w; imgC.height = ov.height = ME.h; const ix = imgC.getContext("2d", { willReadFrequently: true }); ix.clearRect(0, 0, ME.w, ME.h); ix.drawImage(l.src, 0, 0, ME.w, ME.h); ME.px = ix.getImageData(0, 0, ME.w, ME.h).data;
@@ -343,16 +344,16 @@
     if (Math.abs(cos) < 0.05) { x.fillStyle = "#d8d2c2"; x.fillRect(cx - 1.2, cy - ph / 2, 2.4, ph); }
     x.fillStyle = "rgba(255,255,255,.55)"; x.font = "600 22px Inter, Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.fillText("LAYRIS  ·  " + name, W / 2, H - 44); x.textAlign = "left";
   }
-  async function exportVideo() { anFlush();
+  async function exportVideo() { await anReady([curDoc()]);
     if (!R || ui.busy) return; const live = typeof MediaRecorder !== "undefined" && !!HTMLCanvasElement.prototype.captureStream; if (!live && typeof VideoEncoder === "undefined") { toast("L'enregistrement vidéo n'est pas disponible dans ce navigateur"); return; }
     const mime = live && ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
     const W = 1080, H = 1350; const [c, x] = cv(W, H); const a = aspect(); const pw = Math.round(a >= 1 ? 820 : Math.min(700, 960 * a)), ph = Math.round(pw / a); const d = fmtDims(); const rad = d.r / d.w * pw;
-    const keepW = canvas.width, keepH = canvas.height; ui.busy = true; canvas.width = pw; canvas.height = ph; const gb = ensureBack(); if (gb) { ensureBackLayer(); canvasBack.width = pw; canvasBack.height = ph; }
+    const keepW = canvas.width, keepH = canvas.height; ui.busy = true; R.size(pw, ph); canvas.width = pw; canvas.height = ph; const gb = ensureBack(); if (gb) { ensureBackLayer(); gb.size(pw, ph); canvasBack.width = pw; canvasBack.height = ph; }
     const [tmp, tx] = cv(pw, ph); const L = lightDef(); const name = curCard().name; const dur = 6500;
     const frameAt = t => {
       let yaw; if (t < 0.42) yaw = Math.sin(t / 0.42 * Math.PI * 2) * 0.5; else if (t < 0.88) { const u = (t - 0.42) / 0.46; yaw = (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2) * Math.PI * 2; } else yaw = Math.sin((t - 0.88) / 0.12 * Math.PI) * 0.1;
       const front = Math.cos(yaw) >= 0; const loc = front ? Math.atan2(Math.sin(yaw), Math.cos(yaw)) : Math.atan2(Math.sin(yaw + Math.PI), Math.cos(yaw + Math.PI));
-      const lx = 0.5 + 0.4 * Math.sin(t * Math.PI * 3 + 0.6), ly = 0.6 + 0.25 * Math.cos(t * Math.PI * 2); const o = { aspect: a, intensity: ui.intensity, seed: ui.seed, selectedId: null, view: 0, light: { warm: L.warm, z: L.z }, proof: ui.proof };
+      const lx = 0.5 + 0.4 * Math.sin(t * Math.PI * 3 + 0.6), ly = 0.6 + 0.25 * Math.cos(t * Math.PI * 2); const o = { aspect: a, intensity: ui.intensity, seed: ui.seed, selectedId: null, view: 0, light: { warm: L.warm, z: L.z }, proof: ui.proof, glare: glareO() };
       if (front) R.renderDoc(project.front, { ...o, pointer: [lx, ly], tilt: [loc * 0.9, 0.06] }); else if (gb) gb.renderDoc(project.back, { ...o, pointer: [1 - lx, ly], tilt: [-loc * 0.9, 0.06] });
       tx.clearRect(0, 0, pw, ph); tx.save(); tx.beginPath(); if (tx.roundRect) tx.roundRect(0, 0, pw, ph, rad); else tx.rect(0, 0, pw, ph); tx.clip(); tx.drawImage(front || !gb ? canvas : canvasBack, 0, 0, pw, ph); tx.restore();
       drawTurn(x, W, H, pw, ph, yaw, tmp, name);
@@ -371,8 +372,8 @@
 
   /* ---- keyboard shortcuts (atelier) ---- */
   document.addEventListener("keydown", e => {
-    if (ME.layer || e.ctrlKey || e.metaKey || e.altKey) return; const tag = (document.activeElement && document.activeElement.tagName) || ""; if (/input|textarea|select/i.test(tag)) return; const k = e.key;
-    if (k === "f" || k === "F") { if (ui.page !== "studio" && ui.page !== "maquettes") setFace(ui.face === "back" ? "front" : "back"); } else if (k === "r" || k === "R") setAngle(0); else if (k === "m" || k === "M") shimmer(); else if (k === "c" || k === "C") toggleCompare();
+    if (ME.layer || e.ctrlKey || e.metaKey || e.altKey) return; const ae = document.activeElement, tag = (ae && ae.tagName) || "", k = e.key; if (/input|textarea|select/i.test(tag) && !(/^(checkbox|range)$/.test(ae.type) && /^[a-z]$/i.test(k))) return;
+    if (k === "f" || k === "F") { if (ui.page !== "studio" && ui.page !== "maquettes") setFace(ui.face === "back" ? "front" : "back"); } else if (k === "r" || k === "R") setAngle(0); else if (k === "m" || k === "M") shimmer(); else if (k === "g" || k === "G") { if (ui.page !== "atelier") return; glareToggle(!project.glare.on); toast(project.glare.on ? "Reflets blancs affichés" : "Reflets blancs enlevés"); } else if (k === "c" || k === "C") toggleCompare();
     else if (k === "p" || k === "P") toggleProof(); else if (k === "l" || k === "L") { const i = LIGHTS.findIndex(x => x[0] === ui.light); setLight(LIGHTS[(i + 1) % LIGHTS.length][0]); toast("Lumière : " + LIGHTS[(i + 1) % LIGHTS.length][1]); }
     else if (k === "e" || k === "E") openMaskEditor(); else if (k === "+" || k === "=") zoomTo(ui.zoom * 1.25, 0, 0); else if (k === "-") zoomTo(ui.zoom / 1.25, 0, 0); else if (k === "0") { ui.zoom = 1; ui.panX = ui.panY = 0; applyZoom(); }
     else if (k === "PageDown" || (k === "ArrowRight" && e.shiftKey)) setCard(project.cardIndex + 1); else if (k === "PageUp" || (k === "ArrowLeft" && e.shiftKey)) setCard(project.cardIndex - 1); else return; e.preventDefault();

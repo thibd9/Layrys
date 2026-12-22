@@ -12,7 +12,7 @@ La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Pr�
 
 - **Format** : cinq formats (TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
 - **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte. « Image améliorée » renforce la netteté à l'écran et dans les fichiers d'impression, sans toucher au fichier d'origine.
-- **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Le panneau montre une chose à la fois : Finition, Zone, Réglages, Calques, Fiche. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent dans « Lumière et reflets », sous la carte.
+- **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Le panneau montre une chose à la fois : Finition, Zone, Réglages, Calques, Fiche. Les reflets blancs d'une carte brillante s'affichent ou s'enlèvent d'une case sous la carte (touche G). « Lumière et reflets » en règle la forme (bandes, fenêtre, néon, softbox, store, anneau), l'endroit (toute la carte, derrière le personnage, sur la finition seulement), l'intensité, la largeur, la netteté, l'inclinaison, la position et le mouvement. Ils sont enregistrés avec le projet et repris dans la vidéo, jamais dans les fichiers d'impression. Partout, un clic sur le chiffre d'un curseur permet de taper la valeur, un double-clic sur son nom rend la valeur d'origine.
 - **Cadre et texte** : option pour ajouter une bordure, un nom, des textes.
 
 **Série** : la liste des cartes du jeu, à lire et modifier en place (nom, rareté, exemplaires à imprimer, état), avec en option le tirage en boosters et la planche d'imposition.
@@ -85,8 +85,10 @@ Sans carte graphique (accélération coupée dans le navigateur), l'app s'en ape
 | Fichier | Rôle |
 | --- | --- |
 | `shader.js`, `engine.js` | rendu WebGL de la carte (un petit programme compilé par type de calque), analyse de l'image, masques |
+| `pics.js` | images : décodage, réduction et analyse à côté de la page (worker), petites vignettes |
 | `data.js`, `assets.js` | finitions, formats, illustrations d'exemple, dos officiel |
 | `app.js`, `extras.js` | logique de l'application, calques, éditeur de zone, série |
+| `glare.js` | réglages des reflets blancs (calculés dans `shader.js`, fonction `glareAt`), valeurs au clavier des curseurs |
 | `mock3d.js`, `mock_ui.js`, `mockups.js` | scènes des maquettes, premier moteur 3D et interface |
 | `clear3.js` | matières transparentes : chaque plaque est suivie par un rayon qui se réfracte, rebondit sur les chants et s'atténue selon l'épaisseur (plexiglas, verre, polystyrène, PVC), éclairée par des lampes rectangulaires |
 | `label.js` | étiquette de gradation : mise en page, code 128, QR code, PDF |
