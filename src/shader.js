@@ -16,7 +16,7 @@ uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpe
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
 uniform vec4 uWindow;
 uniform vec2 uFlip; uniform vec4 uAdj;
-uniform float uClipZone, uLightSoft, uBeams, uSharp, uGrain, uGrainMM, uGf, uHalo;
+uniform float uClipZone, uLightSoft, uBeams, uSharp, uGrain, uGrainT, uGrainMM, uGf, uHalo;
 uniform vec4 uGl, uGm;
 uniform int uReliefZone;
 uniform vec3 uTint, uAccentTint;
@@ -249,6 +249,12 @@ vec3 glareAt(vec2 pc, vec2 nk, float blur){
 /* the card stock. q is in millimetres. Paper is a felt of fibres: short strokes lying in every direction (three stretched noises, turned), a fine tooth between
    them, and the slow clouds of the sheet (its formation). Returns a height between 0 and 1 */
 float paperH(vec2 q){
+  /* linen: the board is pressed between two rollers that leave a weave, threads going over and under each other */
+  if(uGrainT>0.5 && uGrainT<1.5){ vec2 u=q*1.55+0.08*vec2(vnoise(q*0.9),vnoise(q*0.9+7.)); vec2 c=floor(u), g=abs(fract(u)-0.5)*2.; float o=mod(c.x+c.y,2.); float tx=sqrt(max(0.,1.-g.x*g.x)), ty=sqrt(max(0.,1.-g.y*g.y)); return mix(tx*(0.55+0.45*(1.-g.y)),ty*(0.55+0.45*(1.-g.x)),o)*0.8+0.2*vnoise(q*3.1); }
+  /* fine, even tooth, like a soft-touch or a velvet board */
+  if(uGrainT>1.5 && uGrainT<2.5) return vnoise(q*4.3+1.7)*0.6+vnoise(q*2.3+9.1)*0.4;
+  /* coarse grain, like a leather or a watercolour board: rounded cells with narrow valleys */
+  if(uGrainT>2.5){ float a=vnoise(q*0.95+2.3), b=vnoise(rot(0.8)*q*1.15+17.); return sqrt(clamp(abs(a-b)*2.6,0.,1.))*0.8+vnoise(q*3.3)*0.2; }
   float a=vnoise(rot(0.19)*q*vec2(0.55,2.6)+3.1), b=vnoise(rot(1.05)*q*vec2(0.5,2.4)+11.7), c=vnoise(rot(-1.0)*q*vec2(0.6,2.75)+27.3);
   float fib=max(a,max(b,c)); float tooth=vnoise(q*3.7+5.3); float cloud=vnoise(q*0.3+1.9);
   return fib*0.55+tooth*0.3+cloud*0.15; }
@@ -265,10 +271,13 @@ void main(){
     /* card stock grain: the fibres shade the print a little (the side turned away from the lamp is darker, the side turned to it catches a little light, which is what
        shows on a dark print such as the back of a card) and break up the glare. It fades out when a fibre
        gets smaller than a pixel, so that small pictures of the card stay clean */
-    if(uGrain>0.){ vec2 q=pc*uGrainMM; float ppm=1./max(fwidth(q.y),1e-5); float fade=smoothstep(3.4,7.5,ppm);
-      if(fade>0.){ float h0=paperH(q); vec2 gr=vec2(paperH(q+vec2(0.12,0.))-h0, paperH(q+vec2(0.,0.12))-h0)/0.12; float k=uGrain*fade;
-        Np=normalize(vec3(-gr*0.3*k,1.)); float sh=dot(gr,normalize(L.xy+vec2(1e-4)));
-        float sg=k*(0.06*(0.55-h0)+0.11*sh); pg=clamp(sg+k*0.02,0.,0.3); pl=clamp(-sg,0.,0.25)*0.5; } }
+    if(uGrain>0.){ vec2 q=pc*uGrainMM; float ppm=1./max(fwidth(q.y),1e-5); float fade=smoothstep(3.4,7.5,ppm); vec2 ld=normalize(L.xy+vec2(1e-4)); vec2 gs=vec2(0.); float sg=0., hs=0.;
+      if(fade>0.){ float h0=paperH(q); vec2 gr=vec2(paperH(q+vec2(0.12,0.))-h0, paperH(q+vec2(0.,0.12))-h0)/0.12; gs=gr*fade; sg=fade*(0.06*(0.55-h0)+0.11*dot(gr,ld)); hs=fade*(h0-0.5); }
+      /* a card seen from further away: the fibres are too small to be drawn, the eye still sees the clumps they form. The same relief two and a half times larger, softer */
+      float far=smoothstep(1.2,2.4,ppm)*(1.-0.8*fade);
+      if(far>0.){ vec2 q2=q*0.4+4.7; float h1=paperH(q2); vec2 g1=vec2(paperH(q2+vec2(0.12,0.))-h1, paperH(q2+vec2(0.,0.12))-h1)/0.12; gs+=g1*0.6*far; sg+=far*(0.05*(0.55-h1)+0.085*dot(g1,ld)); hs+=far*(h1-0.5); }
+      /* the side of a fibre turned away from the lamp darkens the print; the side turned to it, and the top of the fibres, catch a little light: that is what shows on a dark print */
+      Np=normalize(vec3(-gs*0.3*uGrain,1.)); sg*=uGrain; pg=clamp(sg+uGrain*0.02,0.,0.3); pl=clamp(-sg*0.62+uGrain*(0.045*hs+0.009),0.,0.2); }
     float n0h=max(dot(Np,H),0.); float ndv=max(dot(N0,V),0.); float g=uHalo*(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.34*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.2,0.55,uLightSoft))*0.13)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5+pl);
     /* the lamps seen in the film of the card. The light covers the print (alpha), its halo is added to it, and the print beside it looks a little deeper. The paper under the
        film roughens the edges, and the film itself is never perfectly even */

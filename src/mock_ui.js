@@ -203,6 +203,9 @@
     if (f === "wood") return { bg: [0.085, 0.07, 0.06], color: [0.56, 0.4, 0.26], style: 1, shadow: 1.2, mirror: 0.07, glow: { k: 0.7 } };
     if (f === "felt") return { bg: [0.03, 0.065, 0.05], color: [0.1, 0.34, 0.24], style: 2, shadow: 1.2, mirror: 0, glow: { k: 0.7 } };
     if (f === "slate") return { bg: [0.06, 0.065, 0.075], color: [0.25, 0.27, 0.3], style: 3, shadow: 1.25, mirror: 0.14, glow: { k: 0.7 } };
+    if (f === "marble") return { bg: [0.6, 0.59, 0.575], color: [0.86, 0.85, 0.83], style: 4, shadow: 1.1, mirror: 0.16, glow: { k: 0.3 } };
+    if (f === "stone") return { bg: [0.1, 0.1, 0.1], color: [0.5, 0.49, 0.47], style: 5, shadow: 1.2, mirror: 0.03, glow: { k: 0.7 } };
+    if (f === "color") { const c = hexRgb(project.mock.floorC || "#3b2a5c"), l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return { bg: c, color: c, style: 0, shadow: l > 0.45 ? 1.05 : 1.4, mirror: l > 0.45 ? 0.12 : 0.22, pool: l > 0.45 ? 0.07 : 0.6, glow: { k: l > 0.45 ? 0.1 : 0.6 } }; }
     if (dark) return { bg: [0.085, 0.085, 0.096], color: [0.12, 0.12, 0.14], style: 0, shadow: 1.5, mirror: 0.24, pool: 0.75, glow: { k: 0.8 } };
     const c = f === "studio" ? cssRgb("--stage").map(v => v * 0.95) : [0.82, 0.81, 0.785]; return { bg: c, color: c, style: 0, shadow: 1.05, mirror: 0.12, pool: 0.07, glow: { k: 0.1 } };
   }
@@ -228,16 +231,21 @@
   }
   /* what the clear products accept: another material, a view with their parts taken apart */
   const MK_LOOK = new Set(["onetouch", "slab", "riser", "wall9", "led14", "acryl1", "acryl3", "screw4", "casebox", "stand"]), MK_EX = new Set(["onetouch", "slab", "acryl1", "acryl3", "screw4", "casebox"]); const mkEx = () => { const id = mkProd()[0], o = mkOpts(); return MK_EX.has(id) && !(id === "slab" && o.guard) ? clamp(+o.ex || 0, 0, 1) : 0; };
-  const mkMoReset = () => { MK.mo.yaw = MK.mo.ty = MK.mo.pitch = 0; };
+  const mkMoReset = () => { MK.mo.yaw = MK.mo.ty = MK.mo.pitch = MK.mo.dist = 0; };
   /* motion is applied as an offset on the view, so the mockup can still be turned by hand while it moves */
+  const MK_OSC = { /* what each motion adds to the view: yaw, pitch in degrees, height and distance as a share of the size of the object */
+    sway: t => [16 * Math.sin(t * 0.9), 0, 0, 0], float: t => [5 * Math.sin(t * 0.6), 2 * Math.sin(t * 0.8 + 1), 0.022 * Math.sin(t * 1.2), 0],
+    nod: t => [4 * Math.sin(t * 0.5), 11 * Math.sin(t * 0.85), 0, 0], near: t => [6 * Math.sin(t * 0.35), 2 * Math.sin(t * 0.35 + 1), 0, 0.17 * Math.sin(t * 0.55)],
+    eight: t => [20 * Math.sin(t * 0.7), 8 * Math.sin(t * 1.4), 0, 0], gleam: t => [7 * Math.sin(t * 2.1), 4 * Math.sin(t * 1.7 + 0.6), 0, 0], hand: t => [2.2 * Math.sin(t * 0.9) + 1.3 * Math.sin(t * 1.9 + 1), 1.5 * Math.sin(t * 1.1 + 2) + 0.8 * Math.sin(t * 2.3), 0.006 * Math.sin(t * 1.4), 0.012 * Math.sin(t * 0.7)] };
+  /* the turns: degrees per second at each moment. The presentation stops for a while at every eighth of a turn */
+  const MK_TURN = { spin: () => 16, fast: () => 48, tour: t => 45 / 3.2 * 2 / 3 * Math.pow(1 - Math.cos(t * TAU / 3.2), 2), rise: () => 14 };
   function mkMotion(dt) {
-    const v = MK.view, st = MK.mo; const mo = reduceMotion ? "" : (project.mock.motion || ""); const free = !MK.drag; if (mo === "sway" || mo === "float") st.osc = mo;
-    const spinTo = mo === "spin" && free ? 1 : 0, oscTo = (mo === "sway" || mo === "float") && free ? 1 : 0; st.spin = (st.spin || 0) + (spinTo - (st.spin || 0)) * (1 - Math.exp(-dt * 3)); st.amp = (st.amp || 0) + (oscTo - (st.amp || 0)) * (1 - Math.exp(-dt * (oscTo ? 2.4 : 4)));
-    if (!spinTo && st.spin < 0.003) st.spin = 0; if (!oscTo && st.amp < 0.003) st.amp = 0; if (!st.spin && !st.amp && !st.yaw && !st.ty && !st.pitch) return false;
-    st.t += dt; if (st.spin) v.yaw += dt * 16 * st.spin; let yaw = 0, ty = 0, pitch = 0;
-    if (st.osc === "sway") yaw = 16 * Math.sin(st.t * 0.9); else if (st.osc === "float") { ty = Math.sin(st.t * 1.2) * (MK.scene ? MK.scene.ext[1] * 0.022 : 2); yaw = 5 * Math.sin(st.t * 0.6); pitch = 2 * Math.sin(st.t * 0.8 + 1); }
-    const k = 1 - Math.exp(-dt * 9), ny = st.yaw + (yaw * st.amp - st.yaw) * k, nt = st.ty + (ty * st.amp - st.ty) * k, np = st.pitch + (pitch * st.amp - st.pitch) * k; const done = !st.amp && Math.abs(ny) + Math.abs(nt) + Math.abs(np) < 0.01;
-    const fy = done ? 0 : ny, ft = done ? 0 : nt, fp = done ? 0 : np; v.yaw += fy - st.yaw; v.ty += ft - st.ty; v.pitch = clamp(v.pitch + fp - st.pitch, -89, 89); st.yaw = fy; st.ty = ft; st.pitch = fp; return true;
+    const v = MK.view, st = MK.mo, mo = reduceMotion ? "" : (project.mock.motion || ""), free = !MK.drag, sp = clamp(+project.mock.moSpeed || 1, 0.3, 2.5), am = clamp(+project.mock.moAmp || 1, 0.3, 2), dir = project.mock.moRev ? -1 : 1; dt *= sp; if (MK_OSC[mo]) st.osc = mo; else if (mo === "rise") st.osc = "nod"; if (MK_TURN[mo]) st.turn = mo;
+    const spinTo = MK_TURN[mo] && free ? 1 : 0, oscTo = (MK_OSC[mo] || mo === "rise") && free ? 1 : 0; st.spin = (st.spin || 0) + (spinTo - (st.spin || 0)) * (1 - Math.exp(-dt * 3)); st.amp = (st.amp || 0) + (oscTo - (st.amp || 0)) * (1 - Math.exp(-dt * (oscTo ? 2.4 : 4)));
+    if (!spinTo && st.spin < 0.003) st.spin = 0; if (!oscTo && st.amp < 0.003) st.amp = 0; if (!st.spin && !st.amp && !st.yaw && !st.ty && !st.pitch && !st.dist) return false;
+    st.t += dt; if (st.spin) v.yaw += dt * MK_TURN[st.turn || "spin"](st.t) * st.spin * dir; const o = MK_OSC[st.osc] && st.amp ? MK_OSC[st.osc](st.t) : [0, 0, 0, 0], size = MK.scene ? MK.scene.ext[1] : 90, k = 1 - Math.exp(-dt * 9), go = (was, to) => was + (to - was) * k, a = st.amp * am;
+    const n = { yaw: go(st.yaw, o[0] * a * dir), pitch: go(st.pitch, o[1] * a), ty: go(st.ty, o[2] * a * size), dist: go(st.dist || 0, o[3] * a * (MK.home.dist || v.dist)) }; if (!st.amp && Math.abs(n.yaw) + Math.abs(n.ty) + Math.abs(n.pitch) + Math.abs(n.dist) < 0.02) n.yaw = n.ty = n.pitch = n.dist = 0;
+    v.yaw += n.yaw - st.yaw; v.ty += n.ty - st.ty; v.pitch = clamp(v.pitch + n.pitch - st.pitch, -89, 89); v.dist = Math.max(40, v.dist + n.dist - (st.dist || 0)); Object.assign(st, n); return true;
   }
   function mkBuildAt(anim) {
     const pr = mkProd(), d = fmtDims(), p = project.pack, fl = mkFloor();
@@ -345,7 +353,7 @@
   }
   function mockEnter() {
     mkEngine();
-    if (!MK.r) return; MK.stamp++; $("#mkFloor").value = project.mock.floor || "studio"; if (project.mock.auto && !project.mock.motion) project.mock.motion = "spin"; project.mock.auto = false; $("#mkMotion").value = project.mock.motion || ""; mkAnimInit(false);
+    if (!MK.r) return; MK.stamp++; mkMoUi(); if (project.mock.auto && !project.mock.motion) project.mock.motion = "spin"; project.mock.auto = false; mkAnimInit(false);
     MK.r.resize(1, ui.low); mockBuild(false); MK.last = performance.now(); if (!MK.raf) MK.raf = requestAnimationFrame(mockFrame);
   }
   function mockLeave() { if (MK.raf) { cancelAnimationFrame(MK.raf); MK.raf = 0; } if (T) for (const d of MK.demo.values()) for (const doc of [d.card.front, d.card.back]) for (const l of doc.layers) T.drop(l.id); MK.demo.clear(); }
@@ -526,8 +534,12 @@
   for (const [id, key, k] of [["mkAz", "az", 1], ["mkEl", "el", 1], ["mkPower", "power", 0.01], ["mkShadow", "shadow", 0.01], ["mkMirror", "mirror", 0.01], ["mkRefl", "refl", 0.01], ["mkBlur", "blur", 0.01]]) { $("#" + id).addEventListener("input", e => { const st = project.mock.light = project.mock.light || {}; st[key] = +e.target.value * k; $("#o-" + id).value = k === 1 ? e.target.value + "°" : e.target.value + " %"; MK.texDirty = true; MK.dirty = true; }); $("#" + id).addEventListener("change", () => autosave()); }
   $("#mkLightReset").addEventListener("click", () => { const st = project.mock.light = project.mock.light || {}; st.az = null; st.el = null; st.power = 1; st.shadow = 1; st.mirror = 1; st.refl = 1; st.blur = 0; renderMkLights(); MK.texDirty = true; MK.dirty = true; autosave(); });
   $("#mkLabelFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; loadFile(f, im => { const w = Math.min(1600, im.naturalWidth || im.width); const [c, x] = cv(w, Math.max(1, Math.round(w * (im.naturalHeight || im.height) / (im.naturalWidth || im.width)))); x.drawImage(im, 0, 0, c.width, c.height); project.mock.label = c.toDataURL("image/jpeg", 0.92); loadLabel(); autosave(); toast("Étiquette importée"); renderMkFields(); }); });
-  $("#mkFloor").addEventListener("change", e => { project.mock.floor = e.target.value; mockBuild(false); autosave(); });
-  $("#mkMotion").addEventListener("change", e => { project.mock.motion = e.target.value; MK.dirty = true; autosave(); });
+  $("#mkFloor").addEventListener("change", e => { project.mock.floor = e.target.value; mkMoUi(); mockBuild(false); autosave(); });
+  function mkMoUi() { const m = project.mock, on = !!m.motion; $("#mkFloor").value = m.floor || "studio"; $("#mkFloorC").value = m.floorC || "#3b2a5c"; $("#mkFloorCW").hidden = m.floor !== "color"; $("#mkMotion").value = m.motion || ""; for (const [id, k] of [["mkMoSpeed", "moSpeed"], ["mkMoAmp", "moAmp"]]) { const v = Math.round((+m[k] || 1) * 100); $("#" + id).value = v; $("#o-" + id).value = v + " %"; } $("#mkMoSpeed").disabled = $("#mkMoRev").disabled = !on; $("#mkMoAmp").disabled = !MK_OSC[m.motion] && m.motion !== "rise"; $("#mkMoRev").checked = !!m.moRev; }
+  $("#mkMotion").addEventListener("change", e => { project.mock.motion = e.target.value; MK.dirty = true; mkMoUi(); autosave(); });
+  for (const [id, k] of [["mkMoSpeed", "moSpeed"], ["mkMoAmp", "moAmp"]]) $("#" + id).addEventListener("input", e => { project.mock[k] = e.target.value / 100; MK.dirty = true; mkMoUi(); autosave(); });
+  $("#mkMoRev").addEventListener("change", e => { project.mock.moRev = e.target.checked; MK.dirty = true; autosave(); });
+  $("#mkFloorC").addEventListener("input", e => { project.mock.floorC = e.target.value; mockBuild(false); autosave(); });
   $("#mkShot").addEventListener("click", () => mockCapture());
   $("#mkReset").addEventListener("click", () => { if (MK.home) { MK.goal = { ...MK.home }; MK.userMoved = false; } });
   $("#mkZoomIn").addEventListener("click", () => { MK.userMoved = true; MK.goal = { ...(MK.goal || MK.view), dist: Math.max(40, (MK.goal || MK.view).dist / 1.3) }; }); $("#mkZoomOut").addEventListener("click", () => { MK.userMoved = true; MK.goal = { ...(MK.goal || MK.view), dist: Math.min(6000, (MK.goal || MK.view).dist * 1.3) }; });

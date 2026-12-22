@@ -315,6 +315,15 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="stgrid" id="stAnims"></div>
             <div class="slider small" id="stCountW" hidden><span>Nombre de cartes</span><output id="o-stCount">5 cartes</output><input type="range" id="stCount" min="2" max="24" step="1" value="5"></div>
             <p class="note" id="stMultiNote" hidden></p>
+            <details class="disc" id="stMoveMore" open><summary>Régler le mouvement</summary><div class="inner">
+              <div class="kv"><label class="field">Rythme<select id="stRhythm" data-sto="rhythm"></select></label><label class="field">Sens<select id="stDir" data-sto="dir"></select></label></div>
+              <div class="slider small"><span>Pause à la fin</span><output id="o-stHold">0 s</output><input type="range" id="stHold" data-sto="hold" min="0" max="4" step="0.5" value="0"></div>
+              <div class="slider small"><span>Ampleur</span><output id="o-stAmp">100 %</output><input type="range" id="stAmp" data-sto="amp" min="20" max="180" step="5" value="100"></div>
+              <div class="slider small"><span>Espacement des cartes</span><output id="o-stGap">100 %</output><input type="range" id="stGap" data-sto="gap" min="100" max="160" step="5" value="100"></div>
+              <div class="slider small"><span>Imprécision des piles</span><output id="o-stMess">30 %</output><input type="range" id="stMess" data-sto="mess" min="0" max="100" step="5" value="30"></div>
+              <div class="kv"><div class="slider small"><span>Souplesse</span><output id="o-stFlex">100 %</output><input type="range" id="stFlex" data-sto="flex" min="0" max="220" step="5" value="100"></div><div class="slider small"><span>Courbure naturelle</span><output id="o-stCurl">18 %</output><input type="range" id="stCurl" data-sto="curl" min="0" max="100" step="2" value="18"></div></div>
+              <div class="row"><button type="button" class="link-btn muted" data-strst="move" hidden>Revenir aux réglages de départ</button></div>
+            </div></details>
             <label class="check"><input type="checkbox" id="stSeqOn"> Enchaîner plusieurs mouvements</label>
             <div class="crsub" id="stSeqBox" hidden>
               <div class="chips" id="stSeq" aria-label="Mouvements de l'enchaînement, dans l'ordre"></div>
@@ -344,21 +353,49 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <label class="check"><input type="checkbox" id="stRotate"> Changer de carte à chaque passage</label>
           </div>
           <div class="stpane" data-stpane="cam" hidden>
-            <div class="slider small"><span>Durée</span><output id="o-stDur">8 s</output><input type="range" id="stDur" min="3" max="16" step="0.5" value="8"></div>
-            <div class="kv"><div class="slider small"><span>Cadrage</span><output id="o-stZoom">100 %</output><input type="range" id="stZoom" min="65" max="150" step="1" value="100"></div><div class="slider small"><span>Hauteur de vue</span><output id="o-stCam">+4°</output><input type="range" id="stCam" min="-12" max="28" step="1" value="4"></div></div>
+            <div class="slider small"><span>Durée</span><output id="o-stDur">8 s</output><input type="range" id="stDur" min="2" max="20" step="0.5" value="8"></div>
+            <div class="kv"><div class="slider small"><span>Cadrage</span><output id="o-stZoom">100 %</output><input type="range" id="stZoom" min="65" max="150" step="1" value="100"></div><div class="slider small"><span>Hauteur de vue</span><output id="o-stCam">+4°</output><input type="range" id="stCam" min="-12" max="60" step="1" value="4"></div></div>
+            <div class="kv"><div class="slider small"><span>Focale</span><output id="o-stFocal">48 mm</output><input type="range" id="stFocal" data-sto="focal" min="24" max="110" step="1" value="48"></div><div class="slider small"><span>Angle de côté</span><output id="o-stSide2">0°</output><input type="range" id="stSide2" data-sto="side" min="-70" max="70" step="1" value="0"></div></div>
+            <label class="field">Mouvement de caméra<select id="stCm" data-sto="cm"></select></label>
+            <div class="slider small"><span>Ampleur du mouvement de caméra</span><output id="o-stCmA">100 %</output><input type="range" id="stCmA" data-sto="cmA" min="20" max="200" step="5" value="100"></div>
+            <details class="disc"><summary>Composition</summary><div class="inner"><div class="kv"><div class="slider small"><span>Décalage horizontal</span><output id="o-stOffx">0 %</output><input type="range" id="stOffx" data-sto="offx" min="-30" max="30" step="1" value="0"></div><div class="slider small"><span>Décalage vertical</span><output id="o-stOffy">0 %</output><input type="range" id="stOffy" data-sto="offy" min="-30" max="30" step="1" value="0"></div></div><div class="slider small"><span>Horizon penché</span><output id="o-stRoll">0°</output><input type="range" id="stRoll" data-sto="roll" min="-20" max="20" step="1" value="0"></div></div></details>
+            <div class="row"><button type="button" class="link-btn muted" data-strst="cam" hidden>Revenir aux réglages de départ</button></div>
             <p class="q" style="margin:4px 0 0">Images par seconde de la vidéo</p>
-            <div class="seg" id="stFps" aria-label="Images par seconde de la vidéo"><button type="button" data-fps="30" aria-pressed="true">30</button><button type="button" data-fps="60" aria-pressed="false">60, plus fluide</button></div>
+            <div class="seg" id="stFps" aria-label="Images par seconde de la vidéo"><button type="button" data-fps="24" aria-pressed="false">24, cinéma</button><button type="button" data-fps="30" aria-pressed="true">30</button><button type="button" data-fps="60" aria-pressed="false">60, plus fluide</button></div>
           </div>
           <div class="stpane" data-stpane="set" hidden>
+            <p class="q" style="margin:0">Ambiances</p>
+            <div class="chips" id="stLooks"></div>
+            <div class="stkeep"><input type="text" id="stLookName" maxlength="28" placeholder="Nom de ton ambiance" aria-label="Nom de l'ambiance à enregistrer"><button type="button" class="btn small" id="stLookSave" title="Garde le décor, la lumière, la caméra et les effets actuels">[[plus.s]] Enregistrer</button></div>
+            <p class="q" style="margin:4px 0 0">Fond</p>
             <div class="chips" id="stBacks"></div>
             <div class="kv" id="stColors" hidden><label class="field">Centre<input type="color" id="stC1" value="#3b1d4a"></label><label class="field">Bords<input type="color" id="stC2" value="#0c0612"></label></div>
             <p class="q" style="margin:4px 0 0">Sol</p>
-            <div class="seg" id="stFloor" aria-label="Type de sol"></div>
+            <div class="chips" id="stFloor" role="group" aria-label="Type de sol"></div>
             <p class="note" id="stFloorNote"></p>
+            <div class="row" id="stFcW" hidden><label class="check"><input type="checkbox" id="stFcOn" data-sto="fcOn"> Choisir la couleur du sol</label><input type="color" id="stFc" data-sto="fc" value="#7a4a2a" aria-label="Couleur du sol" hidden></div>
+            <div class="kv"><div class="slider small"><span>Zone éclairée</span><output id="o-stPool">100 %</output><input type="range" id="stPool" data-sto="pool" min="40" max="200" step="5" value="100"></div><div class="slider small"><span>Reflet du sol</span><output id="o-stMir">100 %</output><input type="range" id="stMir" data-sto="mir" min="0" max="250" step="5" value="100"></div></div>
+            <div class="slider small"><span>Douceur des ombres</span><output id="o-stShS">100 %</output><input type="range" id="stShS" data-sto="shS" min="30" max="250" step="5" value="100"></div>
+            <div class="row"><button type="button" class="link-btn muted" data-strst="floor" hidden>Revenir aux réglages de départ</button></div>
+            <p class="q" style="margin:4px 0 0">Lumière</p>
+            <div class="chips" id="stLights" role="group" aria-label="Éclairages prêts à l'emploi"></div>
+            <details class="disc" id="stLightMore"><summary>Régler la lumière</summary><div class="inner">
+              <div class="kv"><div class="slider small"><span>Direction</span><output id="o-stLAz">0°</output><input type="range" id="stLAz" data-sto="lAz" min="-180" max="180" step="5" value="0"></div><div class="slider small"><span>Hauteur</span><output id="o-stLEl">0°</output><input type="range" id="stLEl" data-sto="lEl" min="-35" max="30" step="1" value="0"></div><div class="slider small"><span>Puissance</span><output id="o-stLPow">100 %</output><input type="range" id="stLPow" data-sto="lPow" min="40" max="180" step="5" value="100"></div><div class="slider small"><span>Chaleur</span><output id="o-stLWarm">0</output><input type="range" id="stLWarm" data-sto="lWarm" min="-100" max="100" step="5" value="0"></div><div class="slider small"><span>Lumière d'appoint</span><output id="o-stLFill">100 %</output><input type="range" id="stLFill" data-sto="lFill" min="0" max="220" step="5" value="100"></div><div class="slider small"><span>Contre-lumière</span><output id="o-stLRim">100 %</output><input type="range" id="stLRim" data-sto="lRim" min="0" max="300" step="5" value="100"></div></div>
+              <div class="slider small"><span>Elle suit le mouvement</span><output id="o-stLSwing">100 %</output><input type="range" id="stLSwing" data-sto="lSwing" min="0" max="250" step="5" value="100"></div>
+              <label class="check"><input type="checkbox" id="stLcOn" data-sto="lcOn"> Deux lumières de couleur</label>
+              <div class="kv" id="stLcW" hidden><label class="field">Appoint<input type="color" id="stLc1" data-sto="lc1" value="#ff3d9a"></label><label class="field">Contre-lumière<input type="color" id="stLc2" data-sto="lc2" value="#23c8ff"></label></div>
+              <div class="row"><button type="button" class="link-btn muted" data-strst="light" hidden>Revenir aux réglages de départ</button></div>
+            </div></details>
           </div>
           <div class="stpane" data-stpane="fx" hidden>
             <div class="stfx" id="stFx"></div>
+            <div class="crsub" id="stTiBox" hidden><p class="q" style="margin:0">Titre</p>
+              <label class="field">Texte<input type="text" id="stTiText" data-sto="tiText" maxlength="60" placeholder="Nom de la carte"></label><label class="field">Ligne du dessous<input type="text" id="stTiSub" data-sto="tiSub" maxlength="60" placeholder="Nom de la série"></label>
+              <div class="kv"><label class="field">Police<select id="stTiFont" data-sto="tiFont"></select></label><label class="field">Place<select id="stTiPos" data-sto="tiPos"></select></label></div>
+              <div class="row"><label class="check"><input type="checkbox" id="stTiOwn" data-sto="tiOwn"> Choisir la couleur</label><label class="stcol"><input type="color" id="stTiCol" data-sto="tiCol" value="#ffffff" aria-label="Couleur du titre"></label></div>
+            </div>
             <div class="slider small"><span>Intensité des effets</span><output id="o-stFxAmt">100 %</output><input type="range" id="stFxAmt" min="40" max="170" step="5" value="100"></div>
+            <div class="row"><button type="button" class="link-btn muted" data-strst="fx" hidden>Revenir aux réglages de départ</button></div>
           </div>
         </div>
         <div class="stbar"><div class="row"><button type="button" class="btn primary" id="stRec">[[film.s]] <span id="stRecT">Créer la vidéo</span></button><button type="button" class="btn" id="stShot">[[download.s]] Image PNG</button></div><progress id="stRecBar" max="1" value="0" aria-label="Avancement de la vidéo" hidden></progress><p class="note" id="stRecNote"></p></div>
@@ -741,7 +778,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           <div class="stagebar mkbar">
             <div class="mknav"><button type="button" class="btn icon small" id="mkPrev" title="Maquette précédente" aria-label="Maquette précédente">[[left.s]]</button><div class="mknav__t"><h2 id="mkTitle">Maquette</h2><span class="note" id="mkPos"></span></div><button type="button" class="btn icon small" id="mkNext" title="Maquette suivante" aria-label="Maquette suivante">[[right.s]]</button></div>
             <span class="spacer"></span>
-            <select id="mkMotion" class="mini" aria-label="Animation de la maquette" title="Animation de la maquette"><option value="">Sans animation</option><option value="spin">Rotation</option><option value="sway">Balancement</option><option value="float">Flottement</option></select>
+            <select id="mkMotion" class="mini" aria-label="Animation de la maquette" title="Animation de la maquette"><option value="">Sans animation</option><option value="spin">Rotation</option><option value="sway">Balancement</option><option value="float">Flottement</option><option value="tour">Tour avec pauses</option><option value="fast">Rotation rapide</option><option value="rise">Rotation et bascule</option><option value="nod">Bascule avant et arrière</option><option value="near">Approche et recul</option><option value="eight">Grand huit</option><option value="gleam">Jeu de reflets</option><option value="hand">Caméra à l'épaule</option></select>
             <button type="button" class="btn small" id="mkShot" title="Enregistrer l'image de la maquette">[[camera.s]] Image PNG</button>
             <button type="button" class="btn icon small" id="mkSideToggle" aria-pressed="true" aria-controls="mkSide" title="Masquer le panneau des produits et des réglages" aria-label="Masquer le panneau des produits et des réglages">[[panel.s]]</button>
           </div>
@@ -774,7 +811,11 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           <h2 class="mksec">Options du produit</h2>
           <div id="mkFields" style="display:grid;gap:10px"></div>
           <input type="file" id="mkLabelFile" accept="image/*">
-          <label class="field">Décor<select id="mkFloor"><option value="studio">Studio, selon le thème</option><option value="light">Studio clair</option><option value="dark">Studio sombre</option><option value="wood">Table en bois</option><option value="felt">Tapis de jeu</option><option value="slate">Ardoise</option></select></label>
+          <label class="field">Décor<select id="mkFloor"><option value="studio">Studio, selon le thème</option><option value="light">Studio clair</option><option value="dark">Studio sombre</option><option value="wood">Table en bois</option><option value="felt">Tapis de jeu</option><option value="slate">Ardoise</option><option value="marble">Marbre</option><option value="stone">Béton</option><option value="color">Couleur au choix</option></select></label><label class="field" id="mkFloorCW" hidden>Couleur du décor<input type="color" id="mkFloorC" value="#3b2a5c"></label>
+          <h2 class="mksec">Animation</h2>
+          <div class="kv"><div class="slider small"><span>Vitesse</span><output id="o-mkMoSpeed">100 %</output><input type="range" id="mkMoSpeed" min="30" max="250" step="5" value="100"></div><div class="slider small"><span>Ampleur</span><output id="o-mkMoAmp">100 %</output><input type="range" id="mkMoAmp" min="30" max="200" step="5" value="100"></div></div>
+          <label class="check"><input type="checkbox" id="mkMoRev"> Tourner dans l'autre sens</label>
+          <p class="note">Le mouvement se choisit au-dessus de la maquette.</p>
           <button type="button" class="btn" id="toPlans">[[scissors.s]] Ouvrir les plans de découpe</button>
         </div>
         <div class="tabpane" data-mkpane="label" hidden>
@@ -865,7 +906,7 @@ for a_, b_ in [
     assert out.count(a_) == 1, a_[:60]; out = out.replace(a_, b_)
 _coat = '<div class="slider small"><span>Brillance du laminage</span><output id="o-coat">60%</output><input type="range" id="coat" min="0" max="150" value="60"></div>'
 assert out.count(_coat) == 1
-out = out.replace(_coat, _coat + '<div class="grainrow" role="group" aria-labelledby="grainT"><span class="grainrow__t" id="grainT">Texture cartonnée</span><label class="check" title="Le grain du carton sur la face imprimée"><input type="checkbox" id="grainFront" checked> Recto</label><label class="check" title="Le grain du carton au dos de la carte"><input type="checkbox" id="grainBack" checked> Verso</label></div><div class="slider small"><span>Intensité de la texture</span><output id="o-grain">50%</output><input type="range" id="grain" min="0" max="100" value="50"></div>')
+out = out.replace(_coat, _coat + '<h4 class="grainh">Texture cartonnée</h4><div class="grainf"><label class="check" title="Le grain du carton sur la face imprimée"><input type="checkbox" id="grainFront" checked> Recto</label><select id="grainT" class="mini" aria-label="Texture, recto"><option value="0">Fibres</option><option value="1">Toilé</option><option value="2">Velouté</option><option value="3">Gros grain</option></select><div class="slider small"><span>Intensité</span><output id="o-grain">50%</output><input type="range" id="grain" min="0" max="100" value="50" aria-label="Intensité de la texture, recto"></div></div><div class="grainf"><label class="check" title="Le grain du carton au dos de la carte"><input type="checkbox" id="grainBack" checked> Verso</label><select id="grainTV" class="mini" aria-label="Texture, verso"><option value="0">Fibres</option><option value="1">Toilé</option><option value="2">Velouté</option><option value="3">Gros grain</option></select><div class="slider small"><span>Intensité</span><output id="o-grainV">60%</output><input type="range" id="grainV" min="0" max="100" value="60" aria-label="Intensité de la texture, verso"></div></div>')
 # v68: one fluidity setting in the display menu; the four-level quality list of the Finitions panel is gone
 _q = '<label class="field">Qualité du rendu<select id="quality"><option value="1.5">Haute</option><option value="1">Standard</option><option value="0.6">Économique</option><option value="0.45">Minimale</option></select></label>'
 assert out.count(_q) == 1; out = out.replace(_q, "")
@@ -877,5 +918,11 @@ for _a, _b in [('aria-label="Apparence : thème et police" title="Apparence"', '
 for _a, _b in [("ouvrir dans l'atelier", "ouvrir dans Finitions"), ("Ouvrir dans l'atelier", "Ouvrir dans Finitions"), ("modifiable dans l'atelier", "modifiable dans Finitions"), ("dans l'atelier", "dans Finitions")]: out = out.replace(_a, _b)
 for _a, _b in [("<span>Intensité globale de la lumière</span>", "<span>Force de la lumière</span>"), ("<span>Inclinaison max au glisser</span>", "<span>Inclinaison maximale</span>"), ("<span>Foil sous les encres sombres</span>", "<span>Foil sous le noir</span>")]:
     assert out.count(_a) == 1, _a; out = out.replace(_a, _b)
+# v78: the generated back can be tuned: size of the pattern, border, emblem, second line
+_b = 'id="backText" value="" maxlength="24" placeholder="(aucun)"></label>'
+assert out.count(_b) == 1
+_r = '<div class="row"><label class="field grow">Texte<input type="text" ' + _b
+assert out.count(_r) == 1
+out = out.replace(_r, '<div id="backMore" class="backmore"><div class="kv"><label class="field">Bordure<select id="backFrame"></select></label><label class="field">Emblème<select id="backEmblem"></select></label></div><div class="slider small"><span>Taille du motif</span><output id="o-backScale">100 %</output><input type="range" id="backScale" min="50" max="200" step="5" value="100"></div><label class="field">Ligne sous le texte<input type="text" id="backSub" maxlength="32" value="TRADING CARD"></label></div>' + _r)
 open(SRC + "body.html", "w", encoding="utf8").write(out)
 print(len(out))

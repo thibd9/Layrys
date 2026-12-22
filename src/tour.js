@@ -15,7 +15,7 @@
     { id: "format", name: "Format", page: "format", steps: [
       { page: "accueil", title: "Bienvenue dans LAYRIS", text: "Tu vas fabriquer une carte pour de vrai : son format, son illustration, ses finitions, puis les fichiers pour l'imprimeur et sa présentation. Je te montre le bon bouton à chaque fois. Tu peux t'arrêter et reprendre quand tu veux." },
       { target: "#formats", title: "Choisis le format de ta carte", text: "Tout part de la taille de la carte : le cadrage, les repères d'impression et les maquettes s'y adaptent. TCG / Poker, 63 × 88 mm, est le format de la plupart des jeux.", todo: "Clique sur un format", act: "click", auto: true },
-      { target: tourSpan("#core", "#grain"), title: "Choisis le carton et le laminage", text: "Le carton, le laminage brillant ou mat et le grain du papier changent les reflets de la carte. Ces choix sont reportés dans la fiche pour l'imprimeur.", todo: "Change un réglage, ou garde ceux proposés", act: "input" },
+      { target: tourSpan("#core", "#grain"), title: "Choisis le carton et le laminage", text: "Le carton, le laminage brillant ou mat et la texture cartonnée, réglable pour chaque face, changent les reflets de la carte. Ces choix sont reportés dans la fiche pour l'imprimeur.", todo: "Change un réglage, ou garde ceux proposés", act: "input" },
     ] },
     { id: "image", name: "Illustration", page: "image", steps: [
       { target: tourSpan("#crLib", "#imgGrid"), title: "Choisis ton illustration", text: "Une carte neuve est vide. Clique sur un exemple, ou importe ta propre image avec « Importer mon image ».", todo: "Choisis une image", done: () => cardHasArt(), auto: true },

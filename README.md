@@ -22,7 +22,7 @@ La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Pr�
 **Présenter**
 
 - **Maquettes** : booster, display, slab gradé, toploader, boîtiers à aimant ou à vis, blocs et vitrines en plexiglas, cadre, classeur, en 3D et aux cotes réelles. Neuf matières au choix (comme en vrai, plexiglas, verre, plastique injecté, givré, fumé, teinté, fluo, irisé), vue éclatée, neuf ambiances de lumière, flou d'arrière-plan, photo haute définition. L'étiquette de gradation LAYRIS porte un vrai code-barres et un vrai QR code, et s'exporte en PDF à la taille réelle pour l'imprimer.
-- **Studio** : 29 mouvements de présentation (une carte, plusieurs cartes, deck, mouvement personnalisé par poses) dans la même scène 3D que les maquettes, choix des cartes sur scène, enchaînements, décors, quatre types de sol, 12 effets, image PNG et vidéo calculée image par image à 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
+- **Studio** : 67 mouvements de présentation (une carte, plusieurs cartes, deck) et un mouvement personnalisé par poses, dans la même scène 3D que les maquettes. Chacun se règle : rythme, sens, pause, ampleur, écart entre les cartes, précision des piles, souplesse, courbure. Choix des cartes sur scène, enchaînements, focale et mouvement de caméra, composition, 19 fonds, huit sols, lumière réglable (direction, hauteur, chaleur, deux lumières de couleur), 18 effets dont un titre libre, ambiances toutes faites ou enregistrées, image PNG et vidéo calculée image par image à 24, 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
 
 Et aussi :
 
@@ -68,7 +68,7 @@ Garde-fous de fluidité, mesurés en rendu logiciel (plusieurs fois plus lent qu
 node tools/collide.js
 ```
 
-Contrôle des collisions : chaque mouvement du Studio et chaque ouverture (booster, coffret, deck box, display, boîte métal, classeur) est parcouru image par image, et aucune carte ne doit en traverser une autre, ni le sol, ni son emballage. Le contrôle commence par vérifier qu'il sait lui-même reconnaître une collision.
+Contrôle des collisions : chaque mouvement du Studio et chaque ouverture (booster, coffret, deck box, display, boîte métal, classeur) est parcouru image par image, et aucune carte ne doit en traverser une autre, ni le sol, ni son emballage. Il signale aussi une image en miroir et un saut brusque d'une carte. Le contrôle commence par vérifier qu'il sait lui-même reconnaître une collision. `--card=59x86` change le format, `--mess=100` pousse l'imprécision des piles, `--gap=160` écarte les cartes.
 
 ```bash
 node tools/perf.js
