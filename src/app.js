@@ -54,7 +54,7 @@
   const project = {
     formatId: "tcg", custom: { w: 63, h: 88, r: 3 },
     front: { id: "front", layers: [], stock: "#f6f3ec", coat: 0.6 }, back: { id: "back", layers: [], stock: "#f6f3ec", coat: 0.6 },
-    edge: "", coatKind: "gloss", coat: 60, grain: 50,
+    edge: "", coatKind: "gloss", coat: 60, grain: 50, grainFront: true, grainBack: true,
     print: { bleed: 3, safe: 3, dpi: 300, core: "black core" },
     protect: { mode: "none", sleeveFinish: "clear", sleeveTint: "transparent", grade: "10", mention: "GEM MINT", title: "2026 LAYRIS", binderColor: "#1c1f29" },
     pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 36, cards: 10, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
@@ -69,8 +69,10 @@
   const curCard = () => project.cards[project.cardIndex] || project.cards[0];
   const allDocs = () => project.cards.flatMap(c => [c.front, c.back]);
   const params = new URLSearchParams(location.search);
-  const ui = { dyn: 1, resScale: 1, lowDrawn: false, page: "atelier", face: "front", cat: "pick", seeAll: false, fmtGroup: "all", view: 0, selDoc: "front", selId: null, zoom: 1, panX: 0, panY: 0, panMode: false, space: false, picking: 0, brush: false, brushErase: false, brushSize: 8, light: "studio", angle: 0, tilt: 16, intensity: 1, seed: Math.random() * 10, flipping: 0, baseScale: 1, quality: params.get("perf") === "low" ? 0.45 : ((window.devicePixelRatio || 1) > 1.25 ? 1 : 1.5), /* a dense screen is already sharp: no oversampling there */ dirty: true, marks: false, drag: null, packDirty: false, compare: false, cmpWith: "art", proof: false, busy: false };
+  const ui = { dyn: 1, resScale: 1, lowDrawn: false, page: "atelier", face: "front", cat: "pick", seeAll: false, fmtGroup: "all", view: 0, selDoc: "front", selId: null, zoom: 1, panX: 0, panY: 0, panMode: false, space: false, picking: 0, brush: false, brushErase: false, brushSize: 8, light: "studio", angle: 0, tilt: 16, intensity: 1, seed: Math.random() * 10, flipping: 0, baseScale: 1, quality: (window.devicePixelRatio || 1) > 1.25 ? 1 : 1.5, /* a dense screen is already sharp: no oversampling there */ perf: "auto", autoLow: false, low: false, rev: 0, marks: false, drag: null, packDirty: false, compare: false, cmpWith: "art", proof: false, busy: false };
 
+  /* ui.dirty asks the stage for one more picture. ui.rev counts those requests: the views that copy the card (split view, Studio at rest) compare it instead of redrawing on a timer */
+  { let d = true; Object.defineProperty(ui, "dirty", { get: () => d, set: v => { d = !!v; if (v) ui.rev++; } }); }
   const fmt = () => FORMATS.find(f => f.id === project.formatId) || FORMATS[0];
   const fmtDims = () => project.formatId === "custom" ? project.custom : fmt();
   const aspect = () => { const d = fmtDims(); return d.w / d.h; };
@@ -105,9 +107,51 @@
   const analysisCache = new WeakMap();
   /* the subject belongs to the illustration: corrected once, it serves every layer and every card that shows this picture */
   const subjBySrc = new WeakMap(); let subjSeq = 0;
-  function analysisFor(src, blur) { let m = analysisCache.get(src); if (!m) { m = new Map(); analysisCache.set(src, m); } const sb = subjBySrc.get(src), k = String(blur) + (sb ? ":" + sb._sid : ""); if (!m.has(k)) { if (m.size > 3) m.clear(); m.set(k, analyze(src, blur, sb)); } return m.get(k); }
-  function setSubject(src, img) { if (!src) return; if (img) { img._sid = ++subjSeq; subjBySrc.set(src, img); } else subjBySrc.delete(src); const docs = new Set([project.front, project.back]); for (const c of project.cards) { for (const d of [c.front, c.back]) if (d && d.layers) { docs.add(d); if (d.layers.some(l => l.src === src)) { c.thumb = ""; c.pre = null; } } } for (const d of docs) if (d && d.layers) for (const l of d.layers) if (l.kind === "image" && l.src === src) { l.analysis = analysisFor(src, l.fx.blur); l.version++; } ui.dirty = true; }
-  function setSrc(layer, src) { layer.src = src; layer.w = src.naturalWidth || src.width; layer.h = src.naturalHeight || src.height; layer.analysis = analysisFor(src, layer.fx.blur); layer.version++; }
+  /* A picture is shown as soon as it is chosen; its analysis (contours, subject, relief: a second of work or more on a modest machine) runs behind, in short steps between
+     two frames. Until it lands the layer holds a placeholder: the real pixels, a flat relief, no contour, no subject, so the picture is there and its finish "develops" a moment later.
+     The placeholder then becomes the analysis, in place: whoever holds it has the result. AN.jobs is a stack, the picture asked for last is prepared first.
+     now = true gives the finished analysis at once (exports, the mask editor), at the price of waiting for it. */
+  const AN = { jobs: [], timer: 0, gest: 0 }, genSrc = new WeakSet(); let anFlat = null;
+  const anBusy = () => AN.jobs.length > 0;
+  function anDocs() { const out = [project.front, project.back]; for (const c of project.cards) out.push(c.front, c.back); try { const H = homeSt(); if (H.demo) out.push(H.demo.doc); } catch (e) {} try { for (const d of MK.demo.values()) if (d.card) out.push(d.card.front, d.card.back); if (MK.packDoc) out.push(MK.packDoc); } catch (e) {} return out.filter(d => d && d.layers); }
+  function analysisFor(src, blur, lite, now) {
+    let m = analysisCache.get(src); if (!m) { m = new Map(); analysisCache.set(src, m); } const sb = subjBySrc.get(src), k = (lite ? "L" : "") + String(blur) + (sb ? ":" + sb._sid : ""); let a = m.get(k);
+    if (a) { if (a.pending && now) anFinish(a); return a; } if (m.size > 7) m.delete(m.keys().next().value);
+    if (now || analyzeLight(src, sb, lite)) { const t0 = performance.now(); a = analyze(src, blur, sb, lite); a.rev = 0; m.set(k, a); return a; }
+    if (!anFlat) { const mk = col => { const [c, x] = cv(2, 2); x.fillStyle = col; x.fillRect(0, 0, 2, 2); return c; }; anFlat = [mk("rgb(128,0,128)"), mk("rgb(0,128,0)")]; }
+    /* a second blur of a picture whose analysis is under way waits for it (the heavy part is shared), under it in the stack */
+    const dep = AN.jobs.findIndex(j => j.src === src && j.lite === !!lite && j.sb === sb), job = { src, lite: !!lite, sb, key: k, t: 0, wait: 0, gen: null, make: () => analyzeG(src, blur, sb, lite) };
+    if (dep >= 0) { const o = AN.jobs[dep].a; a = { canvas: anFlat[0], canvas2: anFlat[1], w: o.w, h: o.h, data: o.data, hasAlpha: o.hasAlpha, pending: true, rev: 0, cbs: [] }; job.a = a; AN.jobs.splice(dep, 0, job); }
+    else { const t0 = performance.now(); job.gen = job.make(); const r = job.gen.next(); job.t = performance.now() - t0; if (r.done) { a = r.value; a.rev = 0; m.set(k, a); return a; } a = { canvas: anFlat[0], canvas2: anFlat[1], w: r.value.w, h: r.value.h, data: r.value.data, hasAlpha: r.value.hasAlpha, pending: true, rev: 0, cbs: [] }; job.a = a; AN.jobs.push(job); }
+    m.set(k, a); anKick(); return a;
+  }
+  function anKick() { if (!AN.timer && AN.jobs.length) AN.timer = setTimeout(anStep, 0); }
+  function anStep() {
+    AN.timer = 0; const job = AN.jobs[AN.jobs.length - 1]; if (!job) return;
+    /* a gesture in progress keeps its frames: the analysis waits for a pause of the pointer or the keyboard, a little over a second at most */
+    if (performance.now() - AN.gest < 140 && job.wait < 1300) { job.wait += 90; AN.timer = setTimeout(anStep, 90); return; }
+    if (!job.seen) { job.seen = true; /* a generated picture (text, frame, back) replaced before its turn came: nobody shows it any more */
+      if (genSrc.has(job.src) && !anDocs().some(d => d.layers.some(l => l.src === job.src))) { AN.jobs.pop(); job.a.dead = true; const m = analysisCache.get(job.src); if (m && m.get(job.key) === job.a) m.delete(job.key); anKick(); return; } }
+    const t0 = performance.now(); if (!job.gen) job.gen = job.make(); let r; try { do { const t1 = performance.now(); r = job.gen.next(); const dt = performance.now() - t1, k = r.done ? "end" : (r.value || 0); /* the longest run of each step, read by tools/perf.js */ const st = ui.anSteps || (ui.anSteps = {}); if (!(st[k] >= dt)) st[k] = dt; } while (!r.done && performance.now() - t0 < 8); } catch (e) { console.error(e); AN.jobs.splice(AN.jobs.indexOf(job), 1); anKick(); return; }
+    job.t += performance.now() - t0; ui.anStep = Math.max(ui.anStep || 0, performance.now() - t0);
+    if (r.done) { AN.jobs.splice(AN.jobs.indexOf(job), 1); anLand(job, r.value); }
+    if (AN.jobs.length) AN.timer = setTimeout(anStep, 0);
+  }
+  function anLand(job, res) {
+    const a = job.a, cbs = a.cbs || []; Object.assign(a, res); a.pending = false; a.rev = 1; a.cbs = null; ui.anMs = job.t; ui.anMax = Math.max(ui.anMax || 0, job.t); /* read by tools/perf.js */
+    let mine = false; for (const c of project.cards) for (const d of [c.front, c.back]) if (d && d.layers && d.layers.some(l => l.analysis === a)) { c.thumb = ""; c.pre = null; mine = true; }
+    const seen = new Set(); for (const d of anDocs()) for (const l of d.layers) if (l.analysis === a && !seen.has(l)) { seen.add(l); l.version++; }
+    try { const s = sel(); if (s && s.analysis === a) invalidateThumbs(); if (mine) { stackSoon(); const H = homeSt(); H.sig = ""; H.back = ""; } } catch (e) {}
+    try { MK.texReady.clear(); MK.texDirty = true; MK.dirty = true; } catch (e) {}
+    for (const f of cbs) { try { f(); } catch (e) { console.error(e); } } ui.dirty = true;
+  }
+  /* the result now: the steps left are run in one go */
+  function anFinish(a) { const i = AN.jobs.findIndex(j => j.a === a); if (i < 0) return; const job = AN.jobs[i]; for (const j of AN.jobs.slice(i + 1)) if (j.src === job.src && j !== job && j.gen && !j.a.dead) { anFinish(j.a); return anFinish(a); } const t0 = performance.now(); if (!job.gen) job.gen = job.make(); let r; do { r = job.gen.next(); } while (!r.done); job.t += performance.now() - t0; AN.jobs.splice(AN.jobs.indexOf(job), 1); anLand(job, r.value); }
+  function anFlush() { let n = 0; while (AN.jobs.length && n++ < 200) anFinish(AN.jobs[AN.jobs.length - 1].a); }
+  function anWhen(a, f) { if (a && a.pending && !a.dead && a.cbs) a.cbs.push(f); else f(); }
+  for (const ev of ["pointerdown", "pointermove", "wheel", "keydown"]) document.addEventListener(ev, () => { AN.gest = performance.now(); }, { capture: true, passive: true });
+  function setSubject(src, img) { if (!src) return; if (img) { img._sid = ++subjSeq; subjBySrc.set(src, img); } else subjBySrc.delete(src); const docs = new Set([project.front, project.back]); for (const c of project.cards) { for (const d of [c.front, c.back]) if (d && d.layers) { docs.add(d); if (d.layers.some(l => l.src === src)) { c.thumb = ""; c.pre = null; } } } for (const d of docs) if (d && d.layers) for (const l of d.layers) if (l.kind === "image" && l.src === src) { l.analysis = analysisFor(src, l.fx.blur, l.lite); l.version++; } ui.dirty = true; }
+  function setSrc(layer, src, lite) { layer.src = src; layer.lite = !!lite; layer.w = src.naturalWidth || src.width; layer.h = src.naturalHeight || src.height; layer.analysis = analysisFor(src, layer.fx.blur, layer.lite); layer.version++; }
   /* very light print grain: each pixel moves by a little over one percent at most, always the same way for a given card */
   function printGrain(c) { try { const x = c.getContext("2d"), im = x.getImageData(0, 0, c.width, c.height), d = im.data; let s = 1234567; for (let i = 0; i < d.length; i += 4) { s = (s * 1103515245 + 12345) & 0x7fffffff; const k = (((s >> 16) & 255) / 255 - 0.5) * 10; d[i] += k; d[i + 1] += k; d[i + 2] += k; } x.putImageData(im, 0, 0); } catch (e) {} return c; }
   /* A generated layer (card back, text, frame, background, badge) is the same picture whenever its parameters are the same. It is built and analysed once, then shared:
@@ -116,8 +160,8 @@
   const genCache = new Map(); let genEpoch = 0;
   function setGen(layer, key, make) {
     key += "|" + aspect().toFixed(4); let c = genCache.get(key);
-    if (c) { genCache.delete(key); genCache.set(key, c); } else { c = make(); genCache.set(key, c); if (genCache.size > 48) genCache.delete(genCache.keys().next().value); }
-    if (layer.src === c && layer.analysis) return; setSrc(layer, c);
+    if (c) { genCache.delete(key); genCache.set(key, c); } else { c = make(); genSrc.add(c); genCache.set(key, c); if (genCache.size > 48) genCache.delete(genCache.keys().next().value); }
+    if (layer.src === c && layer.analysis && !layer.analysis.dead) return; setSrc(layer, c);
   }
   function regen(layer) {
     const ca = aspect(), J = JSON.stringify;
@@ -125,8 +169,8 @@
     else if (layer.kind === "frame") setGen(layer, "frame|" + J(layer.frame), () => frameCanvas(layer.frame, ca));
     else if (layer.kind === "bg") setGen(layer, "bg|" + J(layer.bg), () => bgCanvas(layer.bg, ca));
     else if (layer.kind === "badge") setGen(layer, "badge|" + genEpoch + "|" + J(layer.badge), () => badgeCanvas(layer.badge, ca));
-    else if (layer.kind === "back") { const b = project.backStyle, off = b.style === "official"; setGen(layer, "back|" + (off ? "official|" + (backCanvas.img ? 1 : 0) : genEpoch + "|" + J([b.style, b.c1, b.c2, b.text])), () => printGrain(backCanvas(b.style, b.c1, b.c2, b.text, ca))); }
-    else if (layer.kind === "image" && layer.src) { const a = analysisFor(layer.src, layer.fx.blur); if (a !== layer.analysis) { layer.analysis = a; layer.version++; } }
+    else if (layer.kind === "back") { const b = project.backStyle, off = b.style === "official"; const pg = project.grainBack !== false; setGen(layer, "back|" + (pg ? "g|" : "n|") + (off ? "official|" + (backCanvas.img ? 1 : 0) : genEpoch + "|" + J([b.style, b.c1, b.c2, b.text])), () => { const c = backCanvas(b.style, b.c1, b.c2, b.text, ca); return pg ? printGrain(c) : c; }); }
+    else if (layer.kind === "image" && layer.src) { const a = analysisFor(layer.src, layer.fx.blur, layer.lite); if (a !== layer.analysis) { layer.analysis = a; layer.version++; } }
   }
   let regenTimer = null;
   function regenSoon(layer) { clearTimeout(regenTimer); regenTimer = setTimeout(() => { regen(layer); refreshLayers(); invalidateThumbs(); ui.dirty = true; }, 50); }
@@ -141,7 +185,7 @@
     const p = PRESET_BY_ID[id]; if (!p) return; const prevBlur = layer.fx.blur; const keepClip = layer.fx.clip, zu = layer.fx.zoneUser, z = zoneAfter(layer, p), ke = layer.fx.maskEdge || 0, ks = layer.fx.maskShift || 0;
     layer.fx = presetFx(p); layer.presetId = id; layer.fx.maskEdge = ke; layer.fx.maskShift = ks; /* the edge of the zone belongs to the zone, not to the finish */ ui.baseScale = p.scale; if (keepClip) layer.fx.clip = keepClip; layer.fx.zoneUser = zu ? 1 : 0;
     if (p.mask === 0) { layer.fx.mask = z[0]; layer.fx.maskInvert = z[1]; }
-    if (p.blur !== prevBlur && layer.src) { layer.analysis = analysisFor(layer.src, layer.fx.blur); layer.version++; }
+    if (p.blur !== prevBlur && layer.src) { layer.analysis = analysisFor(layer.src, layer.fx.blur, layer.lite); layer.version++; }
     ui.dirty = true;
   }
   /* "cover" fills the bleed box, not only the trimmed card, so nothing white can show after cutting */
@@ -164,23 +208,28 @@
   /* ---- undo / redo (layer parameters, not pixels) ---- */
   const history = { stack: [], idx: -1, muted: false };
   const SRC = new Map();
+  const PIC = new Map(), PICK = new WeakMap(); let picN = 0;
+  function picKey(l) { if (l.kind !== "image" || !l.src) return 0; let k = PICK.get(l.src); if (!k) { k = ++picN; PICK.set(l.src, k); } PIC.set(k, { src: l.src, assetId: l.assetId || null, lite: !!l.lite }); return k; }
+  function picPrune() { if (PIC.size < 14) return; const used = new Set(); for (const s of history.stack) for (const m of s.matchAll(/"pic":(\d+)/g)) used.add(+m[1]); for (const k of [...PIC.keys()]) if (!used.has(k)) PIC.delete(k); }
   function snapshot() {
-    const L = l => { SRC.set(l.id, { src: l.src, maskImg: l.maskImg, depthImg: l.depthImg, reliefImg: l.reliefImg, w: l.w, h: l.h }); return { id: l.id, kind: l.kind, name: l.name, x: l.x, y: l.y, scale: l.scale, rot: l.rot, opacity: l.opacity, blend: l.blend, visible: l.visible, adj: { ...l.adj }, fx: { ...l.fx }, picks: l.picks.map(p => [...p]), pickTol: l.pickTol, win: [...l.win], presetId: l.presetId, text: { ...l.text }, frame: { ...l.frame }, bg: { ...l.bg }, badge: { ...l.badge }, maskVersion: l.maskVersion, blur: l.fx.blur }; };
-    return JSON.stringify({ formatId: project.formatId, custom: { ...project.custom }, edge: project.edge, coatKind: project.coatKind, coat: project.coat, grain: project.grain, print: { ...project.print }, backStyle: { ...project.backStyle }, front: { stock: project.front.stock, fill: project.front.fill || "", layers: project.front.layers.map(L) }, back: { stock: project.back.stock, fill: project.back.fill || "", layers: project.back.layers.map(L) } });
+    const L = l => { SRC.set(l.id, { src: l.src, maskImg: l.maskImg, depthImg: l.depthImg, reliefImg: l.reliefImg, w: l.w, h: l.h }); return { id: l.id, kind: l.kind, name: l.name, x: l.x, y: l.y, scale: l.scale, rot: l.rot, opacity: l.opacity, blend: l.blend, visible: l.visible, adj: { ...l.adj }, fx: { ...l.fx }, picks: l.picks.map(p => [...p]), pickTol: l.pickTol, win: [...l.win], presetId: l.presetId, text: { ...l.text }, frame: { ...l.frame }, bg: { ...l.bg }, badge: { ...l.badge }, maskVersion: l.maskVersion, blur: l.fx.blur, pic: picKey(l) }; };
+    return JSON.stringify({ formatId: project.formatId, custom: { ...project.custom }, edge: project.edge, coatKind: project.coatKind, coat: project.coat, grain: project.grain, grainFront: project.grainFront !== false, grainBack: project.grainBack !== false, print: { ...project.print }, backStyle: { ...project.backStyle }, front: { stock: project.front.stock, fill: project.front.fill || "", layers: project.front.layers.map(L) }, back: { stock: project.back.stock, fill: project.back.fill || "", layers: project.back.layers.map(L) } });
   }
   function restore(json) {
     const d = JSON.parse(json); history.muted = true;
-    project.formatId = d.formatId; Object.assign(project.custom, d.custom); project.edge = d.edge; project.coatKind = d.coatKind; project.coat = d.coat; project.grain = d.grain == null ? 50 : d.grain; Object.assign(project.print, d.print); Object.assign(project.backStyle, d.backStyle);
+    project.formatId = d.formatId; Object.assign(project.custom, d.custom); project.edge = d.edge; project.coatKind = d.coatKind; project.coat = d.coat; project.grain = d.grain == null ? 50 : d.grain; project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; Object.assign(project.print, d.print); Object.assign(project.backStyle, d.backStyle);
     for (const id of ["front", "back"]) {
       const old = new Map(project[id].layers.map(l => [l.id, l])); project[id].stock = d[id].stock; project[id].fill = d[id].fill || "";
-      project[id].layers = d[id].layers.map(s => { const l = old.get(s.id) || newLayer(s.kind, s.name); const keep = SRC.get(s.id); Object.assign(l, { kind: s.kind, name: s.name, x: s.x, y: s.y, scale: s.scale, rot: s.rot, opacity: s.opacity, blend: s.blend, visible: s.visible, adj: { ...l.adj, ...s.adj }, fx: { ...base, ...s.fx }, picks: s.picks, pickTol: s.pickTol, win: s.win, presetId: s.presetId, text: s.text, frame: s.frame, bg: s.bg, badge: s.badge });
-        if (!l.src && keep && keep.src) { l.w = keep.w; l.h = keep.h; setSrc(l, keep.src); } else if (l.src && l.analysis && Math.abs((l.analysis.blur ?? l.fx.blur) - l.fx.blur) > 0.01) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; }
+      project[id].layers = d[id].layers.map(s => { const l = old.get(s.id) || Object.assign(newLayer(s.kind, s.name), { id: s.id }); const keep = SRC.get(s.id); Object.assign(l, { kind: s.kind, name: s.name, x: s.x, y: s.y, scale: s.scale, rot: s.rot, opacity: s.opacity, blend: s.blend, visible: s.visible, adj: { ...l.adj, ...s.adj }, fx: { ...base, ...s.fx }, picks: s.picks, pickTol: s.pickTol, win: s.win, presetId: s.presetId, text: s.text, frame: s.frame, bg: s.bg, badge: s.badge });
+        const pic = s.pic && PIC.get(s.pic);
+        if (pic && l.src !== pic.src) { setSrc(l, pic.src, pic.lite); l.assetId = pic.assetId || undefined; if (!l.assetId) delete l.assetId; }
+        else if (!l.src && keep && keep.src) { l.w = keep.w; l.h = keep.h; setSrc(l, keep.src); } else if (l.src && l.analysis && Math.abs((l.analysis.blur ?? l.fx.blur) - l.fx.blur) > 0.01) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; }
         if (keep && keep.maskImg && l.maskImg !== keep.maskImg) { l.maskImg = keep.maskImg; l.maskVersion++; } if (keep && keep.reliefImg && l.reliefImg !== keep.reliefImg) { l.reliefImg = keep.reliefImg; l.reliefVersion = (l.reliefVersion || 0) + 1; }
         if (l.kind !== "image" && !l.src) regen(l); return l; });
     }
-    history.muted = false; syncGlobalsToUI(); applyFormat(); refreshLayers(); syncInspector(); ui.dirty = true; if (ui.page === "creation") crSync(); if (ui.page === "image") imgSync();
+    history.muted = false; syncGlobalsToUI(); applyFormat(); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; if (ui.page === "creation") crSync(); if (ui.page === "image") imgSync();
   }
-  function commit() { if (history.muted) return; const s = snapshot(); if (history.stack[history.idx] === s) return; history.stack.length = history.idx + 1; history.stack.push(s); if (history.stack.length > 60) history.stack.shift(); history.idx = history.stack.length - 1; updateUndo(); autosave(); onCommit(); }
+  function commit() { if (history.muted) return; const s = snapshot(); if (history.stack[history.idx] === s) return; history.stack.length = history.idx + 1; history.stack.push(s); if (history.stack.length > 60) history.stack.shift(); history.idx = history.stack.length - 1; picPrune(); updateUndo(); autosave(); onCommit(); }
   function undo() { if (history.idx <= 0) return; history.idx--; restore(history.stack[history.idx]); updateUndo(); toast("Annulé"); }
   function redo() { if (history.idx >= history.stack.length - 1) return; history.idx++; restore(history.stack[history.idx]); updateUndo(); toast("Rétabli"); }
   function updateUndo() { $("#undo").disabled = history.idx <= 0; $("#redo").disabled = history.idx >= history.stack.length - 1; }
@@ -216,7 +265,8 @@
   /* one load per illustration: eight cards asking for the same picture at once get the same image, so it is decoded and analysed once */
   const artLoads = new Map();
   function loadArt(art) { let p = artLoads.get(art.id); if (!p) { p = new Promise((res, rej) => { if (artImages.has(art.id)) return res(artImages.get(art.id)); const im = new Image(); im.onload = () => { artImages.set(art.id, im); res(im); }; im.onerror = e => { artLoads.delete(art.id); rej(e); }; im.src = art.src; }); artLoads.set(art.id, p); } return p; }
-  function useArt(art) { loadArt(art).then(im => { const doc = curDoc(); const l = sel(); if (l && l.kind === "image" && ui.selDoc === doc.id) { setSrc(l, im); l.assetId = art.id; l.name = art.name; fitLayer(l, "cover"); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); } else { const nl = addImageLayer(doc, im, art.name, "i-none"); nl.assetId = art.id; refreshLayers(); syncInspector(); commit(); } toast("Illustration : " + art.name); }).catch(() => toast("Illustration indisponible")); }
+  function artTarget(doc) { const s = sel(); if (s && s.kind === "image" && !s.fx.clip && ui.selDoc === doc.id && doc.layers.includes(s)) return s; return doc.layers.find(l => l.kind === "image" && !l.fx.clip) || null; }
+  function useArt(art) { loadArt(art).then(im => { const doc = curDoc(); const l = artTarget(doc); if (l) { ui.selDoc = doc.id; ui.selId = l.id; setSrc(l, im); l.assetId = art.id; l.name = art.name; fitLayer(l, "cover"); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); } else { const nl = addImageLayer(doc, im, art.name, "i-none"); nl.assetId = art.id; refreshLayers(); syncInspector(); commit(); } toast("Illustration : " + art.name); }).catch(() => toast("Illustration indisponible")); }
   function addArtLayer(art) { loadArt(art).then(im => { const nl = addImageLayer(curDoc(), im, art.name, "h-rainbow"); nl.assetId = art.id; refreshLayers(); syncInspector(); commit(); toast("Nouveau calque : " + art.name + ". Choisis sa finition et sa zone."); }).catch(() => toast("Illustration indisponible")); }
   function selectLayer(docId, id) { ui.selDoc = docId; ui.selId = id; refreshLayers(); syncInspector(); invalidateThumbs(); }
 
@@ -261,13 +311,19 @@
   }
   function resize() {
     if (ui.page === "studio") return; /* the Studio drives the card canvases itself */
-    if (!R) return; applyCardWidth(); const dpr = Math.min((window.devicePixelRatio || 1) * ui.quality, 2) * (ui.resScale || 1);
-    const w = Math.max(1, Math.round(card.clientWidth * dpr)), h = Math.max(1, Math.round(card.clientHeight * dpr));
+    if (!R) return; applyCardWidth(); cardPx[0] = card.clientWidth; cardPx[1] = card.clientHeight; sizeCanvas();
+  }
+  /* the canvases follow the size of the card and the resolution of the moment. Called at each drawn frame: it reads nothing from the page */
+  const cardPx = [0, 0];
+  function sizeCanvas() {
+    if (!cardPx[0] || !cardPx[1]) return false; const dpr = Math.min((window.devicePixelRatio || 1) * ui.quality, 2) * (ui.resScale || 1);
+    const w = Math.max(1, Math.round(cardPx[0] * dpr)), h = Math.max(1, Math.round(cardPx[1] * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     if (RB && (canvasBack.width !== w || canvasBack.height !== h)) { canvasBack.width = w; canvasBack.height = h; }
+    return true;
   }
   window.addEventListener("resize", () => { resize(); ui.dirty = true; });
-  if (window.ResizeObserver) new ResizeObserver(() => { resize(); ui.dirty = true; }).observe(bench);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { resize(); ui.dirty = true; }); ro.observe(bench); ro.observe(card); }
   document.addEventListener("input", () => { ui.dirty = true; }); document.addEventListener("change", () => { ui.dirty = true; }); document.addEventListener("click", () => { ui.dirty = true; });
 
   /* ---- popovers and menus ---- */
@@ -275,11 +331,19 @@
   function closeMenus(except) { for (const [, p] of POPS) if (p !== except) $(p).hidden = true; }
   for (const [b, p] of POPS) $(b).addEventListener("click", e => { e.stopPropagation(); const el = $(p); const open = el.hidden; closeMenus(p); el.hidden = !open; if (!el.hidden && p === "#formatPop") $("#fmtFilter").focus(); });
   for (const [, p] of POPS) $(p).addEventListener("click", e => e.stopPropagation());
-  document.addEventListener("click", () => closeMenus()); document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenus(); setPicking(0); setBrush(false); } });
+  document.addEventListener("click", () => closeMenus()); document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenus(); setPicking(0); setBrush(false); $("#captureBox").hidden = true; } });
+  /* an action that creates something answers once to a double click */
+  const fastAt = {}; function tooFast(k) { const n = performance.now(); if (n - (fastAt[k] || -1e9) < 450) return true; fastAt[k] = n; return false; }
 
   /* ---- import ---- */
   function loadFile(file, cb) { if (!file || !file.type.startsWith("image/")) return; const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { cb(im, file.name); URL.revokeObjectURL(u); }; im.src = u; }
-  function importImages(files) { const doc = curDoc(); [...files].forEach(f => loadFile(f, (im, name) => { const nm = name.replace(/\.[^.]+$/, "").slice(0, 24); ui.imports.unshift({ src: im, name: nm }); addImageLayer(doc, im, nm, doc.layers.some(l => l.kind === "image") ? "h-rainbow" : "i-none"); toast("Illustration ajoutée : " + name); })); }
+  /* an imported image: on Illustration and Cadre it becomes the illustration of the face (the first file; the others wait in the library);
+     elsewhere it is added as one more illustration. It never arrives with a finish */
+  function importImages(files) { const doc = curDoc(); const list = [...files].filter(f => f && f.type && f.type.startsWith("image/")); if (!list.length) { if ([...files].length) toast("Ce fichier n'est pas une image. Formats acceptés : PNG, JPEG, WebP."); return; } const replace = ui.page === "image" || ui.page === "creation";
+    list.forEach((f, i) => loadFile(f, (im, name) => { const nm = name.replace(/\.[^.]+$/, "").slice(0, 24); const it = { src: im, name: nm }; ui.imports.unshift(it);
+      if (replace && i > 0) { if (typeof renderLibrary === "function") renderLibrary(); toast("Ajoutée à ta bibliothèque : " + name); return; }
+      if (replace && typeof useImage === "function") useImage(it); else { addImageLayer(doc, im, nm, "i-none"); toast("Illustration ajoutée : " + name); }
+      const d = fmtDims(), dpi = Math.round((im.naturalWidth || im.width) / ((d.w + 2 * project.print.bleed) / 25.4)); if (dpi < 200) toast("Image petite : " + dpi + " dpi à l'impression, elle risque d'être floue. Vise 300 dpi."); })); }
   $("#file").addEventListener("change", e => { importImages(e.target.files); e.target.value = ""; });
   $("#maskfile").addEventListener("change", e => loadFile(e.target.files[0], im => { const l = sel(); if (!l) return; l.maskImg = im; l.maskVersion++; l.fx.mask = 4; l.fx.zoneUser = 1; syncInspector(); refreshLayers(); commit(); }));
   $("#depthfile").addEventListener("change", e => loadFile(e.target.files[0], im => { const l = sel(); if (!l) return; l.depthImg = im; l.depthVersion++; l.fx.depthSrc = 4; syncInspector(); }));
@@ -360,7 +424,7 @@
     for (const id of ["edText", "edFrame", "edBg", "edBadge"]) $("#" + id).hidden = true;
     $("#backFold").hidden = ui.face !== "back";
     { const fn = $("#fxNone"); if (fn) fn.disabled = !l; }
-    if (!l) { $("#fxTitle").textContent = "Aucune finition"; $("#fxSub").textContent = "Choisis d'abord une illustration"; $("#fxDot").className = "proc-dot"; $("#fxFor").textContent = ""; $("#zoneNow").textContent = ""; $("#fxNote").textContent = ""; $("#layerName").value = ""; $("#layerKind").textContent = "—"; for (const b of $$("#zones [data-mask], #accentZones [data-amask], #invertChip")) b.setAttribute("aria-pressed", "false"); for (const id of ["winRow", "thrRow", "pickRow", "brushRow"]) $("#" + id).hidden = true; maskBarSync(); renderAccentQuick(); renderEffects(); return; }
+    if (!l) { mainSync(null); $("#fxTitle").textContent = "Aucune finition"; $("#fxSub").textContent = "Choisis d'abord une illustration"; $("#fxDot").className = "proc-dot"; $("#fxFor").textContent = ""; $("#zoneNow").textContent = ""; $("#fxNote").textContent = ""; $("#layerName").value = ""; $("#layerKind").textContent = "—"; for (const b of $$("#zones [data-mask], #accentZones [data-amask], #invertChip")) b.setAttribute("aria-pressed", "false"); for (const id of ["winRow", "thrRow", "pickRow", "brushRow"]) $("#" + id).hidden = true; maskBarSync(); renderAccentQuick(); renderEffects(); return; }
     const p = PRESET_BY_ID[l.presetId]; $("#fxTitle").textContent = p ? p.label : "—"; $("#fxSub").textContent = p ? (CAT_LABEL[p.cat] + (p.sub ? " · " + p.sub : "")) : ""; $("#fxNote").textContent = p ? p.note || "" : ""; $("#fxDot").className = "proc-dot " + (p && p.id !== "i-none" ? p.cat : "");
     $("#layerName").value = l.name; $("#layerKind").textContent = KIND_LABEL[l.kind]; $("#layerVisible").checked = l.visible; $("#layerBlend").value = l.blend;
     $("#layerOpacity").value = Math.round(l.opacity * 100); $("#o-layerOpacity").value = PCT(l.opacity);
@@ -372,6 +436,7 @@
     if (l.kind === "badge") { $("#edBadge").hidden = false; const b = l.badge; $("#bdShape").value = b.shape; $("#bdText").value = b.text; $("#bdColor").value = b.color; $("#bdTextColor").value = b.textColor; }
     const m = l.fx;
     for (const [k, [mul, f]] of Object.entries(NUM)) { $("#" + k).value = m[k] * mul; $("#o-" + k).value = f(m[k]); }
+    mainSync(l);
     const bs = ui.baseScale || m.scale || 1; $("#scale").value = Math.round(100 * m.scale / bs); $("#o-scale").value = "×" + (m.scale / bs).toFixed(2);
     for (const [id, key] of SELS) $("#" + id).value = m[key]; $("#tint").value = m.tint;
     $("#flatOnly").checked = !!m.flatOnly; $("#accent").checked = !!m.accent; $("#accentInvert").checked = !!m.accentInvert; $("#accentWithin").checked = !!m.accentWithin;
@@ -386,7 +451,11 @@
     { const thr = [5, 6, 10, 11, 12, 13].includes(m.mask), subj = m.mask === 7 || m.mask === 9; $("#refineRow").hidden = m.mask === 0; $("#fxFor").textContent = "de « " + l.name + " »"; $("#zoneNow").textContent = ": " + (MASK_LABEL[m.mask] || "zone") + (m.maskInvert ? ", inversée" : "");
       $("#fxNone").hidden = !p || l.presetId === "i-none"; $("#maskEdgeW").title = thr ? "S'ajoute à « Adoucir le bord » de la détection" : "Bord net ou fondu"; $("#maskShiftW").hidden = subj; }
   }
-  for (const k of Object.keys(NUM)) { const el = $("#" + k); el.addEventListener("input", e => { const l = sel(); if (!l) return; const [mul, f] = NUM[k]; l.fx[k] = +e.target.value / mul; $("#o-" + k).value = f(l.fx[k]); if (k === "blur") { clearTimeout(regenTimer); regenTimer = setTimeout(() => { if (l.src) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; ui.dirty = true; } }, 80); } }); el.addEventListener("change", commit); }
+  function mainKey(l) { const p = l && PRESET_BY_ID[l.presetId]; if (!p || p.id === "i-none") return null; return p.cat === "varnish" ? "glare" : p.cat === "emboss" ? "relief" : "foil"; }
+  function mainSync(l) { const k = mainKey(l), el = $("#foil"); el.disabled = !k; if (!k) { el.value = 0; $("#o-foil").value = "—"; return; } el.value = l.fx[k] * 100; $("#o-foil").value = PCT(l.fx[k]); }
+  for (const k of Object.keys(NUM)) { const el = $("#" + k); el.addEventListener("input", e => { const l = sel(); if (!l) return; const [mul, f] = NUM[k];
+      if (k === "foil") { const mk = mainKey(l); if (!mk) return; l.fx[mk] = +e.target.value / 100; $("#o-foil").value = PCT(l.fx[mk]); if (mk !== "foil") { $("#" + mk).value = l.fx[mk] * 100; $("#o-" + mk).value = PCT(l.fx[mk]); } return; }
+      l.fx[k] = +e.target.value / mul; $("#o-" + k).value = f(l.fx[k]); if (k === mainKey(l)) mainSync(l); if (k === "blur") { clearTimeout(regenTimer); regenTimer = setTimeout(() => { if (l.src) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; ui.dirty = true; } }, 80); } }); el.addEventListener("change", commit); }
   $("#scale").addEventListener("input", e => { const l = sel(); if (!l) return; l.fx.scale = (ui.baseScale || 1) * e.target.value / 100; $("#o-scale").value = "×" + (e.target.value / 100).toFixed(2); }); $("#scale").addEventListener("change", commit);
   for (const [id, key] of SELS) $("#" + id).addEventListener("change", e => { const l = sel(); if (!l) return; l.fx[key] = +e.target.value; if (key === "accentType") l.fx.accentColor = ""; syncInspector(); commit(); });
   $("#tint").addEventListener("change", e => { const l = sel(); if (l) { l.fx.tint = e.target.value; commit(); } });
@@ -462,7 +531,29 @@
   bindKind("bdShape", "badge", "shape"); bindKind("bdText", "badge", "text"); bindKind("bdColor", "badge", "color"); bindKind("bdTextColor", "badge", "textColor");
   $("#intensity").addEventListener("input", e => { ui.intensity = e.target.value / 100; $("#o-intensity").value = e.target.value + "%"; });
   $("#tilt").addEventListener("input", e => { ui.tilt = +e.target.value; $("#o-tilt").value = e.target.value + "°"; });
-  $("#quality").value = String(ui.quality); $("#quality").addEventListener("change", e => { ui.quality = +e.target.value; ui.paceLock = true; resize(); }); /* a quality chosen by hand is not stepped down */
+  /* ---- fluidity ----
+     One setting. Automatique measures the frames of the first movements (the card that leans, the example of the home, a product that turns, an animation that plays)
+     and, on a machine that cannot keep up, switches to the light form. Nothing is measured at startup: no benchmark freezes the opening.
+     The light form (ui.low) cuts what costs most while something moves: resolution, paper grain, shadows and textures of the mock-ups, size of the small pictures.
+     At rest the card is always drawn at full resolution. */
+  const PERF_TXT = { auto: "Automatique : l'image s'allège seule pendant les mouvements si ton ordinateur peine.", autoLow: "Automatique : ton ordinateur peinait, l'image est allégée pendant les mouvements. La carte reste nette à l'arrêt.", quality: "Qualité : tout au plus fin, même si l'affichage ralentit.", fluid: "Fluide : image allégée pendant les mouvements, ombres simplifiées. La carte reste nette à l'arrêt." };
+  const perf = { sum: 0, n: 0, score: 0 };
+  function perfSync() { for (const b of $$("[data-perf-set]")) b.setAttribute("aria-pressed", String(b.dataset.perfSet === ui.perf)); const n = $("#perfNote"); if (n) n.textContent = PERF_TXT[ui.perf === "auto" && ui.low ? "autoLow" : ui.perf] || ""; }
+  function perfApply() {
+    const was = ui.low; ui.low = ui.perf === "fluid" || (ui.perf === "auto" && ui.autoLow); ui.paceLock = ui.perf === "quality"; if (ui.paceLock) ui.dyn = 1; document.documentElement.dataset.perf = ui.low ? "low" : "high"; perfSync();
+    if (was !== ui.low) { try { resize(); mockInvalidate(true); } catch (e) {} ui.dirty = true; }
+  }
+  function setPerf(v) { if (!PERF_TXT[v] || v === "autoLow") return; ui.perf = v; if (v === "auto") { perf.sum = 0; perf.n = 0; perf.score = 0; } try { localStorage.setItem("layrys-perf", v); } catch (e) {} perfApply(); }
+  /* dt: the time between two frames of a movement, in milliseconds */
+  function perfFeed(dt) {
+    if (ui.perf !== "auto" || ui.autoLow || document.hidden || !(dt > 0) || dt > 400) { perf.sum = 0; perf.n = 0; return; } perf.sum += dt; perf.n++;
+    if (perf.n < 20 && perf.sum < 1500) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
+    if (avg > 90) perf.score += 2; else if (avg > 45) perf.score++; else if (avg < 28) perf.score = Math.max(0, perf.score - 1);
+    if (perf.score >= 3) { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Tu peux le changer dans le menu Affichage, en haut à droite."); }
+  }
+  { let v = "auto", a = ""; try { v = localStorage.getItem("layrys-perf") || "auto"; a = localStorage.getItem("layrys-perf-auto") || ""; } catch (e) {} ui.perf = PERF_TXT[v] && v !== "autoLow" ? v : "auto"; if (params.get("perf") === "low") ui.perf = "fluid"; else if (params.get("perf") === "high") ui.perf = "quality";
+    /* a slow machine found earlier starts light at once; the measure is taken again after a week */
+    ui.autoLow = a.startsWith("low:") && Date.now() - (+a.slice(4) || 0) < 7 * 864e5; for (const b of $$("[data-perf-set]")) b.addEventListener("click", () => setPerf(b.dataset.perfSet)); perfApply(); }
   $("#stock").addEventListener("change", e => { for (const doc of allDocs()) doc.stock = e.target.value; invalidateThumbs(); commit(); });
   $("#core").addEventListener("change", e => { project.print.core = e.target.value; applyCore(); commit(); });
   function applyCore() { card.style.setProperty("--core-color", CORE_COLORS[project.print.core] || "#26262b"); }
@@ -471,13 +562,16 @@
   $("#coatKind").addEventListener("change", e => { project.coatKind = e.target.value; applyCoat(); commit(); });
   $("#coat").addEventListener("input", e => { project.coat = +e.target.value; $("#o-coat").value = e.target.value + "%"; applyCoat(); }); $("#coat").addEventListener("change", commit);
   $("#grain").addEventListener("input", e => { project.grain = +e.target.value; $("#o-grain").value = e.target.value + "%"; applyCoat(); for (const c of project.cards) c.thumb = ""; ui.dirty = true; }); $("#grain").addEventListener("change", commit);
-  function applyCoat() { const k = project.coatKind; const v = project.coat / 100; /* a film smooths the paper: the grain shows most on a bare or matte card */ PAPER_GRAIN = Math.max(0, Math.min(1, (project.grain ?? 50) / 100)) * (k === "gloss" ? 0.6 : k === "satin" ? 0.8 : k === "matte" ? 1 : 1.15); const f = k === "none" ? 0 : k === "matte" ? 0.15 : k === "satin" ? 0.5 : 1; for (const doc of allDocs()) doc.coat = v * (doc.id === "back" ? Math.min(f, 0.12) : f); /* the back of a card is matte whatever the front */ $("#stockBtn").innerHTML = `Carton <small>0,33 mm · ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis" })[k]}</small>`; }
+  /* the card stock texture, face by face. A face switched off shows none, on the stage and in every picture made from the card */
+  function grainTouch() { for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back") regen(l); for (const c of project.cards) { c.thumb = ""; c.pre = null; } $("#grain").disabled = project.grainFront === false && project.grainBack === false; try { homeSt().back = ""; homeSt().sig = ""; mockInvalidate(false); } catch (e) {} invalidateThumbs(); ui.dirty = true; }
+  for (const k of ["grainFront", "grainBack"]) $("#" + k).addEventListener("change", e => { project[k] = e.target.checked; applyCoat(); grainTouch(); commit(); });
+  function applyCoat() { const k = project.coatKind; const v = project.coat / 100; /* a film smooths the paper: the grain shows most on a bare or matte card */ PAPER_GRAIN = Math.max(0, Math.min(1, (project.grain ?? 50) / 100)) * (k === "gloss" ? 0.6 : k === "satin" ? 0.8 : k === "matte" ? 1 : 1.15); PAPER_ON[0] = project.grainFront !== false ? 1 : 0; PAPER_ON[1] = project.grainBack !== false ? 1 : 0; const f = k === "none" ? 0 : k === "matte" ? 0.15 : k === "satin" ? 0.5 : 1; for (const doc of allDocs()) doc.coat = v * (doc.id === "back" ? Math.min(f, 0.12) : f); /* the back of a card is matte whatever the front */ $("#stockBtn").innerHTML = `Carton <small>0,33 mm · ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis" })[k]}</small>`; }
   $("#marks").addEventListener("change", e => { ui.marks = e.target.checked; card.classList.toggle("show-marks", ui.marks); resize(); });
   { const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === "1"; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v ? "1" : "0"); } catch (e) {} };
     ui.hoverTilt = get("layrys-tilt", true); ui.autoRot = get("layrys-auto", false); ui.beams = get("layrys-beams", true); { let v = 0.6; try { v = parseFloat(localStorage.getItem("layrys-beams-amt")); } catch (e) {} ui.beamsAmt = v >= 0.1 && v <= 1 ? v : 0.6; } $("#beamsAmt").value = Math.round(ui.beamsAmt * 100); $("#beamsAmt").disabled = !ui.beams; $("#beamsAmt").addEventListener("input", e => { ui.beamsAmt = +e.target.value / 100; try { localStorage.setItem("layrys-beams-amt", String(ui.beamsAmt)); } catch (e) {} ui.dirty = true; }); $("#beams").checked = ui.beams; $("#beams").addEventListener("change", e => { ui.beams = e.target.checked; put("layrys-beams", ui.beams); $("#beamsAmt").disabled = !ui.beams; ui.dirty = true; }); $("#hoverTilt").checked = ui.hoverTilt; $("#autoRot").checked = ui.autoRot;
     $("#hoverTilt").addEventListener("change", e => { ui.hoverTilt = e.target.checked; put("layrys-tilt", ui.hoverTilt); if (!ui.hoverTilt) interactEnd(true); });
     $("#autoRot").addEventListener("change", e => { ui.autoRot = e.target.checked; put("layrys-auto", ui.autoRot); if (!ui.autoRot) interactEnd(true); ui.dirty = true; }); }
-  function syncGlobalsToUI() { $("#stock").value = project.front.stock; $("#edge").value = project.edge; $("#coatKind").value = project.coatKind; $("#core").value = project.print.core; $("#coat").value = project.coat; $("#o-coat").value = project.coat + "%"; $("#grain").value = project.grain ?? 50; $("#o-grain").value = (project.grain ?? 50) + "%"; $("#bleed").value = project.print.bleed; $("#safe").value = project.print.safe; $("#dpi").value = project.print.dpi; $("#backC1").value = project.backStyle.c1; $("#backC2").value = project.backStyle.c2; $("#backText").value = project.backStyle.text || ""; applyCoat(); applyCore(); applyEdge(); renderBacks(); }
+  function syncGlobalsToUI() { $("#stock").value = project.front.stock; $("#edge").value = project.edge; $("#coatKind").value = project.coatKind; $("#core").value = project.print.core; $("#coat").value = project.coat; $("#o-coat").value = project.coat + "%"; $("#grain").value = project.grain ?? 50; $("#o-grain").value = (project.grain ?? 50) + "%"; $("#grainFront").checked = project.grainFront !== false; $("#grainBack").checked = project.grainBack !== false; $("#grain").disabled = project.grainFront === false && project.grainBack === false; for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back" && l.src) regen(l); $("#bleed").value = project.print.bleed; $("#safe").value = project.print.safe; $("#dpi").value = project.print.dpi; $("#backC1").value = project.backStyle.c1; $("#backC2").value = project.backStyle.c2; $("#backText").value = project.backStyle.text || ""; applyCoat(); applyCore(); applyEdge(); renderBacks(); }
 
   /* ---- back of card ---- */
   function ensureBackLayer() { let l = project.back.layers.find(x => x.kind === "back"); if (!l) { l = newLayer("back", "Motif du dos"); applyPreset(l, project.backStyle.style === "official" ? "i-none" : "h-rainbow"); regen(l); project.back.layers.unshift(l); } return l; }
@@ -499,19 +593,29 @@
   $("#flipBtn").addEventListener("click", () => setFace(ui.face === "back" ? "front" : "back"));
 
   /* ---- pages ---- */
-  const PAGE_TEXT = { accueil: ["Accueil", "Ta série, le parcours et les outils."], format: ["Format", "Choisis la taille de la carte et son carton. Tout le reste s'y adapte."], image: ["Illustration", "Choisis l'image de la carte, puis cadre-la."], studio: ["Studio", "Filme ta carte : un mouvement, un décor, des effets, puis la vidéo."], creation: ["Cadre et texte", "Option : ajoute un cadre, un nom ou des textes si ton illustration n'en a pas déjà."], guide: ["Guide", "Le tutoriel complet, puis les repères d'une carte réussie."], atelier: ["Finitions", "Choisis une finition et sa zone. Incline la carte pour examiner le reflet."], serie: ["Série", "La liste des cartes de ton jeu : noms, raretés et exemplaires à imprimer."], plans: ["Impression", "Plans de découpe à l'échelle, marges et contrôle avant impression."], maquettes: ["Maquettes", "Manipule tes cartes en volume : blocs acryliques, cadres, slab, boosters."] };
+  const PAGE_TEXT = { accueil: ["Accueil", "Ta série, tes espaces de travail et le tutoriel."], format: ["Format", "Choisis la taille de la carte et son carton. Tout le reste s'y adapte."], image: ["Illustration", "Choisis l'image de la carte, puis cadre-la."], studio: ["Studio", "Filme ta carte : un mouvement, un décor, des effets, puis la vidéo."], creation: ["Cadre et texte", "Option : ajoute un cadre, un nom ou des textes si ton illustration n'en a pas déjà."], guide: ["Guide", "Le tutoriel complet, puis les repères d'une carte réussie."], atelier: ["Finitions", "Choisis une finition et sa zone. Incline la carte pour examiner le reflet."], serie: ["Série", "La liste des cartes de ton jeu : noms, raretés et exemplaires à imprimer."], plans: ["Impression", "Plans de découpe à l'échelle, marges et contrôle avant impression."], maquettes: ["Maquettes", "Manipule tes cartes en volume : blocs acryliques, cadres, slab, boosters."] };
   const STEPS = ["format", "image", "atelier", "serie", "plans"];
+  /* navigation by spaces: each space is named after what is worked on; a space with several pages shows them as tabs in the header and remembers the last one */
+  const SPACES = { carte: ["format", "image", "atelier", "creation"], serie: ["serie"], plans: ["plans"], presenter: ["maquettes", "studio"] };
+  const SPACE_NAME = { carte: "Carte", serie: "Série", plans: "Impression", presenter: "Présenter" };
+  const NEXT_PAGE = { format: "image", image: "atelier", atelier: "serie", serie: "plans" };
+  const spaceOf = p => { for (const k in SPACES) if (SPACES[k].includes(p)) return k; return ""; };
+  function spaceTab(k) { let t = ""; try { t = localStorage.getItem("layrys-tab-" + k) || ""; } catch (e) {} return SPACES[k].includes(t) ? t : SPACES[k][0]; }
   function setPage(p) {
-    const was = ui.page; ui.page = p; if (STEPS.includes(p)) { try { localStorage.setItem("layrys-step", p); const i = STEPS.indexOf(p); if (i > (+localStorage.getItem("layrys-step-max") || 0)) localStorage.setItem("layrys-step-max", String(i)); } catch (e) {} } for (const b of $$("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === p));
-    for (const b of $$(".brand")) { if (p === "accueil") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } navSync(); if (innerWidth <= 760) { const act = $('.nav [aria-pressed="true"]'); if (act && act.scrollIntoView) act.scrollIntoView({ inline: "nearest", block: "nearest" }); }
+    const was = ui.page; ui.page = p; const sp = spaceOf(p); try { if (STEPS.includes(p)) localStorage.setItem("layrys-step", p); if (sp) localStorage.setItem("layrys-tab-" + sp, p); } catch (e) {} for (const b of $$("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === p));
+    for (const b of $$(".brand")) { if (p === "accueil") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    for (const b of $$("[data-space]")) { const on = b.dataset.space === sp; b.setAttribute("aria-pressed", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    { const tabs = $("#pageTabs"), many = !!sp && SPACES[sp].length > 1; tabs.hidden = !many; $(".top").dataset.tabs = many ? "1" : "0"; for (const b of tabs.children) { b.hidden = b.dataset.sp !== sp; if (b.dataset.page === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } { const g = $("#tourBtn"); if (p === "guide") g.setAttribute("aria-current", "page"); else g.removeAttribute("aria-current"); } }
+    if (innerWidth <= 760) { const act = $('.nav [aria-pressed="true"]'); if (act && act.scrollIntoView) act.scrollIntoView({ inline: "nearest", block: "nearest" }); }
     for (const id of ["accueil", "format", "image", "studio", "creation", "guide", "atelier", "serie", "plans", "maquettes"]) $("#page-" + id).hidden = id !== p;
     { const sp = $("#stagePanel"); if (p === "image") $("#imageStageHost").append(sp); else if (p === "creation") $("#creationStageHost").append(sp); else if (p === "atelier") $("#atelierStageHost").append(sp); } /* the card follows the page that works on it */
     emptySync(); if (p === "accueil") renderHome(); if (p === "creation") crSync(); if (p === "format") fmtViz(); if (p === "image") splitSet(ui.split);
     if (was === "studio" && p !== "studio") studioLeave(); if (p === "studio") studioEnter();
-    $("#stagePanel").dataset.step = p; if (was === "image" && p !== "image") { ui.imgMove = false; stageMode("img"); bench.style.cursor = ""; imgSync(); interactEnd(true); }
+    $("#stagePanel").dataset.step = p; if (p !== "image") $("#stageMode").hidden = true; if (p === "creation" && ui.view !== 0) { const b0 = $('[data-view="0"]'); if (b0) b0.click(); }
+    if (was === "image" && p !== "image") { ui.imgMove = false; stageMode("img"); bench.style.cursor = ""; imgSync(); interactEnd(true); }
     if (p === "image") { ui.imgMove = true; stageMode("img"); if (ui.view !== 0) { const b0 = $('[data-view="0"]'); if (b0) b0.click(); } renderLib(); imgSync(); interactEnd(true); }
-    $("#pageTitle").textContent = PAGE_TEXT[p][0]; $("#pageSub").textContent = PAGE_TEXT[p][1];
-    { const i = STEPS.indexOf(p), h = $("#pageTitle"), nx = $("#pageNext"); if (i >= 0) h.dataset.step = String(i + 1); else delete h.dataset.step; nx.hidden = i < 0 || i === STEPS.length - 1; if (!nx.hidden) { nx.dataset.to = STEPS[i + 1]; $("#pageNextT").textContent = PAGE_TEXT[STEPS[i + 1]][0]; nx.title = "Étape suivante : " + PAGE_TEXT[STEPS[i + 1]][0]; nx.setAttribute("aria-label", nx.title); } } /* the five steps, in the order of the work */
+    $("#pageTitle").textContent = sp ? SPACE_NAME[sp] : PAGE_TEXT[p][0]; $("#pageSub").textContent = PAGE_TEXT[p][1]; document.title = (sp && SPACES[sp].length > 1 ? SPACE_NAME[sp] + " · " : "") + PAGE_TEXT[p][0] + " · LAYRIS";
+    { const to = NEXT_PAGE[p], nx = $("#pageNext"); nx.hidden = !to; if (to) { nx.dataset.to = to; $("#pageNextT").textContent = PAGE_TEXT[to][0]; nx.title = "Continuer vers " + PAGE_TEXT[to][0]; nx.setAttribute("aria-label", nx.title); } } /* one quiet way forward, where there is a natural one */
     if (p === "maquettes") mockEnter(); else mockLeave();
     if (p === "atelier") { renderCardList(); renderSheet(); pumpThumbs(); }
     if (p === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); }
@@ -519,6 +623,8 @@
     resize(); ui.dirty = true; window.scrollTo({ top: 0, behavior: "smooth" });
   }
   for (const b of $$("[data-page]")) b.addEventListener("click", () => setPage(b.dataset.page));
+  for (const b of $$("[data-space], [data-open-space]")) b.addEventListener("click", () => { setPage(spaceTab(b.dataset.space || b.dataset.openSpace)); const m = $(".main .page:not([hidden])"); if (m) m.scrollTop = 0; });
+  $("#pageTabs").addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const t = [...$("#pageTabs").children].filter(b => !b.hidden), i = t.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); const n = t[(i + (e.key === "ArrowRight" ? 1 : t.length - 1)) % t.length]; n.focus(); n.click(); });
   $("#toPlans").addEventListener("click", () => { const k = project.mock.product; project.dieline.kind = (k === "booster" || k === "display" || k === "etb" || k === "deckbox") ? k : "card"; renderDielineOpts(); setPage("plans"); });
 
   /* ---- light and angle ---- */
@@ -588,7 +694,7 @@
     const r = currentDieline(project.dieline.showArt); const html = `<!doctype html><html><head><meta charset="utf-8"><title>Plan de découpe</title><style>@page{size:${r.wmm > r.hmm ? "landscape" : "portrait"};margin:8mm}body{margin:0}svg{width:${r.wmm}mm;height:${r.hmm}mm;display:block}</style></head><body>${r.svg}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank"); if (!w) { toast("Fenêtre bloquée : télécharge le SVG et imprime-le à 100 %"); return; } w.document.write(html); w.document.close();
   });
-  async function exportFlat() {
+  async function exportFlat() { anFlush();
     if (!T) { toast("WebGL indisponible"); return; } const d = fmtDims(), pr = project.print, p = project.pack, k = project.dieline.kind; let c;
     if (k === "card") c = artworkCanvas(project.front, d.w, d.h, pr.bleed, pr.dpi);
     else { const front = artworkCanvas(project.front, d.w, d.h, 0, 150); const back = project.back.layers.some(l => l.visible && l.src) ? artworkCanvas(project.back, d.w, d.h, 0, 150) : null;
@@ -688,7 +794,7 @@
   const pace = { last: 0, sum: 0, n: 0 };
   function paceCheck(now, moved) {
     const dt = now - pace.last; pace.last = now; if (dt > 400 || document.hidden || !moved) { pace.sum = 0; pace.n = 0; return; } pace.sum += dt; pace.n++;
-    if (pace.n < 24) return; const avg = pace.sum / pace.n; pace.sum = 0; pace.n = 0; if (ui.paceLock) return;
+    perfFeed(dt); if (pace.n < 24) return; const avg = pace.sum / pace.n; pace.sum = 0; pace.n = 0; if (ui.paceLock) return;
     if (avg > 50 && ui.dyn > 0.5) ui.dyn = ui.dyn > 0.7 ? 0.7 : 0.5; else if (avg < 24 && ui.dyn < 1) ui.dyn = ui.dyn < 0.7 ? 0.7 : 1;
   }
   function frame(now) {
@@ -696,12 +802,12 @@
     /* automatic rotation: the card sways on a slow loop and the lamp goes with it, until the pointer takes over */
     if (ui.autoRot && !ui.imgMove && !interacting && !ui.shim && !ui.drag && !reduceMotion && ui.page === "atelier" && !ui.brush && !ui.picking && !document.hidden) { const t = now / 1000 * 2 * Math.PI * 0.3, ax = 50 - 42 * Math.sin(t), ay = 50 + 19 * Math.cos(t); setSprings(0.066, 0.25); if (lightDef().kind === "follow") sPointer.set({ x: ax, y: ay, o: 1 }); sRotate.set({ x: (ax - 50) / 50 * ui.tilt * 0.8, y: -(ay - 50) / 50 * ui.tilt * 0.8 }); }
     const dt = Math.min(3, (now - lastT) * 60 / 1000); lastT = now; showcase(); sRotate.tick(dt); sPointer.tick(dt);
-    const r = sRotate.v, p = sPointer.v; tiltEl.style.setProperty("--rotate-x", r.x.toFixed(3) + "deg"); tiltEl.style.setProperty("--rotate-y", r.y.toFixed(3) + "deg");
+    const r = sRotate.v, p = sPointer.v; { const tx = r.x.toFixed(3), ty = r.y.toFixed(3); if (tx !== frame.tx || ty !== frame.ty) { frame.tx = tx; frame.ty = ty; tiltEl.style.setProperty("--rotate-x", tx + "deg"); tiltEl.style.setProperty("--rotate-y", ty + "deg"); } }
     clipFollow(curDoc()); /* finish layers stay on their illustration */
     const L = lightDef(); const o = { pointer: [p.x / 100, 1 - p.y / 100], tilt: [r.x * Math.PI / 180, -r.y * Math.PI / 180], aspect: aspect(), intensity: ui.intensity * (0.35 + 0.65 * p.o) * (L.power || 1), seed: ui.seed, selectedId: ui.selId, view: ui.view, light: { warm: L.warm, z: L.z, soft: L.soft || 0 }, proof: ui.proof, env: L.env || 0, beams: ui.beams && !ui.imgMove ? ui.beamsAmt * 1.5 : 0, only: ((ui.view === 9 || ui.view === 7 || ui.view === 4 || ui.view === 3) && ui.selId) ? [ui.selId] : undefined };
     const moving = interacting || (L.kind === "anim" && !reduceMotion) || now < ui.flipping || ui.dirty || !sRotate.settled() || !sPointer.settled();
     if (R && (ui.page === "atelier" || ui.page === "image" || ui.page === "creation") && !ui.busy && moving) {
-      ui.dirty = false; const still = !interacting && !(L.kind === "anim" && !reduceMotion) && now >= ui.flipping && sRotate.settled() && sPointer.settled(); paceCheck(now, !still); ui.resScale = still ? 1 : ui.dyn; ui.lowDrawn = ui.resScale < 1; const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); resize();
+      ui.dirty = false; const still = !interacting && !(L.kind === "anim" && !reduceMotion) && now >= ui.flipping && sRotate.settled() && sPointer.settled(); paceCheck(now, !still); /* the light form starts every movement at a lower resolution and without the grain of the paper, which costs fifteen noise lookups per pixel */ ui.resScale = still ? 1 : (ui.low ? Math.min(ui.dyn, 0.6 / ui.quality) : ui.dyn); ui.lowDrawn = ui.resScale < 1 || (ui.low && !still); if (ui.low && !still) o.grain = 0; const back = ui.face === "back"; const both = now < ui.flipping; if (both) ensureBack(); if (!sizeCanvas()) resize();
       if (!back || both) R.renderDoc(project.front, { ...o, selectedId: ui.selDoc === "front" ? ui.selId : null });
       if (back || both) { const g = ensureBack(); if (g) g.renderDoc(project.back, { ...o, tilt: [-o.tilt[0], o.tilt[1]], pointer: [1 - o.pointer[0], o.pointer[1]], selectedId: ui.selDoc === "back" ? ui.selId : null }); }
     }
@@ -711,16 +817,26 @@
 
   /* ---- export, project, autosave ---- */
   let toastTimer = null; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800); }
-  async function saveFile(name, data) { try { localStorage.setItem("layrys-exported", "1"); } catch (e) {}
+  function toastUndo(msg, back) { const t = $("#toast"); t.textContent = msg + " "; const b = document.createElement("button"); b.type = "button"; b.className = "toast__act"; b.textContent = "Annuler"; b.addEventListener("click", () => { t.hidden = true; back(); }); t.append(b); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 9000); }
+  document.addEventListener("change", e => { const el = e.target; if (!el || el.tagName !== "INPUT" || el.type !== "number") return; const mn = el.min !== "" ? +el.min : -Infinity, mx = el.max !== "" ? +el.max : Infinity; let v = el.value.trim() === "" ? NaN : +el.value; if (!isFinite(v)) v = el.defaultValue !== "" && isFinite(+el.defaultValue) ? +el.defaultValue : (isFinite(mn) ? mn : 0); v = Math.min(mx, Math.max(mn, v)); if (String(v) !== el.value) el.value = String(v); }, true);
+  async function saveFile(name, data) { 
     if (window.claude && typeof window.claude.use === "function") { const dl = await window.claude.use("downloads").catch(() => null); if (dl) { try { await dl.save({ filename: name, data }); toast("Enregistré : " + name); } catch (e) { if (!e || e.code !== "declined") toast("Enregistrement indisponible ici"); } return; } }
     const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); try { a.click(); } catch (e) {} a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   function ensureZipUnused() { if (typeof JSZip !== "undefined") return Promise.resolve(true); const urls = ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js", "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"]; return urls.reduce((pr, u) => pr.then(ok => ok || new Promise(res => { const sc = document.createElement("script"); sc.src = u; sc.onload = () => res(typeof JSZip !== "undefined"); sc.onerror = () => res(false); document.head.append(sc); })), Promise.resolve(false)); }
-  async function capturePng() { if (ui.page === "maquettes") return mockCapture(); if (!R) return; const src = ui.face === "back" ? canvasBack : canvas; $("#captureImg").src = src.toDataURL("image/png"); $("#captureBox").hidden = false; const blob = await toBlob(src); if (blob) saveFile("layris-" + slugify(curCard().name) + "-" + (ui.face === "back" ? "verso" : "recto") + ".png", blob); }
+  async function capturePng() { anFlush(); if (ui.page === "maquettes") return mockCapture(); if (!R) return; const src = ui.face === "back" ? canvasBack : canvas; $("#captureImg").src = src.toDataURL("image/png"); $("#captureBox").hidden = false; const blob = await toBlob(src); if (blob) saveFile("layris-" + slugify(curCard().name) + "-" + (ui.face === "back" ? "verso" : "recto") + ".png", blob); }
   $("#captureClose").addEventListener("click", () => { $("#captureBox").hidden = true; });
   for (const b of $$("[data-export]")) b.addEventListener("click", () => { closeMenus(); const k = b.dataset.export; if (k === "png") capturePng(); else if (k === "svg") exportSvg(); else if (k === "flat") exportFlat(); else if (k === "pdf") exportPdf().catch(err => { console.error(err); toast("Export PDF impossible : " + (err && err.message || err)); }); else if (k === "save") saveProject(); else if (k === "video") exportVideo().catch(err => { console.error(err); ui.busy = false; toast("Vidéo impossible : " + (err && err.message || err)); }); else if (k === "impose") exportImposition().catch(err => { console.error(err); toast("Planche impossible : " + (err && err.message || err)); }); else if (k === "print") exportPrintFiles().catch(err => { console.error(err); toast("Export impossible : " + (err && err.message || err)); }); });
   const encCache = new WeakMap();
   function encodeSrc(l, maxPx, q) { const key = maxPx + ":" + q; let m = encCache.get(l.src); if (!m) { m = {}; encCache.set(l.src, m); } if (!m[key]) { const w = Math.min(maxPx, l.w); const [c, x] = cv(w, Math.max(1, Math.round(w * l.h / l.w))); x.drawImage(l.src, 0, 0, c.width, c.height); const alpha = l.analysis && l.analysis.hasAlpha; m[key] = (q < 1 && !alpha) ? c.toDataURL("image/jpeg", q) : c.toDataURL("image/png"); } return m[key]; }
+  /* the pictures of the project encoded ahead of a save, one after the other, by the browser's own asynchronous encoder: toDataURL on a 2400 px picture held the page
+     for a fifth of a second (more on a modest machine), in the middle of whatever was being done */
+  async function encodeWarm(maxPx, q) {
+    const key = maxPx + ":" + q, seen = new Set();
+    for (const d of allDocs()) for (const l of d.layers) { if (l.kind !== "image" || !l.src || seen.has(l.src)) continue; seen.add(l.src); let m = encCache.get(l.src); if (!m) { m = {}; encCache.set(l.src, m); } if (m[key]) continue;
+      const w = Math.min(maxPx, l.w), [c, x] = cv(w, Math.max(1, Math.round(w * l.h / l.w))); x.drawImage(l.src, 0, 0, c.width, c.height); const alpha = l.analysis && l.analysis.hasAlpha, jpg = q < 1 && !alpha;
+      await new Promise(res => { try { c.toBlob(b => { if (!b) return res(); const fr = new FileReader(); fr.onload = () => { if (!m[key]) m[key] = fr.result; res(); }; fr.onerror = () => res(); fr.readAsDataURL(b); }, jpg ? "image/jpeg" : "image/png", jpg ? q : undefined); } catch (e) { res(); } }); }
+  }
   function serializeLayer(l, ref) {
     const o = { id: l.id, kind: l.kind, name: l.name, keep: l.keep ? 1 : undefined, x: l.x, y: l.y, scale: l.scale, rot: l.rot, opacity: l.opacity, blend: l.blend, visible: l.visible, adj: l.adj, fx: l.fx, picks: l.picks, pickTol: l.pickTol, win: l.win, presetId: l.presetId, text: l.text, frame: l.frame, bg: l.bg, badge: l.badge };
     if (l.kind === "image" && l.src) o.src = ref(l);
@@ -734,7 +850,7 @@
     const images = {}; const keys = new Map(); let n = 0;
     const ref = l => { if (l.assetId) return "lib:" + l.assetId; let k = keys.get(l.src); if (!k) { k = "i" + (++n); keys.set(l.src, k); images[k] = encodeSrc(l, maxPx, q); } return "img:" + k; };
     const D = doc => ({ stock: doc.stock, fill: doc.fill || "", layers: doc.layers.map(l => serializeLayer(l, ref)) });
-    return { version: 4, app: "layrys", title: project.title, formatId: project.formatId, custom: project.custom, edge: project.edge, coatKind: project.coatKind, coat: project.coat, grain: project.grain, print: project.print, protect: project.protect, pack: project.pack, dieline: project.dieline, backStyle: project.backStyle, support: project.support, impose: project.impose, mock: project.mock, hiddenArts: project.hiddenArts, cardIndex: project.cardIndex, images, cards: project.cards.map(c => ({ id: c.id, name: c.name, rarity: c.rarity || "", qty: c.qty == null ? 1 : c.qty, notes: c.notes || "", front: D(c.front), back: D(c.back) })) };
+    return { version: 4, app: "layrys", title: project.title, formatId: project.formatId, custom: project.custom, edge: project.edge, coatKind: project.coatKind, coat: project.coat, grain: project.grain, grainFront: project.grainFront !== false, grainBack: project.grainBack !== false, print: project.print, protect: project.protect, pack: project.pack, dieline: project.dieline, backStyle: project.backStyle, support: project.support, impose: project.impose, mock: project.mock, hiddenArts: project.hiddenArts, cardIndex: project.cardIndex, images, cards: project.cards.map(c => ({ id: c.id, name: c.name, rarity: c.rarity || "", qty: c.qty == null ? 1 : c.qty, notes: c.notes || "", front: D(c.front), back: D(c.back) })) };
   }
   function saveProject() { saveFile(`layris-${slugify(project.title)}.json`, new Blob([JSON.stringify(projectData())], { type: "application/json" })); }
   $("#loadProject").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { loadProjectData(JSON.parse(rd.result)); toast("Projet ouvert"); } catch (err) { console.error(err); toast("Fichier de projet illisible"); } }; rd.readAsText(f); e.target.value = ""; });
@@ -743,15 +859,15 @@
   function idbGet(key) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction("projects", "readonly"); const g = tx.objectStore("projects").get(key); g.onsuccess = () => res(g.result); g.onerror = () => rej(g.error); })); }
   function idbSet(key, value) { return idb().then(db => new Promise((res, rej) => { const tx = db.transaction("projects", "readwrite"); tx.objectStore("projects").put(value, key); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); })); }
   let saveTimer = null;
-  function autosave() { clearTimeout(saveTimer); { const s0 = $("#saveState"); if (s0 && s0.dataset.st === "ok") s0.dataset.st = "busy"; } saveTimer = setTimeout(async () => { const n = project.cards.length; const sv = $("#saveState"), stamp = () => { sv.dataset.st = "ok"; sv.textContent = "Enregistré"; sv.title = `Enregistré sur cet appareil · ${n} carte${n > 1 ? "s" : ""} · ` + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }; try { await idbSet("atelier", projectData(2400, 0.95)); stamp(); return; } catch (e) {} try { localStorage.setItem("prisme-project", JSON.stringify(projectData(1000, 0.82))); stamp(); } catch (e) { sv.dataset.st = "err"; sv.textContent = "Non enregistré"; sv.title = "Projet trop lourd pour la sauvegarde automatique : utilise Exporter → Enregistrer le projet"; } }, 800); }
-  function loadProjectData(d) {
+  function autosave() { clearTimeout(saveTimer); { const s0 = $("#saveState"); if (s0 && s0.dataset.st === "ok") s0.dataset.st = "busy"; } let tries = 0; const run = async () => { /* the save waits for a pause of the pointer, and the pictures are encoded without holding the page */ if (performance.now() - AN.gest < 400 && tries++ < 10) { saveTimer = setTimeout(run, 400); return; } try { await encodeWarm(2400, 0.95); } catch (e) {} const n = project.cards.length; const sv = $("#saveState"), stamp = () => { sv.dataset.st = "ok"; sv.textContent = "Enregistré"; sv.title = `Enregistré sur cet appareil · ${n} carte${n > 1 ? "s" : ""} · ` + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }; try { await idbSet("atelier", projectData(2400, 0.95)); stamp(); return; } catch (e) {} try { localStorage.setItem("prisme-project", JSON.stringify(projectData(1000, 0.82))); stamp(); } catch (e) { sv.dataset.st = "err"; sv.textContent = "Non enregistré"; sv.title = "La sauvegarde automatique a échoué (stockage du navigateur plein ou refusé) : utilise Exporter → Enregistrer le projet pour garder ton travail"; } }; saveTimer = setTimeout(run, 800); }
+  function loadProjectData(d, keepPage) {
     history.muted = true;
-    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; project.grain = d.grain ?? 50; Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
+    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; project.grain = d.grain ?? 50; project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; /* a save from before the switches had the texture on both faces */ Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
     for (const doc of allDocs()) for (const l of doc.layers) for (const g of [R, RB, T, PK]) if (g) g.drop(l.id);
     const cardsData = d.cards && d.cards.length ? d.cards : [{ name: "Carte 1", front: d.front, back: d.back }];
     const imgCache = new Map(); const getImg = url => { if (!imgCache.has(url)) imgCache.set(url, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; })); return imgCache.get(url); };
     let pending = 0, finished = false; const toRegen = [];
-    const finish = () => { if (finished) return; finished = true; history.muted = false; history.stack = []; history.idx = -1; for (const c of project.cards) { c.thumb = ""; c.pre = null; } refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(true); ui.dirty = true; commit(); };
+    const finish = () => { if (finished) return; finished = true; history.muted = false; history.stack = []; history.idx = -1; for (const c of project.cards) { c.thumb = ""; c.pre = null; } refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(true); if (ui.page === "accueil") renderHome(); emptySync(); ui.dirty = true; commit(); };
     const done = () => { if (--pending <= 0) finish(); };
     project.cards = cardsData.map((cd, ci) => {
       const card = { id: cd.id || uid(), name: cd.name || "Carte " + (ci + 1), rarity: cd.rarity || "", qty: cd.qty == null ? 1 : Math.max(0, cd.qty | 0), notes: cd.notes || "", thumb: "", pre: null, front: { id: "front", layers: [], stock: (cd.front && cd.front.stock) || "#f6f3ec", fill: (cd.front && cd.front.fill) || "", coat: 0.6 }, back: { id: "back", layers: [], stock: (cd.back && cd.back.stock) || "#f6f3ec", fill: (cd.back && cd.back.fill) || "", coat: 0.6 } };
@@ -772,7 +888,7 @@
     for (const l of toRegen) regen(l);
     $("#packTitle").value = project.pack.title; $("#packSub").value = project.pack.sub; $("#packsPerBox").value = project.pack.packs; $("#cardsPerPack").value = project.pack.cards; $("#boxColor").value = project.pack.boxColor; $("#packFinish").value = PRESET_BY_ID[project.pack.finish] ? project.pack.finish : "h-oil"; $("#boosterW").value = project.pack.boosterW; $("#boosterH").value = project.pack.boosterH; $("#crimp").value = project.pack.crimp; $("#fin").value = project.pack.fin; $("#boxW").value = project.dieline.boxW; $("#boxH").value = project.dieline.boxH; $("#boxD").value = project.dieline.boxD;
     $("#impSheet").value = project.impose.sheet; $("#impWhat").value = project.impose.what; $("#impCopies").value = project.impose.copies; $("#impBack").checked = !!project.impose.back;
-    syncGlobalsToUI(); ui.selDoc = "front"; ui.selId = project.front.layers[project.front.layers.length - 1]?.id || null; ui.face = "front"; flipEl.style.setProperty("--flip", "0deg"); for (const b of $$("[data-face]")) b.setAttribute("aria-pressed", String(b.dataset.face === "front")); applyFormat(); renderFormats(); renderDielineOpts(); if (ui.page !== "atelier") setPage("atelier"); if (pending === 0) finish();
+    syncGlobalsToUI(); ui.selDoc = "front"; ui.selId = project.front.layers[project.front.layers.length - 1]?.id || null; ui.face = "front"; flipEl.style.setProperty("--flip", "0deg"); for (const b of $$("[data-face]")) b.setAttribute("aria-pressed", String(b.dataset.face === "front")); applyFormat(); renderFormats(); renderDielineOpts(); if (!keepPage && ui.page !== "atelier") setPage("atelier"); if (ui.page === "accueil") renderHome(); if (pending === 0) finish();
   }
 
   /* ---- boot ---- */
@@ -786,7 +902,7 @@
   function defaultProject() { ensureBackLayer(); ui.selDoc = "front"; ui.selId = null; syncGlobalsToUI(); applyFormat(); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); }
   (async () => {
     await null; let restored = false;
-    if (!params.get("fresh")) { try { let d = await idbGet("atelier").catch(() => null); if (!d) { const saved = localStorage.getItem("prisme-project"); if (saved) d = JSON.parse(saved); } if (d && ((d.version === 4 && d.cards && d.cards.length) || (d.version === 3 && d.front && d.front.layers.length))) { loadProjectData(d); restored = true; } } catch (e) { console.warn(e); } }
+    if (!params.get("fresh")) { try { let d = await idbGet("atelier").catch(() => null); if (!d) { const saved = localStorage.getItem("prisme-project"); if (saved) d = JSON.parse(saved); } if (d && ((d.version === 4 && d.cards && d.cards.length) || (d.version === 3 && d.front && d.front.layers.length))) { loadProjectData(d, true); restored = true; } } catch (e) { console.warn(e); } }
     if (!restored) defaultProject();
   })();
   applyZoom(); updateUndo(); requestAnimationFrame(frame);
@@ -807,4 +923,4 @@
     $("#reliefPaint").addEventListener("click", () => openMaskEditor("relief"));
     mlSync();
   }
-  window.Layrys = window.Prisme = { shimmer, setCard, declineRarities, newCard, openMaskEditor, toggleCompare, toggleProof, exportVideo, exportImposition, exportPdf, preflightItems, renderSeries, setLight, LIGHTS, project, ui, PRESETS, FORMATS, sel, applyPreset, setPage, setFace, addImageLayer, snapshotDoc, exportPrintFiles, currentDieline, selectFormat, commit };
+  window.Layrys = window.Prisme = { setPerf, perfFeed, anBusy, anFlush, shimmer, setCard, declineRarities, newCard, openMaskEditor, toggleCompare, toggleProof, exportVideo, exportImposition, exportPdf, preflightItems, renderSeries, setLight, LIGHTS, project, ui, PRESETS, FORMATS, sel, applyPreset, setPage, setFace, addImageLayer, snapshotDoc, exportPrintFiles, currentDieline, selectFormat, commit };

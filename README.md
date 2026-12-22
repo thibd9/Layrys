@@ -4,23 +4,29 @@ Application web d'une seule page pour préparer des cartes à collectionner (TCG
 
 Tout tourne dans le navigateur, sans serveur. Le travail est enregistré sur l'appareil.
 
-## Parcours
+## Espaces de travail
 
-1. **Format** : cinq formats (TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
-2. **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte. « Image améliorée » renforce la netteté à l'écran et dans les fichiers d'impression, sans toucher au fichier d'origine.
-3. **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent sous la carte.
-4. **Série** : la liste des cartes du jeu, à lire et modifier en place (nom, rareté, exemplaires à imprimer, état), avec en option le tirage en boosters et la planche d'imposition.
-5. **Impression** : plans de découpe, contrôle avant impression, export.
+Quatre espaces dans la barre latérale, sans ordre imposé. Les pages d'un espace sont des onglets en haut de la page ; l'app retient le dernier onglet ouvert.
 
-Pour présenter :
+**Carte**
+
+- **Format** : cinq formats (TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
+- **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte. « Image améliorée » renforce la netteté à l'écran et dans les fichiers d'impression, sans toucher au fichier d'origine.
+- **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent sous la carte.
+- **Cadre et texte** : option pour ajouter une bordure, un nom, des textes.
+
+**Série** : la liste des cartes du jeu, à lire et modifier en place (nom, rareté, exemplaires à imprimer, état), avec en option le tirage en boosters et la planche d'imposition.
+
+**Impression** : plans de découpe, contrôle avant impression, export.
+
+**Présenter**
 
 - **Maquettes** : booster, display, slab gradé (étiquette LAYRIS par défaut), cadre, classeur, en 3D.
-
-En dehors du parcours :
-
 - **Studio** : 26 mouvements de présentation (une carte, plusieurs cartes, deck, mouvement personnalisé par poses), choix des cartes sur scène, enchaînements, décors, quatre types de sol, 12 effets, export vidéo et image.
-- **Cadre et texte** : option pour ajouter une bordure, un nom, des textes.
-- **Guide** : tutoriel complet à suivre en manipulant (7 chapitres, 29 étapes, de la carte vide aux fichiers pour l'imprimeur puis à la présentation), avec pause, reprise et accès direct à un chapitre ; repères d'une carte réussie.
+
+Et aussi :
+
+- **Guide** : tutoriel complet à suivre en manipulant (7 chapitres, 29 gestes, de la carte vide aux fichiers pour l'imprimeur puis à la présentation), avec pause, reprise et accès direct à un chapitre ; repères d'une carte réussie.
 
 ## Lancer
 
@@ -54,6 +60,14 @@ node tools/smoke.js
 
 Ouvre `index.html` dans Chromium sans écran (Playwright requis) et vérifie les pages, les finitions, les exports, la réouverture d'une série enregistrée, et trois garde-fous sur le coût de l'ouverture : pas de gel de plus de 4 s, moins de 150 Mo de mémoire, aucun rendu quand l'app est au repos.
 
+Garde-fous de fluidité, mesurés en rendu logiciel (plusieurs fois plus lent qu'une carte graphique) : chaque page revient au repos puis ne dessine plus rien, aucune arrivée sur une page ne bloque plus de 1,2 s (4 s pour les maquettes), incliner la carte ne déclenche aucune tâche de plus de 150 ms, l'analyse d'une image avance par tranches de moins de 450 ms.
+
+```bash
+node tools/perf.js
+```
+
+Mesure page par page : délai avant de pouvoir agir, tâches longues, durée des images pendant le geste type, rendus par seconde au repos, mémoire. `node tools/perf.js <index.html> <nom>` mesure une autre version pour comparer ; `PERF_MODE=quality` ou `PERF_MODE=fluid` force le réglage Fluidité.
+
 ## Organisation des sources
 
 | Fichier | Rôle |
@@ -66,7 +80,7 @@ Ouvre `index.html` dans Chromium sans écran (Playwright requis) et vérifie les
 | `vendor/three.min.js` | three.js r149 (licence MIT, voir `vendor/THREE-LICENSE`), inclus tel quel dans la page |
 | `studio.js` | scène d'animation et export vidéo |
 | `create.js`, `help.js`, `stack.js`, `tour.js`, `gallery.js` | cadre et texte, aides, pile de calques, guide, bibliothèque |
-| `home.js` | accueil (carte rendue en direct, parcours, outils, cartes de la série) et barre latérale |
+| `home.js` | accueil (carte rendue en direct, les quatre espaces, cartes de la série) et barre latérale |
 | `dielines.js`, `pdf.js`, `print.js` | plans de découpe et fichiers d'impression |
 
 Les dossiers `src/v7`, `src/v10`, `src/v11` contiennent d'anciennes versions dont `gen_body.py` reprend encore des fragments.

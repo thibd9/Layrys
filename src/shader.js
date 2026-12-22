@@ -250,12 +250,13 @@ void main(){
   vec3 N0=vec3(0.,0.,1.);
   vec3 lightCol=vec3(1.+0.12*uWarm, 1.-0.04*abs(uWarm), 1.-0.28*uWarm);
   if(uCoat==1){ vec3 Np=N0; float pg=0., pl=0.;
-    /* card stock grain: the fibres shade the print a little (the side turned away from the lamp is darker) and break up the glare. It fades out when a fibre
+    /* card stock grain: the fibres shade the print a little (the side turned away from the lamp is darker, the side turned to it catches a little light, which is what
+       shows on a dark print such as the back of a card) and break up the glare. It fades out when a fibre
        gets smaller than a pixel, so that small pictures of the card stay clean */
     if(uGrain>0.){ vec2 q=pc*uGrainMM; float ppm=1./max(fwidth(q.y),1e-5); float fade=smoothstep(3.4,7.5,ppm);
       if(fade>0.){ float h0=paperH(q); vec2 gr=vec2(paperH(q+vec2(0.12,0.))-h0, paperH(q+vec2(0.,0.12))-h0)/0.12; float k=uGrain*fade;
         Np=normalize(vec3(-gr*0.3*k,1.)); float sh=dot(gr,normalize(L.xy+vec2(1e-4)));
-        pg=clamp(k*(0.06*(0.55-h0)+0.11*sh)+k*0.02,0.,0.3); } }
+        float sg=k*(0.06*(0.55-h0)+0.11*sh); pg=clamp(sg+k*0.02,0.,0.3); pl=clamp(-sg,0.,0.25)*0.5; } }
     float n0h=max(dot(Np,H),0.); float ndv=max(dot(N0,V),0.); float g=(ggx(n0h,mix(0.07,0.36,uLightSoft))*0.28*mix(1.,0.5,uLightSoft)+ggx(n0h,mix(0.17,0.55,uLightSoft))*0.07)*(1.+1.4*pow(1.-ndv,4.)); float fres=pow(1.-ndv,3.)*0.15; vec3 cc=lightCol*(g*uGlare+fres*uGlare*0.5+pl);
     /* the window on the whole card: two blurred panes that slide with the tilt and can leave the card. A veil over the print (see the blending of this pass),
        not light added to it. The crisp bands are kept for varnished zones, which are the only mirror-like surface of a card */

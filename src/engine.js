@@ -1,7 +1,7 @@
   /* how much the illustration is sharpened on screen and in the print files (0 = as imported). Set by the Image améliorée switch */
   let IMG_SHARP = 0.7;
   /* grain of the card stock, 0 to 1, already weighted by the film that covers it. Set by the Format step. Only the two faces of a card have it */
-  let PAPER_GRAIN = 0.5;
+  let PAPER_GRAIN = 0.5; const PAPER_ON = [1, 1]; /* the texture of the card stock, recto and verso */
   /* ================= Engine: WebGL contexts, image analysis, procedural layers ================= */
   function cv(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true })]; }
   function rr(x, X, Y, w, h, r) { r = Math.min(r, w / 2, h / 2); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -29,7 +29,7 @@
     function use(vals) {
       const key = whole ? "*" : vals.join(","); let p = progs.get(key);
       if (!p) { try { p = link(whole ? FRAG : specialise(vals)); } catch (e) { if (whole) throw e; whole = true; console.warn("Layris : programme de carte complet utilisé", e); return use(vals); } /* a driver that refuses a specialised program gets the whole one */
-        progs.set(key, p); if (progs.size > 64) { let old = null, ok = null; for (const [k, q] of progs) if (q !== cur && (!old || q.t < old.t)) { old = q; ok = k; } if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } cur = null; }
+        progs.set(key, p); if (progs.size > 64) { let old = null, ok = null; for (const [k, q] of progs) if (q !== p && q !== cur && (!old || q.t < old.t)) { old = q; ok = k; } /* never the program just built: it has not been used yet, so it looked like the oldest */ if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } cur = null; }
       p.t = ++tick; if (cur !== p) { gl.useProgram(p.prog); cur = p; U = p.U; }
     }
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
@@ -43,7 +43,9 @@
     function ensure(layer) {
       let c = cache.get(layer.id);
       if (!c) { c = { t: [mkTex(), mkTex(), mkTex(), mkTex(), mkTex(), mkTex()], version: -1, mv: -1, dv: -1, rv: -1 }; cache.set(layer.id, c); }
-      if (c.version !== layer.version) { gl.activeTexture(gl.TEXTURE0); upload(c.t[0], layer.src); gl.activeTexture(gl.TEXTURE2); upload(c.t[2], layer.analysis.canvas); gl.activeTexture(gl.TEXTURE3); upload(c.t[3], layer.analysis.canvas2); c.version = layer.version; }
+      /* a new version of a layer rarely changes its three pictures: trying a finish only changes one channel of the analysis. Each texture is sent again only when its own picture
+         is another one (the pictures of a layer are never redrawn in place: a change makes a new canvas) */
+      if (c.version !== layer.version || c.ar !== (layer.analysis.rev | 0)) { const a = layer.analysis; c.ar = a.rev | 0; if (c.s0 !== layer.src) { gl.activeTexture(gl.TEXTURE0); upload(c.t[0], layer.src); c.s0 = layer.src; } if (c.s2 !== a.canvas) { gl.activeTexture(gl.TEXTURE2); upload(c.t[2], a.canvas); c.s2 = a.canvas; } if (c.s3 !== a.canvas2) { gl.activeTexture(gl.TEXTURE3); upload(c.t[3], a.canvas2); c.s3 = a.canvas2; } c.version = layer.version; }
       if (c.mv !== layer.maskVersion && layer.maskImg) { if (layer.maskImg.dataset) layer.maskImg.dataset.v = String(layer.maskVersion); gl.activeTexture(gl.TEXTURE1); upload(c.t[1], layer.maskImg); c.mv = layer.maskVersion; }
       if (c.dv !== layer.depthVersion && layer.depthImg) { gl.activeTexture(gl.TEXTURE4); upload(c.t[4], layer.depthImg); c.dv = layer.depthVersion; }
       if (layer.reliefImg && c.rv !== (layer.reliefVersion || 0)) { gl.activeTexture(gl.TEXTURE5); upload(c.t[5], layer.reliefImg); c.rv = layer.reliefVersion || 0; }
@@ -86,7 +88,7 @@
         ensure(layer); setLayer(layer, o, view, o.aspect); setBlend(o.blendOverride || layer.blend);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      const grain = o.grain != null ? o.grain : ((doc.id === "front" || doc.id === "back") ? PAPER_GRAIN * (doc.id === "back" ? 1.15 : 1) : 0);
+      const grain = o.grain != null ? o.grain : doc.id === "front" ? PAPER_GRAIN * PAPER_ON[0] : doc.id === "back" ? PAPER_GRAIN * 1.15 * PAPER_ON[1] : 0;
       if (((doc.coat || 0) > 0 || (o.beams || 0) > 0 || grain > 0) && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat || 0); f1("uGrain", grain); f1("uGrainMM", o.aspect > 0 ? fmtDims().h : 88); f1("uBeams", o.beams || 0); /* window light: a matte card still shows it, fainter */ f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* light is added (alpha 0); the window bands veil the print (alpha > 0) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
     return { gl, canvas, renderDoc, drop, cache };
@@ -99,8 +101,48 @@
   function boxBlur(a, W, H, R) {
     R = Math.max(1, Math.round(R)); const tmp = new Float32Array(W * H), out = new Float32Array(W * H);
     for (let y = 0; y < H; y++) { const o = y * W; let s = 0, c = 0; for (let x = 0; x <= Math.min(R, W - 1); x++) { s += a[o + x]; c++; } for (let x = 0; x < W; x++) { tmp[o + x] = s / c; const add = x + R + 1, rem = x - R; if (add < W) { s += a[o + add]; c++; } if (rem >= 0) { s -= a[o + rem]; c--; } } }
-    for (let x = 0; x < W; x++) { let s = 0, c = 0; for (let y = 0; y <= Math.min(R, H - 1); y++) { s += tmp[y * W + x]; c++; } for (let y = 0; y < H; y++) { out[y * W + x] = s / c; const add = y + R + 1, rem = y - R; if (add < H) { s += tmp[add * W + x]; c++; } if (rem >= 0) { s -= tmp[rem * W + x]; c--; } } }
+    /* the vertical pass keeps one running sum per column and walks the rows in memory order: the same result as a walk down each column, several times faster */
+    const col = new Float64Array(W); let c = 0; for (let y = 0; y <= Math.min(R, H - 1); y++) { const o = y * W; for (let x = 0; x < W; x++) col[x] += tmp[o + x]; c++; }
+    for (let y = 0; y < H; y++) { const o = y * W, k = 1 / c; for (let x = 0; x < W; x++) out[o + x] = col[x] * k; const add = y + R + 1, rem = y - R; if (add < H) { const oa = add * W; for (let x = 0; x < W; x++) col[x] += tmp[oa + x]; c++; } if (rem >= 0) { const or = rem * W; for (let x = 0; x < W; x++) col[x] -= tmp[or + x]; c--; } }
     return out;
+  }
+  /* a gaussian blur of a one-channel picture, sigma in pixels: a few passes of a three-tap kernel when it is small, three box blurs otherwise.
+     It replaces the blur filter of the 2D canvas, which redrew and read back the whole picture for each blur */
+  function tap3(a, W, H, e) {
+    const n = W * H, t = new Float32Array(n), o = new Float32Array(n), m = 1 - 2 * e;
+    for (let y = 0; y < H; y++) { const r = y * W; t[r] = a[r] * (m + e) + a[r + 1] * e; for (let x = 1; x < W - 1; x++) t[r + x] = a[r + x] * m + (a[r + x - 1] + a[r + x + 1]) * e; t[r + W - 1] = a[r + W - 1] * (m + e) + a[r + W - 2] * e; }
+    for (let x = 0; x < W; x++) { o[x] = t[x] * (m + e) + t[x + W] * e; o[n - W + x] = t[n - W + x] * (m + e) + t[n - 2 * W + x] * e; }
+    for (let y = 1; y < H - 1; y++) { const r = y * W; for (let x = 0; x < W; x++) o[r + x] = t[r + x] * m + (t[r + x - W] + t[r + x + W]) * e; }
+    return o;
+  }
+  function gaussLum(L, W, H, sg) {
+    if (!(sg > 0.05) || W < 3 || H < 3) return L; const v = sg * sg;
+    if (sg < 1.35) { const k = Math.max(1, Math.ceil(v / 0.6)); let o = L; for (let i = 0; i < k; i++) o = tap3(o, W, H, v / (2 * k)); return o; }
+    /* three boxes of radius r have a variance of r(r+1): the radii are chosen so that the sum comes closest to sigma squared */
+    let r = Math.max(1, Math.floor((Math.sqrt(1 + 4 * v) - 1) / 2)); const lo = r * (r + 1), hi = (r + 1) * (r + 2), up = Math.max(0, Math.min(3, Math.round((v - lo) * 3 / (hi - lo))));
+    let o = L; for (let i = 0; i < 3; i++) o = boxBlur(o, W, H, i < up ? r + 1 : r); return o;
+  }
+  /* the same blur, one pass per step */
+  function* gaussLumG(L, W, H, sg) {
+    if (!(sg >= 1.35) || W < 3 || H < 3) return gaussLum(L, W, H, sg); const v = sg * sg;
+    let r = Math.max(1, Math.floor((Math.sqrt(1 + 4 * v) - 1) / 2)); const lo = r * (r + 1), hi = (r + 1) * (r + 2), up = Math.max(0, Math.min(3, Math.round((v - lo) * 3 / (hi - lo))));
+    let o = L; for (let i = 0; i < 3; i++) { o = boxBlur(o, W, H, i < up ? r + 1 : r); yield 1; } return o;
+  }
+  /* the guided filter worked out on a picture s times smaller, its two coefficients brought back to full size: the border still snaps to the contours of the
+     full-size guide, for a fraction of the work */
+  function shrink(a, W, H, s, w, h) { const o = new Float32Array(w * h); for (let y = 0; y < h; y++) { const y0 = y * s, y1 = Math.min(H, y0 + s); for (let x = 0; x < w; x++) { const x0 = x * s, x1 = Math.min(W, x0 + s); let t = 0; for (let yy = y0; yy < y1; yy++) { const r = yy * W; for (let xx = x0; xx < x1; xx++) t += a[r + xx]; } o[y * w + x] = t / ((y1 - y0) * (x1 - x0)); } } return o; }
+  function guidedFast(I, p, W, H, r, eps, s) {
+    if (s < 2 || W < 256 || r / s < 2) return guided(I, p, W, H, r, eps);
+    const w = Math.ceil(W / s), h = Math.ceil(H / s), n = w * h, Il = shrink(I, W, H, s, w, h), pl = shrink(p, W, H, s, w, h), rr = Math.max(1, Math.round(r / s));
+    const Ip = new Float32Array(n), II = new Float32Array(n); for (let i = 0; i < n; i++) { Ip[i] = Il[i] * pl[i]; II[i] = Il[i] * Il[i]; }
+    const mI = boxBlur(Il, w, h, rr), mp = boxBlur(pl, w, h, rr), mIp = boxBlur(Ip, w, h, rr), mII = boxBlur(II, w, h, rr), a = new Float32Array(n), b = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const v = mII[i] - mI[i] * mI[i], c = mIp[i] - mI[i] * mp[i]; a[i] = c / (v + eps); b[i] = mp[i] - a[i] * mI[i]; }
+    const ma = boxBlur(a, w, h, rr), mb = boxBlur(b, w, h, rr), q = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) { const fy = Math.min(h - 1, Math.max(0, (y + 0.5) / s - 0.5)), y0 = Math.min(h - 2 < 0 ? 0 : h - 2, Math.floor(fy)), ty = h > 1 ? fy - y0 : 0, r0 = y0 * w, r1 = (h > 1 ? y0 + 1 : y0) * w, o = y * W;
+      for (let x = 0; x < W; x++) { const fx = Math.min(w - 1, Math.max(0, (x + 0.5) / s - 0.5)), x0 = Math.min(w - 2 < 0 ? 0 : w - 2, Math.floor(fx)), tx = w > 1 ? fx - x0 : 0, x1 = w > 1 ? x0 + 1 : x0;
+        const A = (ma[r0 + x0] * (1 - tx) + ma[r0 + x1] * tx) * (1 - ty) + (ma[r1 + x0] * (1 - tx) + ma[r1 + x1] * tx) * ty, B = (mb[r0 + x0] * (1 - tx) + mb[r0 + x1] * tx) * (1 - ty) + (mb[r1 + x0] * (1 - tx) + mb[r1 + x1] * tx) * ty;
+        q[o + x] = Math.min(1, Math.max(0, A * I[o + x] + B)); } }
+    return q;
   }
   /* guided filter: the mask p is smoothed, but its border snaps to the contours of the guide image I */
   function guided(I, p, W, H, r, eps) {
@@ -111,20 +153,26 @@
   }
   function sobel(A, W, H) { const E = new Float32Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; const gx = -A[i-W-1] - 2*A[i-1] - A[i+W-1] + A[i-W+1] + 2*A[i+1] + A[i+W+1]; const gy = -A[i-W-1] - 2*A[i-W] - A[i-W+1] + A[i+W-1] + 2*A[i+W] + A[i+W+1]; E[i] = Math.sqrt(gx * gx + gy * gy); } return E; }
   /* The image cut along its own contours into closed regions (labels per pixel). Contour pixels and specks join the nearest region. */
-  function segmentRegions(px, w, h, tol) {
-    const n = w * h, ch = [0, 1, 2].map(c => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = px[i * 4 + c] / 255; return boxBlur(a, w, h, 1); }), G = new Float32Array(n);
+  /* The analysis of a picture is a second of work or more on a modest machine. Its long functions are written as sequences of steps (each "yield" ends a step of a few
+     hundredths of a second): the app runs them between two frames, so the page never freezes while a picture is prepared. runSync runs all the steps at once, for the
+     few places that need the result right away. */
+  function runSync(g) { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+  function segChan(px, n, c, w, h) { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = px[i * 4 + c] / 255; return boxBlur(a, w, h, 1); }
+  function segmentRegions(px, w, h, tol) { return runSync(segmentRegionsG(px, w, h, tol)); }
+  function* segmentRegionsG(px, w, h, tol) {
+    const n = w * h, ch = [], G = new Float32Array(n); for (let c = 0; c < 3; c++) { ch.push(segChan(px, n, c, w, h)); yield 2; }
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; let g = 0; for (const a of ch) { const gx = a[i + 1] - a[i - 1], gy = a[i + w] - a[i - w], m = gx * gx + gy * gy; if (m > g) g = m; } G[i] = Math.sqrt(g); }
     const smp = new Float32Array(Math.ceil(n / 11)); for (let i = 0, k = 0; i < n; i += 11) smp[k++] = G[i]; smp.sort(); const thr = Math.max(0.012, smp[Math.floor(smp.length * 0.97)] * (0.1 + tol * 1.5));
-    const lab = new Int32Array(n).fill(-1), q = new Int32Array(n); let count = 0;
+    yield 3; const lab = new Int32Array(n).fill(-1), q = new Int32Array(n); let count = 0;
     for (let s = 0; s < n; s++) { if (lab[s] !== -1 || G[s] > thr) continue; let qh = 0, qt = 0; q[qt++] = s; lab[s] = count; while (qh < qt) { const i = q[qh++], x = i % w; if (x > 0 && lab[i - 1] === -1 && G[i - 1] <= thr) { lab[i - 1] = count; q[qt++] = i - 1; } if (x < w - 1 && lab[i + 1] === -1 && G[i + 1] <= thr) { lab[i + 1] = count; q[qt++] = i + 1; } if (i >= w && lab[i - w] === -1 && G[i - w] <= thr) { lab[i - w] = count; q[qt++] = i - w; } if (i < n - w && lab[i + w] === -1 && G[i + w] <= thr) { lab[i + w] = count; q[qt++] = i + w; } }
       if (qt < 90) { for (let k = 0; k < qt; k++) lab[q[k]] = -2; } else count++; }
-    let qh = 0, qt = 0; for (let i = 0; i < n; i++) if (lab[i] >= 0) q[qt++] = i;
+    yield 4; let qh = 0, qt = 0; for (let i = 0; i < n; i++) if (lab[i] >= 0) q[qt++] = i;
     while (qh < qt) { const i = q[qh++], x = i % w, L = lab[i]; if (x > 0 && lab[i - 1] < 0) { lab[i - 1] = L; q[qt++] = i - 1; } if (x < w - 1 && lab[i + 1] < 0) { lab[i + 1] = L; q[qt++] = i + 1; } if (i >= w && lab[i - w] < 0) { lab[i - w] = L; q[qt++] = i - w; } if (i < n - w && lab[i + w] < 0) { lab[i + w] = L; q[qt++] = i + w; } }
     return { lab, count };
   }
   /* Subject of an illustration. Two colour models (subject, background) start from where each usually is: the background along the top and the upper sides,
      the subject around the centre. They are re-estimated a few times from their own result. A figure cut by the bottom edge stays a subject. */
-  function subjectSaliency(d0, W, H, L) {
+  function* subjectSaliencyG(d0, W, H, L) {
     const w = 168, h = Math.max(32, Math.round(w * H / W)), n = w * h, Q = 12, NB = Q * Q * Q; const bin = new Int16Array(n), lum = new Float32Array(n), prior = new Float32Array(n), seedB = new Uint8Array(n), seedF = new Uint8Array(n);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let r = 0, g = 0, b = 0; for (let k = 0; k < 4; k++) { const sx = Math.min(W - 1, Math.floor((x + 0.25 + 0.5 * (k & 1)) * W / w)), sy = Math.min(H - 1, Math.floor((y + 0.25 + 0.5 * (k >> 1)) * H / h)), j = (sy * W + sx) * 4; r += d0[j]; g += d0[j + 1]; b += d0[j + 2]; }
@@ -132,7 +180,7 @@
       const u = x / (w - 1), v = y / (h - 1), dx = (u - 0.5) / 0.34, dy = (v - 0.56) / (v > 0.56 ? 0.75 : 0.4); prior[i] = 0.12 + 0.76 * Math.exp(-0.5 * (dx * dx + dy * dy));
       if (v < 0.07 || ((u < 0.06 || u > 0.94) && v < 0.6)) seedB[i] = 1; const ex = (u - 0.5) / 0.19, ey = (v - 0.55) / 0.27; if (ex * ex + ey * ey < 1) seedF[i] = 1;
     }
-    let prob = new Float32Array(n); for (let i = 0; i < n; i++) prob[i] = seedB[i] ? 0.06 : seedF[i] ? 0.92 : prior[i];
+    yield 5; let prob = new Float32Array(n); for (let i = 0; i < n; i++) prob[i] = seedB[i] ? 0.06 : seedF[i] ? 0.92 : prior[i];
     const Hf = new Float32Array(NB), Hb = new Float32Array(NB), Sf = new Float32Array(NB), Sb = new Float32Array(NB);
     const smooth = (A, O) => { for (let r = 0; r < Q; r++) for (let g = 0; g < Q; g++) for (let b = 0; b < Q; b++) { const i = (r * Q + g) * Q + b; let s = A[i] * 0.4; if (r > 0) s += A[i - Q * Q] * 0.1; if (r < Q - 1) s += A[i + Q * Q] * 0.1; if (g > 0) s += A[i - Q] * 0.1; if (g < Q - 1) s += A[i + Q] * 0.1; if (b > 0) s += A[i - 1] * 0.1; if (b < Q - 1) s += A[i + 1] * 0.1; O[i] = s; } };
     for (let it = 0; it < 5; it++) {
@@ -141,7 +189,7 @@
       prob = guided(lum, boxBlur(next, w, h, 1), w, h, 4, 0.002);
     }
     /* clean up: keep the large pieces and the one at the centre, close the holes */
-    const fg = new Uint8Array(n); for (let i = 0; i < n; i++) fg[i] = prob[i] > 0.5 ? 1 : 0; const q = new Int32Array(n), seen = new Uint8Array(n);
+    yield 6; const fg = new Uint8Array(n); for (let i = 0; i < n; i++) fg[i] = prob[i] > 0.5 ? 1 : 0; const q = new Int32Array(n), seen = new Uint8Array(n);
     const flood = (start, val) => { let qh = 0, qt = 0; q[qt++] = start; seen[start] = 1; let centre = false, border = false; while (qh < qt) { const i = q[qh++], x = i % w, y = (i / w) | 0; if (seedF[i]) centre = true; if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true; const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]; for (const t of nb) if (t >= 0 && !seen[t] && fg[t] === val) { seen[t] = 1; q[qt++] = t; } } return [qt, centre, border]; };
     for (let i = 0; i < n; i++) if (fg[i] && !seen[i]) { const [cnt, centre] = flood(i, 1); if (cnt < n * 0.02 && !centre) for (let k = 0; k < cnt; k++) fg[q[k]] = 0; }
     seen.fill(0); for (let i = 0; i < n; i++) if (!fg[i] && !seen[i]) { const [cnt, , border] = flood(i, 0); if (!border && cnt < n * 0.05) for (let k = 0; k < cnt; k++) fg[q[k]] = 1; }
@@ -149,21 +197,21 @@
     /* back to full size, then the border is snapped to the contours of the image */
     const soft = boxBlur(Float32Array.from(fg), w, h, 1), up = new Float32Array(W * H);
     for (let y = 0; y < H; y++) { const fy = Math.min(h - 1.001, Math.max(0, (y + 0.5) * h / H - 0.5)), y0 = Math.floor(fy), ty = fy - y0; for (let x = 0; x < W; x++) { const fx = Math.min(w - 1.001, Math.max(0, (x + 0.5) * w / W - 0.5)), x0 = Math.floor(fx), tx = fx - x0, i = y0 * w + x0; up[y * W + x] = (soft[i] * (1 - tx) + soft[i + 1] * tx) * (1 - ty) + (soft[i + w] * (1 - tx) + soft[i + w + 1] * tx) * ty; } }
-    const N = W * H, g = guided(L, up, W, H, Math.max(5, Math.round(W / 64)), 0.0009), matte = new Uint8Array(N); for (let i = 0; i < N; i++) matte[i] = g[i] > 0.5 ? 1 : 0;
+    yield 7; const N = W * H, g = guidedFast(L, up, W, H, Math.max(5, Math.round(W / 64)), 0.0009, W >= 900 ? 4 : W >= 600 ? 3 : 2), matte = new Uint8Array(N); for (let i = 0; i < N; i++) matte[i] = g[i] > 0.5 ? 1 : 0; yield 8;
     /* Detail. The rough silhouette above only says where the subject is. Its outline comes from the image itself: each closed region goes wholly to the subject
        or to the background, so strands of hair, fingers and folds keep their true edge. A large region the silhouette cuts in two keeps the rough outline. */
-    const R = segmentRegions(d0, W, H, 0.12), cnt = R.count, sum = new Float32Array(cnt), area = new Float32Array(cnt), edge = new Float32Array(cnt);
+    const R = yield* segmentRegionsG(d0, W, H, 0.12), cnt = R.count, sum = new Float32Array(cnt), area = new Float32Array(cnt), edge = new Float32Array(cnt);
     for (let i = 0; i < N; i++) { const l = R.lab[i]; if (l < 0) continue; sum[l] += up[i]; area[l]++; }
     for (let x = 0; x < W; x++) { const l = R.lab[x]; if (l >= 0) edge[l]++; } for (let y = 0; y < H * 0.7; y++) { const a = R.lab[y * W], b = R.lab[y * W + W - 1]; if (a >= 0) edge[a]++; if (b >= 0) edge[b]++; }
     const on = new Uint8Array(cnt), mixed = new Uint8Array(cnt);
     for (let k = 0; k < cnt; k++) { const m = sum[k] / Math.max(1, area[k]), touch = Math.min(1, edge[k] / (2.2 * Math.sqrt(area[k]) + 1)); on[k] = m - 0.3 * touch > 0.5 ? 1 : 0; if (area[k] > N * 0.03 && m > 0.3 && m < 0.7) mixed[k] = 1; }
     const sbj = new Uint8Array(N); for (let i = 0; i < N; i++) { const l = R.lab[i]; sbj[i] = (l < 0 || mixed[l]) ? matte[i] : on[l]; }
     /* enclosed gaps are closed, stray specks removed */
-    const q2 = new Int32Array(N), seen2 = new Uint8Array(N);
+    yield 9; const q2 = new Int32Array(N), seen2 = new Uint8Array(N);
     for (let s = 0; s < N; s++) { if (seen2[s]) continue; const v = sbj[s]; let qh = 0, qt = 0, border = false; q2[qt++] = s; seen2[s] = 1;
       while (qh < qt) { const i = q2[qh++], x = i % W; if (x === 0 || x === W - 1 || i < W || i >= N - W) border = true; if (x > 0 && !seen2[i - 1] && sbj[i - 1] === v) { seen2[i - 1] = 1; q2[qt++] = i - 1; } if (x < W - 1 && !seen2[i + 1] && sbj[i + 1] === v) { seen2[i + 1] = 1; q2[qt++] = i + 1; } if (i >= W && !seen2[i - W] && sbj[i - W] === v) { seen2[i - W] = 1; q2[qt++] = i - W; } if (i < N - W && !seen2[i + W] && sbj[i + W] === v) { seen2[i + W] = 1; q2[qt++] = i + W; } }
       if (v === 0 && !border && qt < N * 0.012) { for (let k = 0; k < qt; k++) sbj[q2[k]] = 1; } else if (v === 1 && qt < N * 0.0012) { for (let k = 0; k < qt; k++) sbj[q2[k]] = 0; } }
-    return boxBlur(Float32Array.from(sbj), W, H, 1);
+    yield 10; return boxBlur(Float32Array.from(sbj), W, H, 1);
   }
   function subjectFromColor(d0, W, H, L) {
     const n = W * H; const bw = Math.max(2, Math.round(W * 0.03)), bh = Math.max(2, Math.round(H * 0.03));
@@ -187,7 +235,7 @@
       if (t3 < n * 0.0015) for (let k = 0; k < t3; k++) bg[q[k]] = 1; }
     const subj = new Float32Array(n); let fg = 0; for (let i = 0; i < n; i++) { subj[i] = bg[i] ? 0 : 1; fg += subj[i]; }
     if (fg < n * 0.01 || fg > n * 0.99 || !L) return boxBlur(subj, W, H, 3);
-    const g = guided(L, subj, W, H, Math.max(4, Math.round(W / 96)), 0.0012), out = new Float32Array(n);
+    const g = guidedFast(L, subj, W, H, Math.max(4, Math.round(W / 96)), 0.0012, W >= 900 ? 4 : W >= 600 ? 3 : 2), out = new Float32Array(n);
     for (let i = 0; i < n; i++) { const t = Math.min(1, Math.max(0, (g[i] - 0.2) / 0.6)); out[i] = t * t * (3 - 2 * t); } return out;
   }
   /* a subject corrected by hand replaces the detection: white is the subject */
@@ -196,31 +244,38 @@
      the blur chosen by the finish changes one channel. The heavy part is kept for the last few pictures: cards that share an illustration, and a card whose finish changes,
      only redo the light part. */
   const baseKeep = new Map();
-  function analyzeBase(src, subjImg) {
+  function* analyzeBaseG(src, subjImg, lite) {
     const sw = src.naturalWidth || src.width, shh = src.naturalHeight || src.height;
-    const W = sw >= 900 ? 1024 : 768, H = Math.max(48, Math.min(2048, Math.round(W * shh / sw)));
+    /* lite: the pictures of example cards, shown small (product tiles, the example of the home). A quarter of the pixels, a quarter of the work */
+    const W = lite ? 512 : sw >= 900 ? 1024 : 768, H = Math.max(48, Math.min(2048, Math.round(W * shh / sw))), bk = W / (sw >= 900 ? 1024 : 768);
     const [c0, x0] = cv(W, H); x0.drawImage(src, 0, 0, W, H); const d0 = x0.getImageData(0, 0, W, H).data;
     const n = W * H, A = new Float32Array(n), S = new Float32Array(n); let hasAlpha = false;
     for (let i = 0; i < n; i++) { const j = i * 4; A[i] = d0[j+3] / 255; if (A[i] < 0.98) hasAlpha = true; const mx = Math.max(d0[j], d0[j+1], d0[j+2]), mn = Math.min(d0[j], d0[j+1], d0[j+2]); S[i] = mx < 6 ? 0 : (mx - mn) / mx * A[i]; }
-    const dF = flatten(src, W, H, 0);
-    const Ls = lumOf(flatten(src, W, H, 0.8), n), Lm = lumOf(flatten(src, W, H, 4), n), Lc = lumOf(flatten(src, W, H, 12), n);
+    /* the first step hands over what is known at once (size, pixels, transparency): enough to show the picture while the rest is worked out */
+    yield { w: W, h: H, data: d0, hasAlpha };
+    const dF = hasAlpha ? flatten(src, W, H, 0) : d0, L0 = lumOf(dF, n);
+    yield 11; const Ls = gaussLum(L0, W, H, 0.8 * bk); yield 12; const Lm = yield* gaussLumG(L0, W, H, 4 * bk), Lc = yield* gaussLumG(L0, W, H, 12 * bk);
     /* contours: fine and broad gradients together, scaled on the 99th percentile (one stray pixel no longer flattens the rest), noise floor removed */
-    const E1 = sobel(Ls, W, H), E2 = sobel(Lm, W, H), E0 = new Float32Array(n); for (let i = 0; i < n; i++) E0[i] = Math.max(E1[i], 0.7 * E2[i]);
+    const E1 = sobel(Ls, W, H); yield 13; const E2 = sobel(Lm, W, H), E0 = new Float32Array(n); for (let i = 0; i < n; i++) E0[i] = Math.max(E1[i], 0.7 * E2[i]); yield 14;
     const smp = new Float32Array(Math.ceil(n / 7)); for (let i = 0, k = 0; i < n; i += 7) smp[k++] = E0[i]; smp.sort(); const p99 = Math.max(1e-4, smp[Math.floor(smp.length * 0.992)]);
     for (let i = 0; i < n; i++) E0[i] = Math.min(1, Math.max(0, (E0[i] - 0.05 * p99) / (0.9 * p99))); const E = boxBlur(E0, W, H, 1);
-    const subj = subjImg ? subjOf(subjImg, W, H) : hasAlpha ? boxBlur(A, W, H, 1) : (subjectSaliency(dF, W, H, Ls) || subjectFromColor(dF, W, H, Ls));
+    yield 15; const subj = subjImg ? subjOf(subjImg, W, H) : hasAlpha ? boxBlur(A, W, H, 1) : ((yield* subjectSaliencyG(dF, W, H, Ls)) || subjectFromColor(dF, W, H, Ls)); yield 16;
     /* relief: the blurred luminance, slightly lifted where the subject stands, so its outline gets a soft bevel */
-    const sculpt = boxBlur(subj, W, H, Math.max(3, Math.round(W / 60))); const norm = 1;
+    const sculpt = boxBlur(subj, W, H, Math.max(3, Math.round(W / 60))); const norm = 1; yield 17;
     const Eb = new Uint8Array(n), Lsb = new Uint8Array(n); for (let i = 0; i < n; i++) { Eb[i] = Math.round(Math.min(1, E[i] * norm) * 255); Lsb[i] = Math.round(Ls[i] * 255); }
-    const [c2, x2] = cv(W, H); const out2 = x2.createImageData(W, H); const o2 = out2.data;
+    yield 18; const [c2, x2] = cv(W, H); const out2 = x2.createImageData(W, H); const o2 = out2.data;
     for (let i = 0; i < n; i++) { const j = i * 4; o2[j] = Math.round(subj[i] * 255); o2[j+1] = Math.round(Lc[i] * 255); o2[j+2] = Math.round(Math.max(0, Math.min(1, (Lm[i] - Ls[i] - 0.015) * 3.3)) * 255); o2[j+3] = 255; }
     x2.putImageData(out2, 0, 0);
-    return { W, H, n, d0, hasAlpha, sculpt, Eb, Lsb, canvas2: c2, subjImg };
+    return { W, H, n, d0, hasAlpha, sculpt, Eb, Lsb, canvas2: c2, subjImg, bk, L0: hasAlpha ? L0 : null };
   }
-  function analyze(src, blurPx, subjImg) {
-    let B = baseKeep.get(src); if (B && B.subjImg !== subjImg) B = null;
-    if (B) { baseKeep.delete(src); baseKeep.set(src, B); } else { B = analyzeBase(src, subjImg); baseKeep.set(src, B); if (baseKeep.size > 6) baseKeep.delete(baseKeep.keys().next().value); }
-    const { W, H, n, sculpt, Eb, Lsb } = B, Lb = lumOf(flatten(src, W, H, blurPx), n);
+  const baseLite = new Map();
+  /* true when the heavy part is already known for this picture: what is left is one blur */
+  function analyzeLight(src, subjImg, lite) { const B = (lite ? baseLite : baseKeep).get(src); return !!B && B.subjImg === subjImg; }
+  function analyze(src, blurPx, subjImg, lite) { return runSync(analyzeG(src, blurPx, subjImg, lite)); }
+  function* analyzeG(src, blurPx, subjImg, lite) {
+    const keep = lite ? baseLite : baseKeep; let B = keep.get(src); if (B && B.subjImg !== subjImg) B = null;
+    if (B) { keep.delete(src); keep.set(src, B); } else { B = yield* analyzeBaseG(src, subjImg, lite); keep.set(src, B); if (keep.size > (lite ? 16 : 6)) keep.delete(keep.keys().next().value); yield 19; }
+    const { W, H, n, sculpt, Eb, Lsb } = B, Lb = gaussLum(B.L0 || lumOf(B.d0, n), W, H, blurPx * B.bk);
     const [c, x] = cv(W, H); const out = x.createImageData(W, H); const o = out.data;
     for (let i = 0; i < n; i++) { const j = i * 4; o[j] = Math.round(Math.min(1, Lb[i] * 0.86 + sculpt[i] * 0.14) * 255); o[j+1] = Eb[i]; o[j+2] = Lsb[i]; o[j+3] = 255; }
     x.putImageData(out, 0, 0);

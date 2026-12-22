@@ -9,7 +9,7 @@
   /* keeps the picture where it may be: over the whole card when "Carte toujours couverte" is on, otherwise anywhere as long as it still touches the card */
   function imgClamp(l) {
     const g = imgGeo(l);
-    if (!ui.imgLock) { l.scale = Math.min(8, Math.max(0.1, l.scale)); const hw = l.scale / 2, hh = l.scale * g.ca / g.la / 2, m = Math.max(hw, hh); l.x = Math.min(1 + m - 0.08, Math.max(-m + 0.08, l.x)); l.y = Math.min(1 + m - 0.08, Math.max(-m + 0.08, l.y)); return; }
+    if (!ui.imgLock) { l.scale = Math.min(8, Math.max(0.1, l.scale)); const hw = l.scale / 2, hh = l.scale * g.ca / g.la / 2, rt = Math.abs(l.rot || 0) % 180, mn = Math.min(hw, hh, hh / g.ca, hw * g.ca), q = rt === 0 ? [hw, hh] : rt === 90 ? [hh / g.ca, hw * g.ca] : [mn, mn], k = 0.25; l.x = Math.min(1 - k + q[0], Math.max(k - q[0], l.x)); l.y = Math.min(1 - k + q[1], Math.max(k - q[1], l.y)); return; }
     l.scale = Math.min(Math.max(8, imgCover(l)), Math.max(imgCover(l), l.scale)); const hw = l.scale * g.ca / 2, hh = hw / g.la, ex = Math.max(0, hw - g.needW), ey = Math.max(0, hh - g.needH), r = -(l.rot || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
     const dx = (l.x - 0.5) * g.ca, dy = l.y - 0.5, rx = Math.min(ex, Math.max(-ex, dx * c - dy * s)), ry = Math.min(ey, Math.max(-ey, dx * s + dy * c)); l.x = 0.5 + (rx * c + ry * s) / g.ca; l.y = 0.5 + (-rx * s + ry * c);
   }
@@ -24,7 +24,7 @@
     const box = $("#crImg"); if (!box) return; const l = imgTarget(), doc = curDoc();
     { const d = fmtDims(), b = project.print.bleed, n = v => String(+(+v).toFixed(1)).replace(".", ","), px = v => Math.round(v / 25.4 * 300); $("#crFormat").textContent = `Carte de ${n(d.w)} × ${n(d.h)} mm : prépare l'image en ${n(d.w + 2 * b)} × ${n(d.h + 2 * b)} mm (fond perdu de ${n(b)} mm compris), soit ${px(d.w + 2 * b)} × ${px(d.h + 2 * b)} px à 300 dpi.`; } box.hidden = !l; $("#crAdj").hidden = !l; $("#crNoArt").hidden = !!l;
     for (const b of $$("[data-imgmove]")) b.setAttribute("aria-pressed", String(!!ui.imgMove)); $("#stageMode").hidden = ui.page !== "image" || !l;
-    if (!ui.picking && !ui.brush) $("#hint").textContent = ui.imgMove ? (ui.page === "image" ? (l ? (ui.split ? "Glisser : déplacer · Molette : taille" : "Glisser : déplacer l'image · Molette sur la carte : sa taille · Molette à côté : zoom") : "Choisis une illustration dans le panneau de droite") : "Glisser pour déplacer l'image · Molette pour sa taille") : HINT;
+    if (!ui.picking && !ui.brush) $("#hint").textContent = ui.imgMove ? (ui.page === "image" ? (l ? (ui.split ? "Glisser : déplacer · Molette : taille" : "Glisser : déplacer · Molette : taille · Molette à côté : zoom") : "Choisis une illustration dans le panneau de droite") : "Glisser pour déplacer l'image · Molette pour sa taille") : HINT;
     imgBoxSync(l); if (!l) return; const A = l.adj || (l.adj = { bri: 0, con: 0, sat: 0, temp: 0, sharp: 0.7, fx: 1, fy: 1 });
     const set = (id, v, txt) => { const el = $("#" + id); if (document.activeElement !== el) el.value = v; $("#o-" + id).value = txt; }, sg = v => (v > 0 ? "+" : "") + v + " %", sn = v => (v > 0 ? "+" : "") + v;
     const p = Math.round(l.scale / imgCover(l) * 100), ox = Math.round((l.x - 0.5) * 100), oy = Math.round((l.y - 0.5) * 100); set("crImgS", p, p + " %"); set("crImgX", ox, sg(ox)); set("crImgY", oy, sg(oy));
@@ -79,7 +79,7 @@
     warm: "Teinte de la lumière : chaude (dorée) ou froide (bleutée).", intensity: "Force de l'éclairage sur toute la carte.", tilt: "Angle maximal de la carte quand tu la fais pivoter à la souris.",
     pattern: "Dessin du film ou du gaufrage : lignes, mosaïque, étoiles, grain…", blend: "Comportement de la matière : film holographique, métal, vernis ou encre.", palette: "Couleurs de l'iridescence.", tint: "Couleur du métal.",
     grain: "Le relief des fibres du papier. Il se voit de près, surtout sur un carton mat ou sans laminage. Il n'est pas imprimé : il ne part pas dans tes fichiers.",
-    depthSrc: "Ce qui crée la profondeur quand la carte s'incline : la luminosité de l'image ou le sujet détecté.", quality: "Baisse la qualité si l'affichage saccade ; l'export n'est pas touché.",
+    depthSrc: "Ce qui crée la profondeur quand la carte s'incline : la luminosité de l'image ou le sujet détecté.", grainFront: "Le grain du carton sur le recto. Décoche pour un recto parfaitement lisse.", grainBack: "Le grain du carton au verso. Décoche pour un dos parfaitement lisse.",
     flatOnly: "N'applique le motif que dans les zones unies de l'image, pas sur les détails.", marks: "Affiche le fond perdu, le trait de coupe et la zone de sécurité.",
     accentType: "Procédé ajouté par-dessus la finition du calque : dorure, vernis, encre…", accentAmt: "Force du second procédé.", accentRelief: "Relief du second procédé.", accentWithin: "Le second procédé ne sort pas de la zone de la finition principale.",
     lightSel: "Type d'éclairage qui révèle la finition. « Lampe réglable » se place à la main sur la carte.", mlP: "Force de la lampe.", mlW: "Lumière chaude (dorée) ou froide (bleutée).",

@@ -192,8 +192,8 @@
         const y = view.yaw * D, p = view.pitch * D, tgt = [view.tx, view.ty, view.tz], back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)], eye = add(tgt, mul(back, view.dist));
         const right = norm(cross([0, 1, 0], back)), up = cross(back, right); return { eye, tgt, right, up, back };
       }
-      function resize(scale) {
-        low = (scale || 1) < 1; const sz = low ? 1024 : 2048; if (key.shadow.mapSize.x !== sz) { key.shadow.mapSize.set(sz, sz); for (const n of ["map", "mapPass"]) if (key.shadow[n]) { key.shadow[n].dispose(); key.shadow[n] = null; } key.shadow.blurSamples = low ? 10 : 18; }
+      function resize(scale, lq) {
+        low = lq === undefined ? (scale || 1) < 1 : !!lq; const sz = low ? 1024 : 2048; if (key.shadow.mapSize.x !== sz) { key.shadow.mapSize.set(sz, sz); for (const n of ["map", "mapPass"]) if (key.shadow[n]) { key.shadow[n].dispose(); key.shadow[n] = null; } key.shadow.blurSamples = low ? 10 : 18; }
         const dpr = Math.min(window.devicePixelRatio || 1, 2) * (scale || 1), w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
         if (canvas.width !== w || canvas.height !== h) { R.setSize(w, h, false); return true; } return false;
       }

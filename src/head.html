@@ -1259,4 +1259,82 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
   .rail__foot > .menu > button { width: 40px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .nav__num, .rail__brand, #saveState::before { transition: none; } }
+/* ---- v69: navigation by spaces. The sidebar holds four spaces named after what is worked on (no numbers, no path, no ticks); the pages of a space are tabs
+   in the header, always at the same place; one quiet "Continuer vers…" where there is a natural next page. The home shows the same four spaces ---- */
+.nav.nav--low { flex: none; overflow: visible; }
+.top__gap { flex: 1 1 0; min-width: 0; }
+.top__title { flex: 0 1 auto; }
+.top[data-tabs="0"] .top__title { flex: 1 1 auto; } .top[data-tabs="0"] .top__gap { display: none; }
+.top[data-tabs="1"] .top__title p { display: none; }
+.ptabs { flex: none; padding: 3px; border-radius: 11px; }
+.ptabs[hidden], .ptabs button[hidden] { display: none; }
+.ptabs button { min-height: 34px; padding: 4px 14px; border-radius: 8px; font-size: 13.5px; }
+.ptabs button[aria-pressed="true"] { color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.16), 0 0 0 1px var(--line); }
+.ptabs button:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
+#pageNext { border-color: transparent; background: none; color: var(--muted); font-weight: 600; }
+#pageNext:hover { color: var(--ink); background: var(--surface-3); }
+@media (max-width: 980px) { #pageNext:not([hidden]) { display: inline-flex; padding-inline: 8px; } }
+@media (min-width: 1640px) { .top[data-tabs="1"] .top__title { display: flex; align-items: baseline; gap: 12px; } .top[data-tabs="1"] .top__title p { display: block; max-width: 44ch; } }
+@media (max-width: 1180px) { .top { flex-wrap: wrap; row-gap: 6px; } .top[data-tabs="1"] .ptabs { order: 9; flex: 1 0 100%; display: flex; } .top[data-tabs="1"] .ptabs button { flex: 1 0 auto; justify-content: center; } }
+@media (min-width: 761px) {
+  .nav { gap: 6px; padding-top: 4px; }
+  .nav button { min-height: 60px; padding: 7px 2px 6px; gap: 4px; font-size: 11px; }
+  .nav > button svg { width: 46px; height: 30px; padding: 4px 12px; }
+  .nav.nav--low { padding-top: 0; }
+}
+@media (min-width: 1400px) {
+  :root:not([data-rail="min"]) .nav { gap: 4px; padding-top: 10px; }
+  :root:not([data-rail="min"]) .nav.nav--low { flex: none; overflow: visible; padding-top: 0; }
+  :root:not([data-rail="min"]) .nav button { min-height: 56px; padding: 8px 10px 8px 8px; }
+  :root:not([data-rail="min"]) .nav > button svg { width: 40px; height: 40px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--rail-ink) 7%, var(--rail)); }
+  :root:not([data-rail="min"]) .nav > button:hover svg { background: color-mix(in srgb, var(--rail-ink) 13%, var(--rail)); }
+  :root:not([data-rail="min"]) .nav > button[aria-pressed="true"] svg { background: var(--hot); color: var(--hot-ink); }
+  :root:not([data-rail="min"]) .nav > button span { font-size: 14px; }
+}
+@media (max-width: 760px) {
+  .nav { -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+  .nav:not(.nav--low) button { flex: 1 1 0; min-width: 0; }
+  .rail { overflow-x: visible; } .nav:not(.nav--low) { min-width: 0; overflow: visible; }
+  .nav.nav--low { flex: none; width: auto; } .nav.nav--low button { flex: none; min-width: 54px; }
+  .rail__foot { flex: none; }
+  .top[data-tabs="1"] .ptabs { overflow-x: auto; }
+}
+.spaces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.space { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 12px 12px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.space .jv { flex: none; }
+.space h4 { margin: 0; padding: 0 6px; font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.space p { padding: 0 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.space__tabs { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 6px 0; }
+.space__tabs .link-btn { font-size: 12.5px; min-height: 26px; }
+.space > .btn { margin: auto 6px 0; } .space > p, .space > .space__tabs { margin-bottom: 10px; }
+.jv--show .slab { transform: scale(.6) rotate(-4deg); }
+.extras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gwhere { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gwhere li { display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.gwhere b { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; } .gwhere span { font-size: 13px; line-height: 1.45; color: var(--muted); } .gwhere .row { gap: 4px 14px; flex-wrap: wrap; }
+@media (max-width: 1100px) { .spaces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .spaces, .extras, .gwhere { grid-template-columns: minmax(0, 1fr); } }
+/* ---- v68: the card stock texture is chosen per face; one fluidity setting in the display menu ---- */
+.grainrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; }
+.grainrow__t { margin-right: auto; color: var(--muted); }
+#grain:disabled { opacity: .4; }
+.perf-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .perf-seg button { justify-content: center; }
+#perfNote { min-height: 2.9em; }
+/* ---- v70 (bug hunt): the chips of the stage stay legible over any card, zoomed or light ---- */
+.stage__zoom, .stage__tag { background: color-mix(in srgb, var(--stage) 84%, transparent); }
+.stage__hint, .stage__info { z-index: 5; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--stage) 80%, transparent); color: var(--stage-ink); }
+.stage__hint { right: 8px; max-width: calc(100% - 200px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .stage__info { left: 8px; }
+/* the views of a finish have no use while placing the frame and the texts */
+#stagePanel[data-step="creation"] #viewsRow, #stagePanel[data-step="creation"] #cmpBtn, #stagePanel[data-step="creation"] #proofBtn, #stagePanel[data-step="creation"] #shimBtn { display: none; }
+#foil:disabled { opacity: .35; }
+.toast__act { margin-left: 8px; padding: 3px 10px; min-height: 26px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--bg) 45%, transparent); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; } .toast__act:hover { background: color-mix(in srgb, var(--bg) 16%, transparent); }
+/* a narrow stage: the card name stays whole and the views take their own row, instead of everything being cut ("C…") */
+@media (min-width: 981px) and (max-width: 1240px) {
+  #stagePanel > .stagebar { flex-wrap: wrap; row-gap: 6px; }
+  #stagePanel > .stagebar > #viewsRow { order: 9; flex: 1 1 100%; } #stagePanel > .stagebar > #viewsRow button { flex: 1 1 0; justify-content: center; }
+  #stagePanel > .stagebar > .cardnav { flex: 0 0 auto; } .cardnav #cardNavName { max-width: 150px; }
+  #stagePanel > .stagebar > .stage__mode { order: 8; }
+}
+/* comparing adds a selector to the bar: it wraps rather than cutting the card name */
+#stagePanel > .stagebar:has(#cmpWith:not([hidden])) { flex-wrap: wrap; row-gap: 6px; } #stagePanel > .stagebar:has(#cmpWith:not([hidden])) > .cardnav { flex: 0 0 auto; }
 </style>

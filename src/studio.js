@@ -207,7 +207,7 @@
   }
   function stResize() {
     const g = ST.g; if (!g) return; const [ew, eh] = ST_FMT[ST.fmt]; const view = $("#stView"), bw = Math.max(120, view.clientWidth - 24), bh = Math.max(120, view.clientHeight - 24); const k = Math.min(bw / ew, bh / eh), cw = Math.round(ew * k), ch = Math.round(eh * k);
-    g.cvs.style.width = cw + "px"; g.cvs.style.height = ch + "px"; let W, H; if (ST.rec) { W = ew; H = eh; } else { const dpr = Math.min(2, window.devicePixelRatio || 1) * (ui.quality < 1 ? 0.5 : 1); W = Math.max(2, Math.round(cw * dpr)); H = Math.max(2, Math.round(ch * dpr)); }
+    g.cvs.style.width = cw + "px"; g.cvs.style.height = ch + "px"; let W, H; if (ST.rec) { W = ew; H = eh; } else { const dpr = Math.min(2, window.devicePixelRatio || 1) * (ST.lowOn ? 0.6 : 1); W = Math.max(2, Math.round(cw * dpr)); H = Math.max(2, Math.round(ch * dpr)); }
     if (g.cvs.width !== W || g.cvs.height !== H) { g.cvs.width = W; g.cvs.height = H; }
     /* the faces are rendered a little larger than they appear, never more than 900 px wide; the size is checked against the canvases themselves, so anything else that resizes them is put right at once */
     const a = aspect(), pw = Math.max(260, Math.min(900, Math.round(H * 0.8 * a))), ph = Math.round(pw / a); ST.pw = pw; if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
@@ -237,7 +237,7 @@
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_STENCIL, W, H);
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, rb);
-    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); g.shadow = { fb, tex, rb, w: W, h: H, ok }; return ok ? g.shadow : null;
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); g.shadow = { fb, tex, rb, w: W, h: H, ok }; return ok ? g.shadow : null;
   }
   function stDraw(t) {
     const g = ST.g; if (!g || !R) return; const gl = g.gl; stResize(); g.tick++; const W = g.cvs.width, H = g.cvs.height, asp = W / H, a = aspect(), fx = ST.fx, amt = ST.fxAmt, sc = stScene(t), insts = sc.inst, L = lightDef(), floorOn = ST.floor !== "none", floorY = ST_FLOOR_Y;
@@ -309,7 +309,7 @@
           for (const q of under) { const hgt = p.z - q.p.z, soft = Math.min(0.18, 0.012 + 0.22 * hgt), mg = soft * 2.4, Mg = lean(q.p.z, p, mg); cast(m4.chain(VP, G, Mg), Mg, mg, soft, 1 / (1 + hgt * 1.3), [q.p.x, q.p.y, q.p.roll * (Math.cos(q.p.yaw) < 0 ? -1 : 1), 1]); } }
         gl.depthMask(true); }
       gl.uniform4f(u.uRecv, 0, 0, 0, 0); gl.uniformMatrix4fv(u.uM, false, I); gl.blendEquation(gl.FUNC_ADD); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
-      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); normal(); gl.useProgram(g.shade.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.tex); gl.uniform1i(g.shade.u.uTex, 0); gl.uniform1f(g.shade.u.uAmt, lightBg ? 0.3 : 0.5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); normal(); gl.useProgram(g.shade.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.tex); gl.uniform1i(g.shade.u.uTex, 0); gl.uniform1f(g.shade.u.uAmt, lightBg ? 0.3 : 0.5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindTexture(gl.TEXTURE_2D, null); /* the buffer must not stay bound: the next frame draws into it */
       gl.useProgram(g.card.p); gl.enable(gl.DEPTH_TEST); } }
     /* particles, hidden by the cards when they pass behind */
     if (fx.dust || burst > 0.02) { gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(g.dust.p); gl.bindBuffer(gl.ARRAY_BUFFER, g.pts); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(g.dust.u.uVP, false, VP); gl.uniform1f(g.dust.u.uTime, ST.clock); gl.uniform1f(g.dust.u.uPx, H / 180); gl.uniform1f(g.dust.u.uAmt, (fx.dust ? (lightBg ? 0.35 : 0.8) * amt : 0) + burst * 0.9); gl.uniform3fv(g.dust.u.uCol, lightBg ? [0.5, 0.45, 0.35] : [1, 0.86, 0.62]); gl.drawArrays(gl.POINTS, 0, g.N); gl.depthMask(true); gl.bindBuffer(gl.ARRAY_BUFFER, g.quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
@@ -354,15 +354,26 @@
   /* shows the selected pose on stage: the timeline jumps to it and stops */
   function stKeySeek() { const n = ST.keys.length, segs = n <= 1 ? 1 : ST.kLoop ? n : n - 1; ST.playing = false; ST.t = Math.min(1, ST.kSel / segs); }
   function stTime() { const el = $("#stSeek"); if (document.activeElement !== el || ST.playing) el.value = Math.round(ST.t * 1000); $("#stTime").value = crNum(ST.t * ST.dur) + " / " + crNum(ST.dur) + " s"; }
+  /* ST.need: frames still owed after a change. Two faces are refreshed per frame, so a group of cards needs several frames to be up to date */
+  function stWake(ms) { ST.wake = Math.max(ST.wake || 0, performance.now() + (ms || 400)); ST.need = 14; }
   function stFrame(now) {
-    ST.raf = 0; if (ui.page !== "studio") return; const dt = Math.min(0.1, (now - ST.last) / 1000 || 0.016); ST.last = now; ST.clock += dt;
+    ST.raf = 0; if (ui.page !== "studio") return; const raw = now - ST.last, dt = Math.min(0.1, raw / 1000 || 0.016); ST.last = now;
     if (ST.playing) { ST.t += dt / ST.dur; if (ST.t >= 1) { if (ST.rec) { ST.t = 1; ST.playing = false; const done = ST.rec.done; setTimeout(done, 120); } else if (ST.loop) { ST.t -= Math.floor(ST.t); ST.lap++; } else { ST.t = 1; ST.playing = false; stUi(); } } }
-    try { stDraw(ST.t); } catch (e) { if (!ST.err) { ST.err = true; console.error(e); toast("Le Studio n'a pas pu s'afficher : " + (e && e.message || e)); } }
-    stTime(); ST.raf = requestAnimationFrame(stFrame);
+    /* a paused animation is a still picture: it is drawn again only when something changed (a setting, the timeline, the size of the view, a card), and for a short
+       moment after, so that pictures still loading settle. It used to be drawn at every frame, playing or not */
+    if (ui.rev !== ST.rev) { ST.rev = ui.rev; stWake(400); }
+    const low = ui.low && ST.playing && !ST.rec; if (low !== ST.lowOn) { ST.lowOn = low; stWake(200); }
+    if (ST.playing !== ST.wasPlaying) { ST.wasPlaying = ST.playing; stWake(400); }
+    if (ST.playing || ST.rec || now < (ST.wake || 0) || ST.need > 0 || ST.t !== ST.tDrawn) {
+      if (!ST.playing) ST.need = Math.max(0, (ST.need || 0) - 1); ST.clock += dt; if (ST.playing && !ST.rec) perfFeed(raw);
+      try { stDraw(ST.t); } catch (e) { if (!ST.err) { ST.err = true; console.error(e); toast("Le Studio n'a pas pu s'afficher : " + (e && e.message || e)); } }
+      ST.tDrawn = ST.t; stTime();
+    }
+    ST.raf = requestAnimationFrame(stFrame);
   }
   function studioEnter() {
     let g = null; try { g = stInit(); } catch (e) { console.error(e); } $("#stNoGl").hidden = !!(g && R); if (!g || !R) return;
-    ST.keep = [canvas.width, canvas.height]; ST.pw = 0; ST.err = false; for (const e of g.faces.values()) { e.fs = -1; e.bs = -1; } g.title.key = ""; stUi(); ST.last = performance.now(); if (!ST.raf) ST.raf = requestAnimationFrame(stFrame);
+    ST.keep = [canvas.width, canvas.height]; ST.pw = 0; ST.err = false; for (const e of g.faces.values()) { e.fs = -1; e.bs = -1; } g.title.key = ""; stUi(); ST.last = performance.now(); ST.tDrawn = -1; stWake(2500); if (!ST.raf) ST.raf = requestAnimationFrame(stFrame);
   }
   function studioLeave() { if (ST.raf) cancelAnimationFrame(ST.raf); ST.raf = 0; if (ST.keep) { canvas.width = ST.keep[0]; canvas.height = ST.keep[1]; ST.keep = null; } ST.pw = 0; try { resize(); } catch (e) {} ui.dirty = true; }
   async function studioRecord() {
@@ -410,6 +421,10 @@
     $("#stCardsAll").addEventListener("click", () => { ST.cards = []; ST.lap = 0; stSave(); stUi(); });
     $("#stCardsNew").addEventListener("click", () => { newCard(); ST.cardsSig = ""; setTimeout(() => { ST.cardsSig = ""; stUi(); }, 2200); stUi(); }); $("#stPrev").addEventListener("click", () => step(-1)); $("#stNext").addEventListener("click", () => step(1));
     $("#stRec").addEventListener("click", () => studioRecord().catch(e => { console.error(e); ST.rec = null; $("#stRec").disabled = false; toast("Vidéo impossible : " + (e && e.message || e)); })); $("#stShot").addEventListener("click", () => studioShot());
+    { const wake = e => { if (ui.page !== "studio") return; if (e.type === "pointermove" && !e.buttons) return; stWake(500); };
+      for (const ev of ["pointerdown", "pointermove", "pointerup", "wheel", "keydown", "keyup", "input", "change", "click"]) document.addEventListener(ev, wake, { capture: true, passive: true });
+      window.addEventListener("resize", () => stWake(600)); document.addEventListener("fullscreenchange", () => stWake(900)); document.addEventListener("visibilitychange", () => stWake(600));
+      if (window.ResizeObserver) new ResizeObserver(() => stWake(500)).observe($("#stView")); }
     document.addEventListener("keydown", e => { if (ui.page !== "studio" || e.key !== " " || /input|textarea|select|button/i.test((document.activeElement && document.activeElement.tagName) || "")) return; e.preventDefault(); $("#stPlay").click(); });
     if (window.Layrys) { window.Layrys.studio = ST; window.Layrys.studioDraw = stDraw; window.Layrys.studioUi = stUi; }
   }

@@ -1,10 +1,12 @@
 // Layrys: smoke test of the built page. Run it after `python3 build.py`:  node tools/smoke.js
 // It opens index.html in headless Chromium (software rendering is enough) and checks the main paths, the exports, the reopening of a saved series,
-// and three guards on what the app costs when it opens. It exits with code 1 if a step fails.
+// three guards on what the app costs when it opens, and the fluidity guards: every page comes to rest and then draws nothing,
+// no page change freezes the tab, a gesture on the card never waits. It exits with code 1 if a step fails.
 const { chromium } = require('playwright'); const path = require('path');
+const CEIL = { page: 1200, mock: 4000, gesture: 150, slice: 450 }; // ms, see the fluidity guards: longest task when a page opens (measured 0 to 570), when the mock-ups open (770 to 2700), during a tilt (0), longest slice of a picture analysis (120 to 200)
 const URL0 = process.argv[2] || 'file://' + path.join(__dirname, '..', 'index.html'); // another build can be given as first argument
 const INIT = () => { // counters, installed before the app starts
-  const S = window.__S = { draws: 0, snaps: 0, long: 0, longMs: 0, longMax: 0 }; const P = WebGLRenderingContext.prototype, da = P.drawArrays; P.drawArrays = function (...a) { S.draws++; return da.apply(this, a); };
+  const S = window.__S = { draws: 0, snaps: 0, long: 0, longMs: 0, longMax: 0 }; for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) { if (!C) continue; for (const k of ['drawArrays', 'drawElements']) { const f = C.prototype[k]; C.prototype[k] = function (...a) { S.draws++; return f.apply(this, a); }; } }
   const td = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (...a) { S.snaps++; return td.apply(this, a); };
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) { S.long++; S.longMs += e.duration; S.longMax = Math.max(S.longMax, e.duration); } }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
 };
@@ -68,17 +70,32 @@ const INIT = () => { // counters, installed before the app starts
       if (!s || s.at !== i) bad.push(i + ' never shown'); else if (s.vis === false || (s.vis === true && !inside(box.ring))) bad.push(i + ' « ' + box.t + ' » points at nothing visible'); else if (!inside(box.card)) bad.push(i + ' « ' + box.t + ' » panel out of the window'); else seen++; }
     await page.keyboard.press('Escape'); await page.waitForTimeout(300); const left = await page.evaluate(() => Layrys.tourState().i === -1 && document.querySelector('.tour').hidden); if (!left) bad.push('Escape did not leave');
     await page.evaluate(() => { try { localStorage.removeItem('layrys-tuto'); } catch (e) {} }); await go('atelier'); return bad.length ? 'FAIL ' + bad.join(' | ') : seen + ' steps'; });
+  // fluidity. Measured with software rendering, which is several times slower than a real graphics card: the ceilings are about twice what this machine measures.
+  const rest = async (pg, max = 30000) => { await pg.mouse.move(700, 944); const t0 = Date.now(); let last = -1, calm = t0; while (Date.now() - t0 < max) { await pg.waitForTimeout(500); const r = await pg.evaluate(() => [__S.draws, Layrys.anBusy()]); if (r[0] !== last || r[1]) { last = r[0]; calm = Date.now(); } else if (Date.now() - calm >= 4000) return calm - t0; } return -1; };
+  const zero = () => page.evaluate(() => { __S.long = 0; __S.longMs = 0; __S.longMax = 0; });
+  for (const [p, name, ceil, pre] of [['format', 'Format', CEIL.page], ['image', 'Illustration, both faces shown', CEIL.page, async () => { await page.evaluate(() => document.querySelector('[data-split="1"]').click()); await page.waitForTimeout(1200); }], ['atelier', 'Finitions', CEIL.page], ['serie', 'Série', CEIL.page], ['plans', 'Impression', CEIL.page], ['maquettes', 'Maquettes', CEIL.mock], ['studio', 'Studio, paused', CEIL.page, async () => { await page.waitForTimeout(1500); if (await page.evaluate(() => Layrys.studio.playing)) await page.locator('#stPlay').click({ noWaitAfter: true }); }]])
+    await step(`guard: ${name} comes to rest, then draws nothing; arriving never freezes longer than ${ceil} ms`, async () => {
+      await zero(); await go(p); if (pre) await pre(); const t = await rest(page); const s = await page.evaluate(() => ({ max: Math.round(__S.longMax), sum: Math.round(__S.longMs) }));
+      if (p === 'image') { const on = await page.evaluate(() => { const v = !document.querySelector('#splitPanel').hidden; document.querySelector('[data-split="0"]').click(); return v; }); if (!on) return 'FAIL the second face was not shown'; }
+      return t < 0 ? 'FAIL still drawing after 30 s' : s.max > ceil ? `FAIL longest task ${s.max} ms` : `at rest after ${t} ms, longest task ${s.max} ms (sum ${s.sum} ms)`;
+    });
+  await step(`guard: tilting the card never waits (no task above ${CEIL.gesture} ms)`, async () => {
+    await go('atelier'); await rest(page); const c = await page.locator('#card').boundingBox(); await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await page.waitForTimeout(600); await zero();
+    for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 4; await page.mouse.move(c.x + c.width * (0.5 + 0.36 * Math.cos(a)), c.y + c.height * (0.5 + 0.36 * Math.sin(a))); await page.waitForTimeout(40); }
+    const s = await page.evaluate(() => ({ max: Math.round(__S.longMax), n: __S.long })); await page.mouse.move(700, 944); return s.max > CEIL.gesture ? `FAIL a task of ${s.max} ms during the gesture` : `longest task ${s.max} ms (${s.n} long task(s))`;
+  });
+  await step(`guard: the analysis of a picture runs in slices (none above ${CEIL.slice} ms)`, async () => { const r = await page.evaluate(() => ({ slice: Math.round(Layrys.ui.anStep || 0), job: Math.round(Layrys.ui.anMax || 0) })); return !r.job ? 'FAIL no analysis went through the background queue' : r.slice > CEIL.slice ? `FAIL a slice of ${r.slice} ms` : `longest slice ${r.slice} ms, longest whole analysis ${r.job} ms`; });
   await page.evaluate(() => Layrys.commit()); await page.waitForTimeout(6000);
 
   // a returning user: the saved series reopens. The three guards below are what kept the app from opening on some machines.
   const page2 = await ctx.newPage(); page2.on('pageerror', e => errors.push('pageerror (reopen): ' + e.message)); await page2.addInitScript(INIT);
   const t0 = Date.now(); await page2.goto(URL0 + '?perf=low', { waitUntil: 'commit' }); let ready = 0;
-  for (let i = 0; i < 160; i++) { await page2.waitForTimeout(250); if (await page2.evaluate(() => !!(window.Layrys && Layrys.project.cards.length > 1 && Layrys.project.cards.every(c => c.front.layers.every(l => !l.visible || l.kind !== 'image' || (l.src && l.analysis))))).catch(() => false)) { ready = Date.now() - t0; break; } }
+  for (let i = 0; i < 160; i++) { await page2.waitForTimeout(250); if (await page2.evaluate(() => !!(window.Layrys && Layrys.project.cards.length > 1 && Layrys.project.cards.every(c => c.front.layers.every(l => !l.visible || l.kind !== 'image' || (l.src && l.analysis && !l.analysis.pending))) && !Layrys.anBusy())).catch(() => false)) { ready = Date.now() - t0; break; } }
   await page2.waitForTimeout(12000); const s = await page2.evaluate(() => ({ ...__S, page: Layrys.ui.page, cards: Layrys.project.cards.length, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0, fin: (() => { const l = Layrys.project.front.layers.find(x => x.kind === 'image'); return l.presetId + '/' + l.fx.mask; })() }));
   console.log(`     reopening on the last page used (${s.page}): ${s.cards} cards, all ready after ${ready} ms, ${s.draws} draws, ${s.snaps} snapshots, long tasks ${Math.round(s.longMs)} ms (longest ${Math.round(s.longMax)} ms), heap ${s.heap} MB`);
   await step('the saved series reopens with its cards and finishes', async () => (s.cards >= 6 && ready > 0 ? s.fin : 'FAIL ' + JSON.stringify({ cards: s.cards, ready })));
   await step('guard: no freeze longer than 4 s while reopening', async () => (s.longMax < 4000 ? Math.round(s.longMax) + ' ms' : 'FAIL ' + Math.round(s.longMax) + ' ms'));
   await step('guard: memory under 150 MB after reopening', async () => (s.heap && s.heap < 150 ? s.heap + ' MB' : 'FAIL ' + s.heap + ' MB'));
-  await step('guard: nothing is drawn once the reopened app is at rest', async () => { await page2.mouse.move(700, 940); const a = await page2.evaluate(() => __S.draws); await page2.waitForTimeout(6000); const b = await page2.evaluate(() => __S.draws); return b === a ? '' : 'FAIL ' + (b - a) + ' draws while idle'; });
+  await step('guard: nothing is drawn once the reopened app is at rest', async () => { await page2.mouse.move(700, 940); const a = await page2.evaluate(() => __S.draws); await page2.waitForTimeout(6000); const b = await page2.evaluate(() => [__S.draws, Layrys.anBusy()]); return b[0] === a && !b[1] ? '' : 'FAIL ' + (b[0] - a) + ' draws while idle' + (b[1] ? ', a picture is still being analysed' : ''); });
   console.log(failed ? `\n${failed} step(s) FAILED` : '\nall steps passed'); await browser.close(); process.exit(failed ? 1 : 0);
 })();

@@ -51,7 +51,7 @@
   let stackDrag = null;
   function stackRender() {
     const list = $("#stackList"); if (!list) return; const doc = curDoc(); list.textContent = ""; $("#stackDoc").textContent = doc.id === "back" ? "au verso" : "au recto";
-    if (!doc.layers.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "Aucun calque : choisis d'abord une illustration à l'étape Illustration."; list.append(p); stackPrintSum(doc); return; }
+    if (!doc.layers.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "Aucun calque : choisis d'abord une illustration dans l'onglet Illustration."; list.append(p); stackPrintSum(doc); return; }
     const mk = (ico, title, fn, off) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = ICO(ico, 1); b.title = title; b.setAttribute("aria-label", title); b.disabled = !!off; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); return b; };
     const rows = [...doc.layers].reverse();
     rows.forEach((l, ri) => {
@@ -86,7 +86,7 @@
   }
   /* a zone setting moved: refresh the thumbnails and the captions in place, without rebuilding the rows */
   function stackSoon() { clearTimeout(ui.stackT); ui.stackT = setTimeout(() => { const list = $("#stackList"); if (!list || ui.page !== "atelier") return; const doc = curDoc(); for (const row of list.children) { const l = doc.layers.find(q => q.id === row.dataset.id); if (!l) continue; let url = ""; try { url = stackThumb(l); } catch (e) {} if (url) row.children[0].style.backgroundImage = `url(${url})`; const fx = row.querySelector(".stack__fx"), pf = row.querySelector(".stack__pf"); if (fx) fx.textContent = stackSub(l); if (pf) pf.textContent = stackFiles(l); } stackPrintSum(doc); }, 220); }
-  { $("#stackAdd").addEventListener("click", () => addFinishLayer());
+  { $("#stackAdd").addEventListener("click", () => { if (!tooFast("addFinish")) addFinishLayer(); });
     document.addEventListener("input", e => { if (e.target && e.target.closest && e.target.closest("#insp, #maskBar")) stackSoon(); });
     /* drag a row onto another to change the order */
     const list = $("#stackList"), rowOf = e => e.target.closest && e.target.closest(".stack__row");

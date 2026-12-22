@@ -30,11 +30,12 @@
     history.stack = []; history.idx = -1; history.muted = false; setPicking(0); setBrush(false);
     refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(false); if (ui.compare) updateCmp(); if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } mockInvalidate(true); ui.dirty = true; commit();
   }
-  function duplicateCard(i) { const src = project.cards[i]; const c = cloneCard(src, src.name + " copie"); project.cards.splice(i + 1, 0, c); regenTokens(); setCard(i + 1); autosave(); toast("Carte dupliquée"); }
+  function duplicateCard(i) { if (tooFast("dupCard")) return; const src = project.cards[i]; const c = cloneCard(src, src.name + " copie"); project.cards.splice(i + 1, 0, c); regenTokens(); setCard(i + 1); autosave(); toast("Carte dupliquée"); }
   function deleteCard(i) {
     if (project.cards.length <= 1) { toast("Une série contient au moins une carte"); return; } const c = project.cards[i];
     for (const doc of [c.front, c.back]) for (const l of doc.layers) for (const g of [R, RB, T, PK]) if (g) g.drop(l.id);
-    project.cards.splice(i, 1); regenTokens(); setCard(Math.min(i, project.cards.length - 1)); autosave(); toast("Carte supprimée");
+    project.cards.splice(i, 1); regenTokens(); setCard(Math.min(i, project.cards.length - 1)); autosave();
+    toastUndo("« " + (c.name || "Carte") + " » supprimée.", () => { if (project.cards.includes(c)) return; project.cards.splice(Math.min(i, project.cards.length), 0, c); regenTokens(); setCard(project.cards.indexOf(c)); autosave(); toast("Carte rétablie"); });
   }
   function moveCard(i, dir) { const j = i + dir; if (j < 0 || j >= project.cards.length) return; const cur = curCard(); [project.cards[i], project.cards[j]] = [project.cards[j], project.cards[i]]; project.cardIndex = project.cards.indexOf(cur); regenTokens(); renderSeries(false); autosave(); }
   function recipeOn(l, r) { const keep = ui.baseScale; applyPreset(l, r.preset); ui.baseScale = keep; l.fx.mask = r.mask; l.fx.maskInvert = 0; l.fx.zoneUser = 1; if (r.thr) l.fx.maskThr = r.thr; if (r.accent) { l.fx.accent = 1; l.fx.accentType = r.accent[0]; l.fx.accentMask = r.accent[1]; l.fx.accentColor = ""; } else l.fx.accent = 0; }
@@ -50,14 +51,18 @@
   function declineRarities() {
     const src = curCard(); const base = src.name.split(" · ")[0]; const li = src.front.layers.indexOf(mainLayer(src)); if (li < 0) { toast("Ajoute d'abord une illustration à la carte"); return; }
     const made = RARITIES.map(([label, , r]) => { const c = cloneCard(src, base + " · " + label); c.rarity = label; recipeOn(c.front.layers[li], r); return c; });
-    project.cards.splice(project.cardIndex + 1, 0, ...made); regenTokens(); renderSeries(true); autosave(); toast(`${made.length} raretés créées à partir de « ${base} »`);
+    project.cards.splice(project.cardIndex + 1, 0, ...made); regenTokens(); renderSeries(true); autosave();
+    toastUndo(`${made.length} raretés créées à partir de « ${base} ».`, () => { const cur = curCard(); project.cards = project.cards.filter(c => !made.includes(c)); regenTokens(); setCard(Math.max(0, project.cards.indexOf(made.includes(cur) ? src : cur))); autosave(); toast("Versions retirées"); });
   }
   function syncFinishes() {
     const src = curCard(); const srcImgs = src.front.layers.filter(l => l.kind === "image"); if (!srcImgs.length || project.cards.length < 2) { toast("Il faut au moins deux cartes dans la série"); return; }
+    const was = []; for (const c of project.cards) if (c !== src) for (const l of c.front.layers) if (l.kind === "image") was.push([c, l, { fx: { ...l.fx }, presetId: l.presetId, picks: l.picks.map(p => [...p]), pickTol: l.pickTol, win: [...l.win], opacity: l.opacity, blend: l.blend }]);
     for (const c of project.cards) { if (c === src) continue; c.front.layers.filter(l => l.kind === "image").forEach((l, i) => { const s = srcImgs[Math.min(i, srcImgs.length - 1)]; const blur = l.fx.blur; const mask = s.fx.mask === 4 ? (l.maskImg ? 4 : 0) : s.fx.mask; l.fx = { ...s.fx, mask }; l.presetId = s.presetId; l.picks = s.picks.map(p => [...p]); l.pickTol = s.pickTol; l.win = [...s.win]; l.opacity = s.opacity; l.blend = s.blend; if (l.src && blur !== l.fx.blur) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; } }); c.thumb = ""; c.pre = null; }
-    renderSeries(true); autosave(); toast(`Finitions de « ${src.name} » appliquées à ${project.cards.length - 1} carte(s)`);
+    renderSeries(true); autosave();
+    toastUndo(`Finitions de « ${src.name} » appliquées à ${project.cards.length - 1} carte${project.cards.length > 2 ? "s" : ""}.`, () => { for (const [c, l, o] of was) { const blur = l.fx.blur; Object.assign(l, o); if (l.src && blur !== l.fx.blur) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; } c.thumb = ""; c.pre = null; } renderSeries(true); mockInvalidate(true); ui.dirty = true; autosave(); toast("Finitions d'origine rétablies"); });
   }
   function newCard() {
+    if (tooFast("newCard")) return;
     const src = curCard(); const c = cloneCard(src, "Carte " + (project.cards.length + 1)); c.front.layers = []; c.rarity = ""; c.qty = 1; c.notes = "";
     project.cards.push(c); regenTokens(); renderSeries.focus = [project.cards.length - 1, "name"]; setCard(project.cards.length - 1); autosave(); toast(c.name + " ajoutée. Elle est vide : choisis son illustration.");
   }
@@ -88,6 +93,7 @@
     $("#serieHint").textContent = one && empty ? "Ta série contient une carte, encore vide. Choisis son illustration, puis ajoute les autres cartes ici." : one ? "Ta série contient une seule carte. Ajoute les autres une par une, ou crée-les d'un coup avec « Une carte par image », plus bas." : "La carte active, surlignée, est celle que montrent Illustration, Finitions, Impression et les maquettes. Clique sur une vignette pour en changer.";
   }
   function renderSeries(full) {
+    if (typeof railSync === "function") railSync();
     updateCardNav(); if (ui.page !== "serie") return; renderPull();
     const el = $("#contact"), n = project.cards.length; if (document.activeElement !== $("#serieTitle")) $("#serieTitle").value = project.title;
     /* the list is rebuilt: the control that had the focus gets it back */
@@ -115,8 +121,8 @@
       const rt = document.createElement("span"); rt.className = "rtag"; const ri = rar.indexOf(c.rarity || ""); rt.dataset.rar = ri; const dot = document.createElement("i"); const sel = document.createElement("select"); sel.dataset.k = "rar"; sel.setAttribute("aria-label", "Rareté de « " + nm + " »");
       for (const [v, t] of [["", "Sans rareté"], ...rar.map(r => [r, r])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); } if (c.rarity && ri < 0) { const o = document.createElement("option"); o.value = c.rarity; o.textContent = c.rarity; sel.append(o); } sel.value = c.rarity || "";
       sel.addEventListener("change", () => { c.rarity = sel.value; rt.dataset.rar = rar.indexOf(c.rarity); renderPull(); mockInvalidate(true); autosave(); }); rt.append(dot, sel);
-      const ql = document.createElement("label"); ql.className = "srow__qty"; const qi = document.createElement("input"); qi.type = "number"; qi.min = "0"; qi.max = "1000000"; qi.step = "1"; qi.value = cardQty(c); qi.dataset.k = "qty"; qi.setAttribute("aria-label", "Exemplaires à imprimer de « " + nm + " »"); const qs = document.createElement("span"); qs.textContent = "ex.";
-      qi.addEventListener("change", () => { c.qty = clamp(Math.round(+qi.value || 0), 0, 1000000); qi.value = c.qty; serieSum(); autosave(); }); ql.append(qi, qs);
+      const ql = document.createElement("label"); ql.className = "srow__qty"; const qi = document.createElement("input"); qi.type = "number"; qi.min = "0"; qi.max = "999999"; qi.step = "1"; qi.value = cardQty(c); qi.dataset.k = "qty"; qi.setAttribute("aria-label", "Exemplaires à imprimer de « " + nm + " »"); const qs = document.createElement("span"); qs.textContent = "ex.";
+      qi.addEventListener("change", () => { c.qty = clamp(Math.round(+qi.value || 0), 0, 999999); qi.value = c.qty; serieSum(); autosave(); }); ql.append(qi, qs);
       const st = !has ? btn("stag none", "<i></i>Vide", "Sans illustration : la choisir", () => open(i, "image"), "st") : c.pre ? btn("stag warn", "<i></i>À vérifier", c.pre + " point" + (c.pre > 1 ? "s" : "") + " à vérifier avant impression : ouvrir le contrôle", () => open(i, "plans"), "st") : btn("stag ok", "<i></i>Prête", "Prête pour l'impression : ouvrir Impression", () => open(i, "plans"), "st");
       const acts = document.createElement("span"); acts.className = "srow__acts";
       acts.append(btn("btn small", ICO("image", 1) + "<span>Illustration</span>", "Ouvrir « " + nm + " » dans Illustration", () => open(i, "image"), "aimg"));
@@ -274,7 +280,7 @@
       for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { let v = t[y * w + x]; const k1 = Math.min(h - 1, y + r); for (let k = Math.max(0, y - r); k <= k1; k++) { const q = t[k * w + x]; if (grow ? q > v : q < v) v = q; } a[y * w + x] = v; } }
     mePut(a); meRender(); meStats();
   }
-  function openMaskEditor() {
+  function openMaskEditor() { anFlush(); /* the editor reads the subject and the contours of the picture */
     const l = sel(); if (!l || !l.src) { toast("Importe d'abord une illustration"); return; } if (!T) { toast("WebGL indisponible"); return; }
     setBrush(false); setPicking(0); closeMenus(); ME.shapes = null; ME.hoverLab = -1; ME.tool = "shape"; for (const b of $$("#meTools [data-tool]")) b.setAttribute("aria-pressed", String(b.dataset.tool === "shape")); ME.layer = l; ME.w = 1024; ME.h = Math.max(16, Math.round(1024 * l.h / l.w)); ME.undo = []; ME.zoom = 1; $("#meZoom").value = 100; $("#o-meZoom").value = "100%";
     const imgC = $("#meImg"), ov = $("#meOv"); imgC.width = ov.width = ME.w; imgC.height = ov.height = ME.h; const ix = imgC.getContext("2d", { willReadFrequently: true }); ix.clearRect(0, 0, ME.w, ME.h); ix.drawImage(l.src, 0, 0, ME.w, ME.h); ME.px = ix.getImageData(0, 0, ME.w, ME.h).data;
@@ -337,7 +343,7 @@
     if (Math.abs(cos) < 0.05) { x.fillStyle = "#d8d2c2"; x.fillRect(cx - 1.2, cy - ph / 2, 2.4, ph); }
     x.fillStyle = "rgba(255,255,255,.55)"; x.font = "600 22px Inter, Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.fillText("LAYRIS  ·  " + name, W / 2, H - 44); x.textAlign = "left";
   }
-  async function exportVideo() {
+  async function exportVideo() { anFlush();
     if (!R || typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) { toast("L'enregistrement vidéo n'est pas disponible dans ce navigateur"); return; }
     const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }); if (!mime) { toast("Aucun format vidéo pris en charge par ce navigateur"); return; }
     const W = 1080, H = 1350; const [c, x] = cv(W, H); const a = aspect(); const pw = Math.round(a >= 1 ? 820 : Math.min(700, 960 * a)), ph = Math.round(pw / a); const d = fmtDims(); const rad = d.r / d.w * pw;

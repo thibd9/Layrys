@@ -13,7 +13,7 @@
   const tourFx = () => selDoc().layers.map(l => l.id + ":" + l.presetId).join(), tourZones = () => selDoc().layers.map(l => l.id + ":" + l.fx.mask + ":" + l.fx.maskInvert).join();
   const TUTO = [
     { id: "format", name: "Format", page: "format", steps: [
-      { page: "accueil", title: "Bienvenue dans LAYRIS", text: "Tu vas fabriquer une carte pour de vrai : son format, son illustration, ses finitions, puis les fichiers pour l'imprimeur et sa présentation. Je te montre le bon bouton à chaque étape. Tu peux t'arrêter et reprendre quand tu veux." },
+      { page: "accueil", title: "Bienvenue dans LAYRIS", text: "Tu vas fabriquer une carte pour de vrai : son format, son illustration, ses finitions, puis les fichiers pour l'imprimeur et sa présentation. Je te montre le bon bouton à chaque fois. Tu peux t'arrêter et reprendre quand tu veux." },
       { target: "#formats", title: "Choisis le format de ta carte", text: "Tout part de la taille de la carte : le cadrage, les repères d'impression et les maquettes s'y adaptent. TCG / Poker, 63 × 88 mm, est le format de la plupart des jeux.", todo: "Clique sur un format", act: "click", auto: true },
       { target: tourSpan("#core", "#grain"), title: "Choisis le carton et le laminage", text: "Le carton, le laminage brillant ou mat et le grain du papier changent les reflets de la carte. Ces choix sont reportés dans la fiche pour l'imprimeur.", todo: "Change un réglage, ou garde ceux proposés", act: "input" },
     ] },
@@ -38,7 +38,7 @@
       { tab: "layers", target: "#stackList", need: "art", title: "Lis la liste des calques", text: "Chaque ligne donne le type du calque, sa finition, sa zone et le fichier que recevra l'imprimeur. L'œil masque un calque, les flèches changent l'ordre." },
     ] },
     { id: "serie", name: "Série", page: "serie", steps: [
-      { target: "#serieNew", title: "Ajoute une carte", text: "Une série est la liste des cartes de ton set. Ajoute-en une : elle arrive vide, tu choisiras son illustration à l'étape Illustration.", todo: "Clique sur « Ajouter une carte »",
+      { target: "#serieNew", title: "Ajoute une carte", text: "Une série est la liste des cartes de ton set. Ajoute-en une : elle arrive vide, tu choisiras son illustration dans Carte, onglet Illustration.", todo: "Clique sur « Ajouter une carte »",
         start: s => { s.v = project.cards.length; }, done: s => project.cards.length > s.v, auto: true },
       { target: "#contact", title: "Nom, rareté, exemplaires", text: "Sur chaque ligne, donne un nom à la carte, une rareté et le nombre d'exemplaires à imprimer. Un clic sur la vignette en fait la carte en cours.", todo: "Change un nom, une rareté ou une quantité", act: "input" },
       { target: "#serieSum", title: "Lis le résumé", text: "Le résumé compte les cartes, les exemplaires et les feuilles à imprimer. Le calcul du tirage et la planche d'imposition sont plus bas, repliés : ouvre-les si tu en as besoin." },
@@ -60,7 +60,7 @@
       { target: tourBox("#stPlay", "#stSeek"), title: "Lance, mets en pause", text: "Le bouton lance ou arrête l'animation, la barre permet d'aller à un instant précis.", todo: "Clique sur lecture ou pause", act: "input" },
       { target: "#stFull", title: "Passe en plein écran", text: "L'animation prend tout l'écran. Pour revenir : le bouton « Quitter le plein écran », la touche Échap ou la touche F.", todo: "Clique, regarde, puis reviens", act: "click" },
       { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Enregistrer la vidéo » filme l'animation, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },
-      { page: "accueil", title: "Tu connais tout le parcours", text: "Ton travail est enregistré sur cet appareil. Si ton illustration n'a ni cadre ni nom, « Cadre et texte » en ajoute. Tu peux rejouer un chapitre quand tu veux depuis le Guide." },
+      { page: "accueil", title: "Tu as fait le tour", text: "Ton travail est enregistré sur cet appareil. Si ton illustration n'a ni cadre ni nom, « Cadre et texte » en ajoute. Tu peux rejouer un chapitre quand tu veux depuis le Guide." },
     ] },
   ];
   const TOUR = []; TUTO.forEach((c, ci) => { c.first = TOUR.length; c.steps.forEach((s, si) => TOUR.push(Object.assign({ page: c.page, ch: ci, n: si }, s))); });
@@ -68,7 +68,7 @@
   { try { const d = JSON.parse(localStorage.getItem("layrys-tuto") || "null"); if (d && typeof d.i === "number") tour.save = { i: Math.max(0, Math.min(TOUR.length - 1, d.i | 0)), ok: d.ok && typeof d.ok === "object" ? d.ok : {}, st: ["run", "pause", "off", "done"].includes(d.st) ? d.st : "new" }; } catch (e) {}
     if (tour.save.st === "run") tour.save.st = "pause"; /* after a reload the tutorial waits in its corner: it never takes over the opening */ }
   const tourChDone = ci => TUTO[ci].steps.filter((s, si) => tour.save.ok[TUTO[ci].first + si]).length;
-  const tourWhere = () => { const s = TOUR[tour.save.i]; return TUTO[s.ch].name + ", étape " + (s.n + 1) + " sur " + TUTO[s.ch].steps.length; };
+  const tourWhere = () => { const s = TOUR[tour.save.i]; return TUTO[s.ch].name + ", " + (s.n + 1) + " sur " + TUTO[s.ch].steps.length; };
   function tourStore() { try { localStorage.setItem("layrys-tuto", JSON.stringify(tour.save)); } catch (e) {} tourSync(); }
   function tourTarget(s) { if (s.need === "art" && !cardHasArt()) { const n = document.querySelector("#emptyNote"); if (n && !n.hidden && n.getClientRects().length) return n; if (s.page === "image") return tourSpan("#crLib", "#imgGrid")(); } return typeof s.target === "function" ? s.target() : s.target ? document.querySelector(s.target) : null; }
   function tourClip(t) {
@@ -96,7 +96,7 @@
     const logo = document.querySelector(".brand .brand__mark"); if (logo) { const av = q(".tour__av"); av.classList.add("guideav"); av.append(logo.cloneNode(true)); }
     q(".tour__segs").innerHTML = TUTO.map(() => "<span><i></i></span>").join("");
     q(".tour__x").addEventListener("click", () => tourEnd(false)); q(".tour__min").addEventListener("click", tourPause); q(".tour__prev").addEventListener("click", () => tourGo(tour.i - 1));
-    q(".tour__next").addEventListener("click", () => { if (tour.i < 0) return; tour.save.ok[tour.i] = 1; if (tour.i >= TOUR.length - 1) tourEnd(true); else tourGo(tour.i + 1); });
+    q(".tour__next").addEventListener("click", () => { if (tour.i < 0) return; const now = performance.now(); if (now - (tour.nextAt || 0) < 450) return; tour.nextAt = now; /* a double click moves one step, not two */ tour.save.ok[tour.i] = 1; if (tour.i >= TOUR.length - 1) tourEnd(true); else tourGo(tour.i + 1); });
     q(".tour__menu").addEventListener("click", () => tourChaps(q(".tour__chaps").hidden)); q(".tour__redo").addEventListener("click", tourRestart);
     q(".tour__resume").addEventListener("click", tourStart); q(".tour__pillx").addEventListener("click", () => tourEnd(false));
     q(".tour__chaps ol").addEventListener("click", e => { const b = e.target.closest("[data-ch]"); if (b) tourChapter(+b.dataset.ch); });
@@ -112,7 +112,7 @@
     for (const b of $$("[data-tour]")) { const t = b.querySelector("[data-tour-t]"); if (t) t.textContent = started ? "Reprendre le tutoriel" : sv.st === "done" ? "Refaire le tutoriel" : "Commencer le tutoriel"; }
     for (const b of $$("[data-tour-redo]")) b.hidden = !started;
     const of = document.querySelector("#tutoOffer"); if (of) { of.hidden = sv.st === "done"; const t = of.querySelector("#tutoOfferT"); if (t) t.textContent = started ? "Tutoriel en cours : " + tourWhere() + "." : "Première fois ici ? Fabrique ta première carte avec le tutoriel : 7 chapitres, de la carte vide aux fichiers pour l'imprimeur, puis sa présentation."; }
-    const gs = document.querySelector("#tutoState"); if (gs) gs.textContent = sv.st === "done" ? "Tutoriel terminé. Tu peux rejouer un chapitre." : started ? "En cours : " + tourWhere() + "." : "7 chapitres, " + TOUR.length + " étapes. Compte une dizaine de minutes.";
+    const gs = document.querySelector("#tutoState"); if (gs) gs.textContent = sv.st === "done" ? "Tutoriel terminé. Tu peux rejouer un chapitre." : started ? "En cours : " + tourWhere() + "." : "7 chapitres, " + TOUR.length + " gestes à faire toi-même. Compte une dizaine de minutes.";
   }
   /* the panel goes to the corner where it hides the least of what the step points at */
   function tourPlace(r) {
@@ -130,7 +130,7 @@
     const key = (blocked ? "b" : "") + (ok ? "1" : "0"); if (key === tour.ok) return; const first = tour.ok === null; tour.ok = key;
     const td = el.querySelector(".tour__todo"), nx = el.querySelector(".tour__next"); td.hidden = !active && !blocked; td.classList.toggle("is-done", ok); td.classList.toggle("is-warn", blocked);
     td.innerHTML = ICO(ok ? "check" : blocked ? "image" : "right", 1) + "<span></span>"; nx.textContent = tour.i >= TOUR.length - 1 ? "Terminer" : tour.i === 0 ? "C'est parti" : ok || !active ? "Suivant" : "Passer"; nx.classList.toggle("is-ready", ok || !active);
-    if (blocked) td.lastChild.textContent = "Cette étape a besoin d'une illustration : choisis-en une d'abord, ou passe.";
+    if (blocked) td.lastChild.textContent = "Il faut d'abord une illustration : choisis-en une, ou passe.";
     else if (ok) { tour.save.ok[tour.i] = 1; const go = s.auto && !first && tour.i < TOUR.length - 1; td.lastChild.textContent = first ? "Déjà fait. Tu peux passer à la suite." : go ? "C'est fait. On passe à la suite…" : "C'est fait. Continue quand tu veux."; tourStore(); clearTimeout(tour.auto); if (go) { const i = tour.i; tour.auto = setTimeout(() => { if (tour.i === i) tourGo(i + 1); }, 1500); } }
     else td.lastChild.textContent = "À toi : " + (s.todo || "");
   }
@@ -139,7 +139,7 @@
     el.querySelector(".tour__card").hidden = false; el.querySelector(".tour__ring").hidden = true; tour.vis = null; tour.at = -1; tourChaps(false); tour.save.i = i; tour.save.st = "run";
     if (ui.page !== s.page) { setPage(s.page); const m = $(".main .page:not([hidden])"); if (m) m.scrollTop = 0; } if (s.pre) { try { s.pre(); } catch (e) {} } if (s.tab) { try { setTab(s.tab); } catch (e) {} } if (s.start) { try { s.start(tour.st); } catch (e) {} }
     el.querySelector(".tour__count").textContent = "Chapitre " + (s.ch + 1) + " sur " + TUTO.length + " · " + c.name; el.querySelector(".tour__title").textContent = s.title; el.querySelector(".tour__text").textContent = s.text;
-    el.querySelector(".tour__n").textContent = "Étape " + (s.n + 1) + " sur " + c.steps.length; el.querySelector(".tour__todo").hidden = true; el.querySelector(".tour__prev").hidden = i === 0;
+    el.querySelector(".tour__n").textContent = (s.n + 1) + " / " + c.steps.length; el.querySelector(".tour__todo").hidden = true; el.querySelector(".tour__prev").hidden = i === 0;
     const see = () => { if (tour.i !== i) return; const t = tourTarget(s); if (t) tourSee(t); tourTick(); };
     clearInterval(tour.timer); tour.timer = setInterval(tourTick, 220); setTimeout(see, 60); setTimeout(see, 420); setTimeout(() => { if (tour.i === i && tour.vis === false) see(); }, 1100); document.documentElement.classList.add("touring"); tourStore();
   }

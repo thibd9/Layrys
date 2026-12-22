@@ -15,9 +15,9 @@
   }
   const dpiOf = w => Math.round(w / (fmtDims().w / 25.4));
   function useImage(it) {
-    const doc = curDoc(), l = sel();
-    if (l && l.kind === "image" && ui.selDoc === doc.id) { setSrc(l, it.src); delete l.assetId; l.name = it.name; fitLayer(l, "cover"); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); }
-    else addImageLayer(doc, it.src, it.name, "f-gold");
+    const doc = curDoc(), l = artTarget(doc);
+    if (l) { ui.selDoc = doc.id; ui.selId = l.id; setSrc(l, it.src); delete l.assetId; l.name = it.name; fitLayer(l, "cover"); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); }
+    else addImageLayer(doc, it.src, it.name, "i-none");
     toast("Illustration : " + it.name);
   }
   function removeImage(it) {

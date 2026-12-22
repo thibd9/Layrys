@@ -30,7 +30,7 @@
     for (let i = ls.length - 1; i >= 0; i--) {
       const l = ls[i], row = document.createElement("div"); row.className = "crrow";
       row.innerHTML = ICO(l.kind === "image" ? "card" : l.kind === "text" ? "edit" : l.kind === "frame" ? "frame" : "layers", true) + '<span class="crrow__n"></span><span class="crrow__s"></span>';
-      row.children[1].textContent = crLabel(l); row.children[2].textContent = l.kind === "text" ? l.text.text.replace(/\n/g, " ") : l.kind === "image" ? "Illustration" : "";
+      row.children[1].textContent = crLabel(l); row.children[2].textContent = l.kind === "text" ? l.text.text.replace(/\n/g, " ") : l.kind === "image" ? (l.fx.clip ? "Finition" : "Illustration") : "";
       const del = document.createElement("button"); del.type = "button"; del.className = "btn icon ghost"; del.title = "Supprimer"; del.setAttribute("aria-label", "Supprimer " + crLabel(l)); del.innerHTML = ICO("trash", true); del.addEventListener("click", () => crDelete(l)); row.append(del); box.append(row);
     }
     $("#crEmpty").hidden = ls.length > 0; const made = ls.some(l => l.name.endsWith(CR_TAG)); $("#crClear").disabled = !made; $("#crReplace").disabled = !ls.some(l => l.name.endsWith(CR_TAG) && l.kind === "text");
