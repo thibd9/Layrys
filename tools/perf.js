@@ -1,4 +1,5 @@
-// node tools/perf.js [path/to/index.html] [label]   (PERF_MODE=quality|fluid forces the fluidity setting, PERF_JSON=file writes the rows)
+// node tools/perf.js [path/to/index.html] [label]   (PERF_MODE=quality|fluid forces the fluidity setting, PERF_JSON=file writes the rows,
+// PERF_ONLY=Maquettes,Studio measures these pages only: the others are just crossed)
 // Fluidity benchmark through the real controls. One row per page: time until the page is usable, long tasks while it opens (sum / longest),
 // frame times during its typical gesture (median / 95th centile / worst), long tasks during the gesture, draws per second at rest, JS heap.
 // SwiftShader draws on the CPU, so the figures are pessimistic: read them as a comparison between versions, not as what a GPU gives.
@@ -29,7 +30,9 @@ const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.h
   const box = sel => page.evaluate(sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : null; if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
   const first = async sels => { for (const s of sels) if (await box(s)) return s; return null; };
   // one measured page: open it, wait until quiet, run its gesture, then look at it at rest
+  const only = (process.env.PERF_ONLY || '').split(',').filter(Boolean), skip = n => only.length > 0 && !only.includes(n);
   async function measure(name, open, gesture, settle = 5000) {
+    if (skip(name)) { if (name !== 'Série 8 cartes') { await open(); await sleep(900); } return; } console.error('… ' + name);
     const a = await now(); await open(); await sleep(settle); const b = await now(); const L = await longs(a, b); const usable = Math.max(L.end - a, 0) || 50;
     let g = [0, 0, 0], gl = { sum: 0 };
     if (gesture) { const c = await now(); await page.evaluate(() => __P.start()); try { await gesture(); } catch (e) { errors.push(name + ' gesture: ' + e.message.slice(0, 120)); } const f = await page.evaluate(() => __P.stop()); const d = await now(); g = stat(f); gl = await longs(c, d); }
@@ -39,7 +42,7 @@ const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.h
   const sweep = async (b, n = 60, dx = 0.35, dy = 0.25) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 4; await page.mouse.move(cx + Math.cos(t) * b.w * dx, cy + Math.sin(t) * b.h * dy); await sleep(16); } };
   const drag = async (b, n = 50) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; await page.mouse.move(cx, cy); await page.mouse.down(); for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; await page.mouse.move(cx + Math.sin(t) * 60, cy + Math.sin(t * 2) * 30); await sleep(16); } await page.mouse.up(); };
 
-  await sleep(6000); { const L = await longs(0, await now()); rows.push({ name: 'Ouverture', usable: boot, lsum: Math.round(L.sum), lmax: Math.round(L.max), med: 0, p95: 0, worst: 0, glong: 0, dps: await idle(), heap: await heap() }); }
+  await sleep(only.length ? 1500 : 6000); if (!skip('Ouverture')) { const L = await longs(0, await now()); rows.push({ name: 'Ouverture', usable: boot, lsum: Math.round(L.sum), lmax: Math.round(L.max), med: 0, p95: 0, worst: 0, glong: 0, dps: await idle(), heap: await heap() }); }
   await measure('Accueil', () => go('accueil'), async () => { const b = await box('#hero'); if (b) await sweep(b, 60, 0.4, 0.3); });
   await measure('Format', () => go('format'), async () => { for (const id of ['jp', 'tarot', 'square', 'tcg']) { await page.evaluate(id => Layrys.selectFormat(id), id); await sleep(500); } });
   // an illustration: the library tile when the card is empty (v67 and later), nothing to do before
@@ -47,7 +50,7 @@ const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.h
     async () => { const b = await box('#gl'); if (b) await drag(b); });
   await measure('Finitions', async () => { await go('atelier'); await sleep(1200); const fx = page.locator('#effects .fx', { hasText: 'Holo arc-en-ciel' }).first(); if (await fx.count()) await fx.click({ noWaitAfter: true }); },
     async () => { const b = await box('#gl'); if (b) await sweep(b, 70); });
-  { const c0 = await now(); await page.evaluate(() => __P.start()); const fx = page.locator('#effects .fx'); const n = Math.min(await fx.count(), 12); for (let i = 0; i < n; i++) { try { await fx.nth(i).hover({ timeout: 1500 }); } catch (e) {} await sleep(180); }
+  if (!skip('Finitions survol')) { const c0 = await now(); await page.evaluate(() => __P.start()); const fx = page.locator('#effects .fx'); const n = Math.min(await fx.count(), 12); for (let i = 0; i < n; i++) { try { await fx.nth(i).hover({ timeout: 1500 }); } catch (e) {} await sleep(180); }
     const f = await page.evaluate(() => __P.stop()), g = stat(f), gl = await longs(c0, await now()); rows.push({ name: 'Finitions survol', usable: 0, lsum: 0, lmax: 0, med: g[0], p95: g[1], worst: g[2], glong: Math.round(gl.sum), dps: await idle(), heap: await heap() }); }
   const typeIn = async () => { const s = await first(['#contact input[type="text"]', '#cardName', '#serieTitle', '#title']); if (!s) return; const el = page.locator(s).first(); await el.click({ noWaitAfter: true }); for (const ch of 'Dragon solaire') { await page.keyboard.type(ch); await sleep(60); } };
   await measure('Série 1 carte', () => go('serie'), typeIn);

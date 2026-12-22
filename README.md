@@ -6,13 +6,13 @@ Tout tourne dans le navigateur, sans serveur. Le travail est enregistré sur l'a
 
 ## Espaces de travail
 
-Quatre espaces dans la barre latérale, sans ordre imposé. Les pages d'un espace sont des onglets en haut de la page ; l'app retient le dernier onglet ouvert.
+La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Présentation), sans ordre imposé : on voit où l'on est et tout est à un clic. Sur téléphone, les quatre espaces sont en bas de l'écran et leurs pages en onglets.
 
 **Carte**
 
 - **Format** : cinq formats (TCG / Poker 63 × 88, Japonais 59 × 86, Bridge 56 × 87, Tarot 70 × 120, Carré 70 × 70), carton, laminage, tranche ; gabarit à l'échelle.
 - **Illustration** : importer ou choisir l'image, la cadrer (centrage automatique sur le sujet), recto et verso côte à côte. « Image améliorée » renforce la netteté à l'écran et dans les fichiers d'impression, sans toucher au fichier d'origine.
-- **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent dans « Lumière et reflets », sous la carte.
+- **Finitions** : poser une finition, choisir sa zone (masque), superposer plusieurs masques. Le panneau montre une chose à la fois : Finition, Zone, Réglages, Calques, Fiche. Les reflets blancs d'une fenêtre (flous sur le laminage, nets sur les zones vernies) se coupent et se dosent dans « Lumière et reflets », sous la carte.
 - **Cadre et texte** : option pour ajouter une bordure, un nom, des textes.
 
 **Série** : la liste des cartes du jeu, à lire et modifier en place (nom, rareté, exemplaires à imprimer, état), avec en option le tirage en boosters et la planche d'imposition.
@@ -22,7 +22,7 @@ Quatre espaces dans la barre latérale, sans ordre imposé. Les pages d'un espac
 **Présenter**
 
 - **Maquettes** : booster, display, slab gradé (étiquette LAYRIS par défaut), cadre, classeur, en 3D.
-- **Studio** : 26 mouvements de présentation (une carte, plusieurs cartes, deck, mouvement personnalisé par poses), choix des cartes sur scène, enchaînements, décors, quatre types de sol, 12 effets, export vidéo et image.
+- **Studio** : 29 mouvements de présentation (une carte, plusieurs cartes, deck, mouvement personnalisé par poses) dans la même scène 3D que les maquettes, choix des cartes sur scène, enchaînements, décors, quatre types de sol, 12 effets, image PNG et vidéo calculée image par image à 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
 
 Et aussi :
 
@@ -62,13 +62,21 @@ Ouvre `index.html` dans Chromium sans écran (Playwright requis) et vérifie les
 
 Le test contrôle aussi l'ergonomie sur un écran de 1290 × 800 : la carte garde la place, ses outils sont visibles sans défiler, aucun message ne recouvre un bouton. Il se lance en trois parties, `--part=card`, `--part=show` et `--part=guards` ; sans option, tout est vérifié.
 
-Garde-fous de fluidité, mesurés en rendu logiciel (plusieurs fois plus lent qu'une carte graphique) : chaque page revient au repos puis ne dessine plus rien, aucune arrivée sur une page ne bloque plus de 1,2 s (4 s pour les maquettes), incliner la carte ne déclenche aucune tâche de plus de 150 ms, l'analyse d'une image avance par tranches de moins de 450 ms.
+Garde-fous de fluidité, mesurés en rendu logiciel (plusieurs fois plus lent qu'une carte graphique) : chaque page revient au repos puis ne dessine plus rien, aucune arrivée sur une page ne bloque plus de 1,2 s (2 s pour les maquettes), incliner la carte ne déclenche aucune tâche de plus de 150 ms, l'analyse d'une image avance par tranches de moins de 450 ms.
+
+```bash
+node tools/collide.js
+```
+
+Contrôle des collisions : chaque mouvement du Studio et chaque ouverture (booster, coffret, deck box, display, boîte métal, classeur) est parcouru image par image, et aucune carte ne doit en traverser une autre, ni le sol, ni son emballage. Le contrôle commence par vérifier qu'il sait lui-même reconnaître une collision.
 
 ```bash
 node tools/perf.js
 ```
 
-Mesure page par page : délai avant de pouvoir agir, tâches longues, durée des images pendant le geste type, rendus par seconde au repos, mémoire. `node tools/perf.js <index.html> <nom>` mesure une autre version pour comparer ; `PERF_MODE=quality` ou `PERF_MODE=fluid` force le réglage Fluidité.
+Mesure page par page : délai avant de pouvoir agir, tâches longues, durée des images pendant le geste type, rendus par seconde au repos, mémoire. `node tools/perf.js <index.html> <nom>` mesure une autre version pour comparer ; `PERF_MODE=quality` ou `PERF_MODE=fluid` force le réglage Fluidité. `PERF_ONLY=Maquettes,Studio` ne mesure que ces pages.
+
+Sans carte graphique (accélération coupée dans le navigateur), l'app s'en aperçoit, s'allège seule et le dit sur l'accueil. `?soft=0` dans l'adresse ignore cette détection, pour les tests.
 
 ## Organisation des sources
 
@@ -80,7 +88,8 @@ Mesure page par page : délai avant de pouvoir agir, tâches longues, durée des
 | `mock3d.js`, `mock_ui.js`, `mockups.js` | scènes des maquettes, premier moteur 3D et interface |
 | `mock3t.js` | moteur des maquettes, sur three.js : plastique transparent qui réfracte, métal poli, sachet métallisé, passe-partout biseauté, ombres portées, reflet dans le sol. Il dessine tous les produits ; le premier moteur (`mock3d.js`) reste le secours si three.js échoue, et un produit listé dans `MK1` (`mock_ui.js`) y retourne. Les dimensions des produits viennent des sources listées dans `SOURCES` (`data.js`) |
 | `vendor/three.min.js` | three.js r149 (licence MIT, voir `vendor/THREE-LICENSE`), inclus tel quel dans la page |
-| `studio.js` | scène d'animation et export vidéo |
+| `moves.js`, `studio.js`, `video.js` | mouvements des cartes, scène d'animation, fichiers vidéo (MP4 et WebM) |
+| `thumbs.js` | vignettes des maquettes, refaites par `tools/gen_thumbs.js` avec le moteur 3D de l'app |
 | `create.js`, `help.js`, `stack.js`, `tour.js`, `gallery.js` | cadre et texte, aides, pile de calques, guide, bibliothèque |
 | `home.js` | accueil (carte rendue en direct, les quatre espaces, cartes de la série) et barre latérale |
 | `dielines.js`, `pdf.js`, `print.js` | plans de découpe et fichiers d'impression |

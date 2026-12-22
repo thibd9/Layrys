@@ -51,7 +51,7 @@
   let stackDrag = null;
   function stackRender() {
     const list = $("#stackList"); if (!list) return; const doc = curDoc(); list.textContent = ""; $("#stackDoc").textContent = doc.id === "back" ? "au verso" : "au recto";
-    if (!doc.layers.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "Aucun calque : choisis d'abord une illustration dans l'onglet Illustration."; list.append(p); stackPrintSum(doc); return; }
+    if (!doc.layers.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "Aucun calque : choisis d'abord une illustration dans la page Illustration."; list.append(p); stackPrintSum(doc); return; }
     const mk = (ico, title, fn, off) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = ICO(ico, 1); b.title = title; b.setAttribute("aria-label", title); b.disabled = !!off; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); return b; };
     const rows = [...doc.layers].reverse();
     rows.forEach((l, ri) => {

@@ -5,9 +5,14 @@ import os
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src") + os.sep
 old = open(SRC + "v11/body.html", encoding="utf8").read().split("\n")
 def L(a, b): return "\n".join(old[a - 1:b])
+def LN(i): return next(x for x in old[143:163] if 'id="%s"' % i in x)  # one slider of the v11 body, by its id
+def SL(ids): return '            <div class="kv">\n' + "\n".join(LN(i) for i in ids.split()) + "\n            </div>"
 
 ICONS = {
  "atelier": '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 8.5l1.1 2.4 2.4 1.1-2.4 1.1L12 15.5l-1.1-2.4L8.5 12l2.4-1.1z"/>',
+ "ruler": '<rect x="9" y="3" width="11" height="15" rx="2"/><path d="M4.5 3v15M3 3h3M3 18h3M9 21.5h11M9 20v3M20 20v3"/>',
+ "film": '<rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="M15 10.5l6-3v9l-6-3"/>',
+ "more": '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
  "serie": '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h8"/>',
  "scissors": '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/>',
  "cube": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
@@ -98,13 +103,26 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
 <div class="app">
   <aside class="rail">
     <button type="button" class="brand rail__brand" data-go="accueil" aria-label="LAYRIS : aller à l'accueil" title="Accueil">@@MARK@@@@WORD@@</button>
-    <nav class="nav" aria-label="Espaces de travail">
+    <nav class="nav nav--pages" aria-label="Pages">
+      <p class="nav__cap" id="navA">Carte</p>
+      <button type="button" data-page="format" aria-pressed="false" title="Format : la taille de la carte et son carton">[[ruler]]<span>Format</span></button>
+      <button type="button" data-page="image" aria-pressed="false" title="Illustration : choisir, cadrer et ajuster l'image">[[image]]<span>Illustration</span></button>
+      <button type="button" data-page="atelier" aria-pressed="false" title="Finitions : les effets d'impression et leurs zones">[[sparkle]]<span>Finitions</span></button>
+      <button type="button" data-page="creation" aria-pressed="false" title="Cadre et texte : en option, une bordure, un nom, des textes">[[type]]<span>Cadre et texte</span></button>
+      <p class="nav__cap">Jeu</p>
+      <button type="button" data-page="serie" aria-pressed="false" title="Série : les cartes du jeu, leurs raretés, leurs exemplaires">[[serie]]<span>Série</span></button>
+      <button type="button" data-page="plans" aria-pressed="false" title="Impression : planche, calques, contrôle et fichiers pour l'imprimeur">[[scissors]]<span>Impression</span></button>
+      <p class="nav__cap">Présentation</p>
+      <button type="button" data-page="maquettes" aria-pressed="false" title="Maquettes : la carte en volume dans un booster, un slab, un cadre">[[cube]]<span>Maquettes</span></button>
+      <button type="button" data-page="studio" aria-pressed="false" title="Studio : filmer la carte, mouvements, décors, effets, vidéo">[[film]]<span>Studio</span></button>
+    </nav>
+    <nav class="nav nav--spaces" aria-label="Espaces de travail">
       <button type="button" data-space="carte" aria-pressed="false" title="Carte : format, illustration, finitions, cadre et texte">[[card]]<span>Carte</span><small>Format, image, finitions</small></button>
       <button type="button" data-space="serie" aria-pressed="false" title="Série : les cartes du jeu, leurs raretés, leurs exemplaires">[[serie]]<span>Série</span><small>Les cartes du jeu</small></button>
       <button type="button" data-space="plans" aria-pressed="false" title="Impression : planche, calques, contrôle et fichiers pour l'imprimeur">[[scissors]]<span>Impression</span><small>Fichiers pour l'imprimeur</small></button>
       <button type="button" data-space="presenter" aria-pressed="false" title="Présenter : maquettes 3D et vidéo">[[cube]]<span>Présenter</span><small>Maquettes et vidéo</small></button>
     </nav>
-    <div class="nav nav--low"><button type="button" id="tourBtn" data-page="guide" aria-pressed="false" title="Le tutoriel complet et les repères pour réussir une carte">[[book]]<span>Tutoriel</span><small>Guide et repères</small></button></div>
+    <div class="nav nav--low"><button type="button" id="tourBtn" data-page="guide" aria-pressed="false" title="Le tutoriel complet et les repères pour réussir une carte">[[book]]<span>Tutoriel</span></button></div>
     <button type="button" class="rail__proj" data-go="serie" title="Ouvrir la série"><span class="rail__thumb" id="railThumb"></span><span class="rail__pt"><b id="railTitle">Ma série</b><small id="railMeta"></small></span></button>
     <div class="rail__foot">
       <div class="menu"><button type="button" id="lookBtn" aria-label="Apparence : thème et police" title="Apparence">[[palette]]</button>
@@ -154,6 +172,8 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
   </header>
   <div class="emptynote" id="emptyNote" role="status" hidden>[[image]]<span id="emptyNoteT"></span><button type="button" class="btn small primary" id="emptyNoteGo" data-go="image">Choisir une illustration [[right.s]]</button><label class="btn small primary" id="emptyNoteImp" for="file" hidden>[[upload.s]] Importer mon image</label></div>
 
+  <div class="emptynote emptynote--warn" id="softNote" role="status" hidden><span id="softNoteT"></span><button type="button" class="btn small" id="softNoteOk">J'ai compris</button></div>
+
   <!-- ===== Accueil ===== -->
   <section class="page" id="page-accueil" hidden>
     <div class="home">
@@ -187,7 +207,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
       </div>
       <div class="home__sec home__sec--row"><div><h3>Les finitions</h3><p id="homeFxP">Ta carte avec six finitions. Clique sur l'une d'elles pour la poser et la régler.</p></div><button type="button" class="link-btn" data-go="atelier">Toutes les finitions [[right.s]]</button></div>
       <div class="fxrow" id="homeFx"></div>
-      <div class="home__sec"><h3>Quatre espaces</h3><p>Chacun porte le nom de ce que tu y travailles. Tu passes de l'un à l'autre quand tu veux, dans l'ordre qui te convient.</p></div>
+      <div class="home__sec"><h3>Ce que tu peux faire</h3><p>Les mêmes pages que dans le menu de gauche. Tu passes de l'une à l'autre quand tu veux, dans l'ordre qui te convient.</p></div>
       <div class="spaces">
         <article class="space"><span class="jv jv--image" aria-hidden="true"><span class="jc jthumb"></span></span><h4>Carte</h4><p>Son format, son illustration, ses finitions, et un cadre ou un texte si tu en veux.</p><div class="space__tabs"><button type="button" class="link-btn" data-go="format">Format</button><button type="button" class="link-btn" data-go="image">Illustration</button><button type="button" class="link-btn" data-go="atelier">Finitions</button><button type="button" class="link-btn" data-go="creation">Cadre et texte</button></div><button type="button" class="btn small" data-open-space="carte">Ouvrir la carte [[right.s]]</button></article>
         <article class="space"><span class="jv jv--serie" aria-hidden="true"><span class="jc jthumb" data-k="1"></span><span class="jc jthumb" data-k="2"></span><span class="jc jthumb"></span></span><h4>Série</h4><p>La liste des cartes du jeu : leurs noms, leurs raretés, le nombre d'exemplaires.</p><button type="button" class="btn small" data-open-space="serie">Ouvrir la série [[right.s]]</button></article>
@@ -326,6 +346,8 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           <div class="stpane" data-stpane="cam" hidden>
             <div class="slider small"><span>Durée</span><output id="o-stDur">8 s</output><input type="range" id="stDur" min="3" max="16" step="0.5" value="8"></div>
             <div class="kv"><div class="slider small"><span>Cadrage</span><output id="o-stZoom">100 %</output><input type="range" id="stZoom" min="65" max="150" step="1" value="100"></div><div class="slider small"><span>Hauteur de vue</span><output id="o-stCam">+4°</output><input type="range" id="stCam" min="-12" max="28" step="1" value="4"></div></div>
+            <p class="q" style="margin:4px 0 0">Images par seconde de la vidéo</p>
+            <div class="seg" id="stFps" aria-label="Images par seconde de la vidéo"><button type="button" data-fps="30" aria-pressed="true">30</button><button type="button" data-fps="60" aria-pressed="false">60, plus fluide</button></div>
           </div>
           <div class="stpane" data-stpane="set" hidden>
             <div class="chips" id="stBacks"></div>
@@ -339,7 +361,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="slider small"><span>Intensité des effets</span><output id="o-stFxAmt">100 %</output><input type="range" id="stFxAmt" min="40" max="170" step="5" value="100"></div>
           </div>
         </div>
-        <div class="stbar"><div class="row"><button type="button" class="btn primary" id="stRec">[[camera.s]] Enregistrer la vidéo</button><button type="button" class="btn" id="stShot">[[download.s]] Image PNG</button></div><p class="note" id="stRecNote"></p></div>
+        <div class="stbar"><div class="row"><button type="button" class="btn primary" id="stRec">[[film.s]] <span id="stRecT">Créer la vidéo</span></button><button type="button" class="btn" id="stShot">[[download.s]] Image PNG</button></div><progress id="stRecBar" max="1" value="0" aria-label="Avancement de la vidéo" hidden></progress><p class="note" id="stRecNote"></p></div>
       </aside>
     </div>
   </section>
@@ -426,7 +448,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
         <h2>Formats et marges</h2>
         <table class="gtable"><thead><tr><th>Format</th><th>Carte finie</th><th>Fichier à préparer</th><th>En pixels, 300 dpi</th></tr></thead>
           <tbody><tr><td>TCG / Poker (la plupart des jeux)</td><td>63 × 88 mm</td><td>69 × 94 mm</td><td>815 × 1110 px</td></tr><tr><td>Japonais, plus étroit</td><td>59 × 86 mm</td><td>65 × 92 mm</td><td>768 × 1087 px</td></tr><tr><td>Bridge</td><td>56 × 87 mm</td><td>62 × 93 mm</td><td>732 × 1098 px</td></tr><tr><td>Tarot</td><td>70 × 120 mm</td><td>76 × 126 mm</td><td>898 × 1488 px</td></tr><tr><td>Carré</td><td>70 × 70 mm</td><td>76 × 76 mm</td><td>898 × 898 px</td></tr></tbody></table>
-        <ul class="gtips"><li>Ajoute 3 mm de fond perdu de chaque côté : la coupe n'est jamais parfaite au dixième près.</li><li>Garde les textes et logos à 3 mm au moins du bord : c'est la zone de sécurité.</li><li>Travaille à 300 dpi. En dessous, l'image sera floue une fois imprimée.</li><li>Le format se choisit dans Carte, onglet Format. La planche exacte, avec ses repères, est dans Impression.</li></ul>
+        <ul class="gtips"><li>Ajoute 3 mm de fond perdu de chaque côté : la coupe n'est jamais parfaite au dixième près.</li><li>Garde les textes et logos à 3 mm au moins du bord : c'est la zone de sécurité.</li><li>Travaille à 300 dpi. En dessous, l'image sera floue une fois imprimée.</li><li>Le format se choisit dans la page Format. La planche exacte, avec ses repères, est dans Impression.</li></ul>
       </div></div>
       <div class="panel"><div class="panel__in">
         <h2>Où faire quoi</h2>
@@ -457,19 +479,25 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
               <div class="stage__mode seg" id="stageMode" hidden role="group" aria-label="Ce que déplace la souris"><button type="button" data-stmode="img" aria-pressed="true" aria-label="Déplacer l'image" title="Glisser déplace l'image sur la carte, la molette change sa taille">[[image.s]] <span>Déplacer l'image</span></button><button type="button" data-stmode="view" aria-pressed="false" aria-label="Déplacer la vue" title="Glisser déplace la vue, la molette zoome (ou maintiens Espace)">[[hand.s]] <span>Déplacer la vue</span></button></div>
               <div class="seg" id="viewsRow" aria-label="Vue">
                 <button type="button" data-view="0" aria-pressed="true">Rendu</button>
-                <button type="button" data-view="1" aria-pressed="false">Image</button>
                 <button type="button" data-view="3" aria-pressed="false" title="La zone de la finition choisie, teintée sur l'illustration">Zone</button>
                 <button type="button" data-view="9" aria-pressed="false" title="Le masque noir et blanc envoyé à l'imprimeur">Masque</button>
-                <button type="button" data-view="4" aria-pressed="false">Relief</button>
-                <button type="button" data-view="7" aria-pressed="false">Sujet</button>
               </div>
-              <button type="button" class="btn small" id="cmpBtn" aria-pressed="false" title="Comparer avant et après (C)">[[compare.s]] Comparer</button><select id="cmpWith" hidden aria-label="Comparer avec" style="width:auto"></select>
-              <button type="button" class="btn small" id="proofBtn" aria-pressed="false" title="Simuler les couleurs imprimées (P)">[[proof.s]] Épreuve</button>
-              <button type="button" class="btn small" id="shimBtn" title="Incliner la carte un instant pour voir réagir la finition (M)">[[sparkle.s]] Miroiter</button>
+              <div class="menu" id="viewsMenu"><button type="button" class="btn small" id="viewsBtn" title="Autres vues, comparaison, épreuve"><span id="viewsBtnT">Autres vues</span> [[down.s]]</button>
+                <div class="menu__list" id="viewsPop" hidden>
+                  <button type="button" data-view="1" aria-pressed="false">Illustration seule <small>sans finition</small></button>
+                  <button type="button" data-view="4" aria-pressed="false">Carte du relief <small>clair = haut</small></button>
+                  <button type="button" data-view="7" aria-pressed="false">Sujet détecté</button>
+                  <div class="sep"></div>
+                  <button type="button" id="cmpBtn" aria-pressed="false">[[compare.s]] Comparer avant et après <small>C</small></button>
+                  <button type="button" id="proofBtn" aria-pressed="false">[[proof.s]] Couleurs imprimées <small>P</small></button>
+                  <button type="button" id="shimBtn">[[sparkle.s]] Faire miroiter <small>M</small></button>
+                </div>
+              </div>
             </div>
             <div class="notice" id="strayNote" role="status" hidden>[[help.s]]<span id="strayText"></span><span class="notice__acts"><button type="button" class="btn small accent" id="strayFix">Retirer ce calque</button><button type="button" class="btn small ghost" id="strayKeep">Le garder</button></span></div>
             <div class="stage" id="bench">
               <div class="stage__tag" id="fxTag"><i></i><span id="fxname"></span></div>
+              <div class="cmpbar" id="cmpBar" hidden><label for="cmpWith">Comparer avec</label><select id="cmpWith"></select><button type="button" id="cmpStop" title="Arrêter la comparaison (C)" aria-label="Arrêter la comparaison">[[close.s]]</button></div>
               <div class="stage__zoom"><button type="button" id="stageDark" title="Scène sombre ou claire" aria-label="Scène sombre" aria-pressed="true">[[moon.s]]</button><button type="button" id="panMode" title="Déplacer la vue (ou maintenir Espace)" aria-label="Déplacer la vue" aria-pressed="false">[[hand.s]]</button><button type="button" id="zoomOut" title="Zoom arrière" aria-label="Zoom arrière">[[minus.s]]</button><output id="zoomOutp">100 %</output><button type="button" id="zoomIn" title="Zoom avant" aria-label="Zoom avant">[[plus.s]]</button><button type="button" id="zoomFit" title="Recentrer la carte à 100 %" aria-label="Recentrer la carte">[[home.s]]</button><button type="button" id="stageFull" title="Plein écran" aria-label="Plein écran" aria-pressed="false">[[expand.s]]</button></div>
               <div class="stagewrap" id="stagewrap">
                 <div class="tilt" id="tiltRoot"><div class="tilt__in" id="tiltIn">
@@ -539,26 +567,29 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
 
 
       <aside class="panel insp insp--flow" id="insp" aria-label="Finitions de la carte">
-        <nav class="inspnav" id="inspTabs" aria-label="Aller à une section">
-          <button type="button" data-tab="layers" aria-pressed="true">[[layers.s]]<span>Calques <span class="inspnav__n" id="layerCount">0</span></span></button>
-          <button type="button" data-tab="fx" aria-pressed="false">[[swatch.s]]<span>Finition</span></button>
-          <button type="button" data-tab="zone" aria-pressed="false">[[target.s]]<span>Zone</span></button>
-          <button type="button" data-tab="set" aria-pressed="false">[[sliders.s]]<span>Réglages</span></button>
-          <button type="button" data-tab="sheet" aria-pressed="false">[[proof.s]]<span>Fiche</span></button>
+        <nav class="inspnav" id="inspTabs" role="tablist" aria-label="Finitions de la carte">
+          <button type="button" role="tab" data-tab="fx" aria-pressed="true" aria-selected="true">Finition</button>
+          <button type="button" role="tab" data-tab="zone" aria-pressed="false" aria-selected="false">Zone</button>
+          <button type="button" role="tab" data-tab="set" aria-pressed="false" aria-selected="false">Réglages</button>
+          <button type="button" role="tab" data-tab="layers" aria-pressed="false" aria-selected="false">Calques <span class="inspnav__n" id="layerCount">0</span></button>
+          <button type="button" role="tab" data-tab="sheet" aria-pressed="false" aria-selected="false">Fiche</button>
         </nav>
+        <div class="inspctx" id="inspCtx"><span class="inspctx__l">Calque</span>
+          <div class="menu"><button type="button" class="inspctx__b" id="layerBtn" title="Changer de calque"><span id="layerBtnName">Illustration</span>[[down.s]]</button><div class="menu__list left" id="layerMenu" hidden></div></div>
+          <span class="inspctx__f" id="ctxFx"></span>
+        </div>
         <div class="inspflow" id="inspFlow">
-          <section class="isec" data-pane="layers" id="layersPanel">
+          <section class="isec" data-pane="layers" id="layersPanel" hidden>
             <div class="isec__h"><h3 title="Un calque par élément : l'illustration, chaque finition avec sa zone, les textes et le cadre. Celui du haut est au-dessus.">Sur la carte <span class="note" id="stackDoc"></span></h3><div class="row"><button type="button" class="btn small" id="stackAdd" title="Ajoute une finition avec sa propre zone, sur la même illustration">[[plus.s]] Finition</button>@@ADDKIND@@</div></div>
             <div class="stack__list" id="stackList" role="listbox" aria-label="Calques de la carte"></div>
             <div class="pfiles" id="printFiles"></div>
-            <div class="menu" hidden><button type="button" class="link-btn" id="layerBtn">[[layers.s]] <span id="layerBtnName">Illustration</span> [[down.s]]</button><div class="menu__list left" id="layerMenu" hidden></div></div>
             <details class="disc" id="layerProps"><summary>Nom, fusion et contenu du calque choisi</summary><div class="inner">
 @@LAYERS@@
               <div class="row"><button type="button" class="btn small" id="layerDel" title="Retirer ce calque">[[trash.s]] Supprimer ce calque</button></div>
             </div></details>
           </section>
           <section class="isec" data-pane="fx">
-            <div class="isec__h"><h3>Finition <span class="note" id="fxFor"></span></h3></div>
+            <span id="fxFor" hidden></span>
             <div class="fxnow">
               <div class="fx-title"><div><h2 id="fxTitle">—</h2><p class="fx-sub"><span class="proc-dot" id="fxDot"></span><span id="fxSub"></span><button type="button" class="link" id="noteBtn">Fiche procédé</button></p></div><button type="button" class="btn small" id="fxNone" title="Retire la finition de ce calque, la zone est gardée">Retirer</button></div>
               <p class="note" id="fxNote" hidden></p>
@@ -570,7 +601,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="fxgrid" id="effects"></div>
             <button type="button" class="link-btn" id="seeAll" hidden></button>
           </section>
-          <section class="isec" data-pane="zone">
+          <section class="isec" data-pane="zone" hidden>
             <div class="isec__h"><h3>Zone <span class="note" id="zoneNow"></span></h3><div class="seg seg--mini" id="zoneViews" aria-label="Voir la zone sur la carte"><button type="button" data-zview="0" aria-pressed="true">Rendu</button><button type="button" data-zview="3" aria-pressed="false">Zone teintée</button><button type="button" data-zview="9" aria-pressed="false">Masque</button></div></div>
             <p class="isec__lead">Où la finition se pose. « Masque » montre le fichier noir et blanc que recevra l'imprimeur : blanc = finition.</p>
 @@ZONES@@
@@ -590,8 +621,8 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             </div>
             <div class="row"><button type="button" class="btn" id="zoneEdit">[[brush.s]] Retoucher cette zone à la main</button></div>
           </section>
-          <details class="isec isec--fold" data-pane="set"><summary class="isec__h"><h3>Réglages fins</h3><span class="note">Relief, motif, lumière, second procédé</span></summary><div class="isec__body">
-          <h3>Relief et texture</h3>
+          <section class="isec" data-pane="set" hidden>
+          <details class="disc" open><summary>Relief</summary><div class="inner">
           <div class="reliefzone">
             <label class="field">Zone du relief<select id="reliefZone"><option value="0">Toute la finition</option><option value="1">Sujet détecté</option><option value="2">Contours détectés</option><option value="3">Zone peinte</option></select></label>
             <button type="button" class="btn small" id="reliefDetect" title="Détecte le sujet, puis ouvre l'éditeur pour corriger">[[wand.s]] Détecter</button>
@@ -599,15 +630,21 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           </div>
           <p class="note">Le relief ne s'applique que dans cette zone. « Détecter » repère le sujet et t'ouvre l'éditeur pour ajuster, au pinceau ou par formes.</p>
 @@ADV1@@
-          <h3>Motif et matière</h3>
+          </div></details>
+          <details class="disc"><summary>Motif</summary><div class="inner">
 @@ADV2@@
-          <h3>Lumière et rendu</h3>
+          </div></details>
+          <details class="disc"><summary>Couleur et éclat</summary><div class="inner">
+@@ADVC@@
+          </div></details>
+          <details class="disc"><summary>Lumière et qualité d'affichage</summary><div class="inner">
 @@ADV3@@
-          <details class="disc" id="accentPanel" open><summary>Second procédé superposé</summary><div class="inner">
+          </div></details>
+          <details class="disc" id="accentPanel"><summary>Second procédé superposé</summary><div class="inner">
 @@ACCENT@@
           </div></details>
-          </div></details>
-          <details class="isec isec--fold" data-pane="sheet"><summary class="isec__h"><h3>Fiche de la carte</h3><span class="note">Nom, rareté, notes, contrôle</span></summary><div class="isec__body">
+          </section>
+          <section class="isec" data-pane="sheet" hidden>
           <div class="row" style="justify-content:space-between"><h3>Fiche de la carte</h3><span class="badge" id="sheetBadge">—</span></div>
           <div class="kv"><label class="field">Nom<input type="text" id="sheetName" maxlength="40"></label><label class="field">Rareté<select id="sheetRarity"><option value="">Non définie</option><optgroup label="Générique"><option>Commune</option><option>Peu commune</option><option>Rare</option><option>Super rare</option><option>Ultra rare</option><option>Secrète</option><option>Hyper rare</option><option>Promo</option></optgroup><optgroup label="Pokémon"><option>Double rare</option><option>Illustration rare</option><option>Illustration spéciale rare</option><option>ACE SPEC</option></optgroup><optgroup label="Yu-Gi-Oh!"><option>Ultimate rare</option><option>Ghost rare</option><option>Starlight rare</option><option>Collector's rare</option><option>Quarter Century Secret</option></optgroup><optgroup label="One Piece"><option>Leader</option><option>Special (SP)</option><option>Treasure rare (TR)</option><option>Manga rare</option></optgroup><optgroup label="Lorcana"><option>Légendaire</option><option>Enchantée</option><option>Épique</option><option>Iconique</option></optgroup><optgroup label="Magic"><option>Mythique</option></optgroup></select></label></div>
           <label class="field">Notes pour l'imprimeur<textarea id="sheetNotes" rows="2" maxlength="400" placeholder="Ex. dorure or mat sur le nom, vernis 3D sur le sujet"></textarea></label>
@@ -615,7 +652,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
           <div><p class="q" style="margin:0 0 6px">Passes de fabrication</p><ol class="passes" id="sheetPasses"></ol></div>
           <div><p class="q" style="margin:0 0 6px">Contrôle avant impression</p><div class="pre" id="sheetPre"></div></div>
           <div class="row"><button type="button" class="btn small" id="sheetToPlans">[[scissors.s]] Plans et contrôle complet</button><button type="button" class="btn small" id="sheetPdf">[[download.s]] PDF prêt à imprimer</button></div>
-          </div></details>
+          </section>
         </div>
       </aside>
     </div>
@@ -691,7 +728,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <button type="button" class="btn icon small" id="mkSideToggle" aria-pressed="true" aria-controls="mkSide" title="Masquer le panneau des produits et des réglages" aria-label="Masquer le panneau des produits et des réglages">[[panel.s]]</button>
           </div>
           <div class="mock__stage" id="mkStage">
-            <canvas id="mkCanvas" aria-label="Maquette en volume, manipulable"></canvas><canvas id="mkCanvas3" aria-label="Maquette en volume, manipulable" hidden></canvas>
+            <canvas id="mkCanvas" aria-label="Maquette en volume, manipulable"></canvas><div class="mock__wait" id="mkWait" aria-hidden="true"><span>Préparation de la maquette…</span></div>
             <div class="mock__cap" id="mkCaption"></div>
             <div class="stage__zoom"><button type="button" id="mkZoomOut" title="Zoom arrière" aria-label="Zoom arrière">[[minus.s]]</button><button type="button" id="mkZoomIn" title="Zoom avant" aria-label="Zoom avant">[[plus.s]]</button><button type="button" id="mkReset" title="Recentrer la vue" aria-label="Recentrer la vue">[[home.s]]</button><button type="button" id="mkFull" title="Plein écran (F)" aria-label="Plein écran" aria-pressed="false">[[expand.s]]</button></div>
             <div class="mock__foot"><div class="seg" id="mkViews" aria-label="Angle de vue"><button type="button" data-mv="three">3/4</button><button type="button" data-mv="front">Face</button><button type="button" data-mv="side">Profil</button><button type="button" data-mv="top">Dessus</button><button type="button" data-mv="under">Dessous</button><button type="button" data-mv="back">Dos</button></div><span class="mock__hint">Glisser : tourner · Molette : zoomer · Maj + glisser : déplacer · Double-clic : recentrer</span></div>
@@ -773,7 +810,7 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
 rep = {
  "@@SPRITE@@": SPRITE, "@@WORD@@": word, "@@MARK@@": mark, "@@HELP@@": help_inner, "@@FORMATPOP@@": L(62, 66), "@@STOCKPOP@@": L(50, 57), "@@EXPORT@@": L(30, 39),
  "@@CARD@@": L(370, 378), "@@FITROW@@": L(80, 88), "@@ZONES@@": clean(L(105, 120)), "@@ZONETOOLS@@": clean(L(121, 142)),
- "@@ADV1@@": L(144, 163), "@@ADV2@@": L(164, 173), "@@ADV3@@": L(174, 178), "@@ACCENT@@": L(185, 197), "@@ADDKIND@@": add_kind, "@@LAYERS@@": L(202, 245),
+ "@@ADV1@@": SL("imgRelief bump relief cavity detail blur"), "@@ADV2@@": L(164, 173) + "\n" + SL("scale angle bands sparkle depth"), "@@ADVC@@": SL("glare sat ink edgeFoil specPow warm"), "@@ADV3@@": L(174, 175) + "\n" + LN("lightZ") + "\n" + L(176, 178), "@@ACCENT@@": L(185, 197), "@@ADDKIND@@": add_kind, "@@LAYERS@@": L(202, 245),
  "@@PLANS@@": plans, "@@EDITOR@@": editor,
 }
 out = T

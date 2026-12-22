@@ -35,7 +35,7 @@
   function heroAim(x, y) {
     const H = homeSt(), cards = $("#heroCards"); H.px = Math.max(0, Math.min(1, x)); H.py = Math.max(0, Math.min(1, y));
     cards.style.setProperty("--ry", ((H.px - 0.5) * 22).toFixed(2) + "deg"); cards.style.setProperty("--rx", ((0.5 - H.py) * 12).toFixed(2) + "deg");
-    if (!H.raf) H.raf = requestAnimationFrame(t => { H.raf = 0; if (H.lastF && t - H.lastF < 400) perfFeed(t - H.lastF); H.lastF = t; H.moving = true; heroDraw(); clearTimeout(H.rest); if (ui.low) H.rest = setTimeout(() => { H.moving = false; heroDraw(); }, 180); else H.moving = false; });
+    if (!H.raf) H.raf = requestAnimationFrame(t => { H.raf = 0; H.moving = true; heroDraw(); requestAnimationFrame(t2 => perfFeed(t2 - t)); /* the time this picture really took, whatever the pointer does next */ clearTimeout(H.rest); if (ui.low) H.rest = setTimeout(() => { H.moving = false; heroDraw(); }, 180); else H.moving = false; });
   }
   /* on arrival the light glides once across the card, then the pointer leads */
   function heroIntro() {
@@ -107,7 +107,7 @@
   function railSync() {
     const c = curCard(), t = $("#railThumb"); if (!t || !c) return; const n = project.cards.length;
     $("#railTitle").textContent = project.title || "Ma série"; $("#railMeta").textContent = `${n} carte${n > 1 ? "s" : ""} · ${$("#formatVal").textContent}`;
-    if (t.offsetParent !== null && T && !c.thumb && ui.page !== "studio" && !document.hidden) c.thumb = homeSnap(c.front);
+    if (t.offsetParent !== null && T && !c.thumb && ui.page !== "studio" && !(ui.page === "maquettes" && (MK.prep || MK.animating)) && !document.hidden) c.thumb = homeSnap(c.front); /* not while a 3D scene is being prepared: the picture would wait behind it, and the page with it */
     const key = c.id + ":" + (c.thumb ? c.thumb.length : 0); if (c.thumb && t.dataset.k !== key) { t.dataset.k = key; t.style.backgroundImage = `url(${c.thumb})`; }
   }
   {

@@ -79,7 +79,13 @@
   /* does the front of the card carry an illustration? */
   const cardHasArt = c => !!(c || curCard()) && (c || curCard()).front.layers.some(l => l.kind === "image");
   const EMPTY_TXT = { atelier: "Ta carte n'a pas encore d'illustration : il n'y a rien sur quoi poser une finition.", creation: "Ta carte n'a pas encore d'illustration. Le cadre et les textes se posent par-dessus.", plans: "Ta carte n'a pas encore d'illustration : les fichiers d'impression seraient vides.", maquettes: "Ta carte n'a pas encore d'illustration : les maquettes montrent une carte blanche.", studio: "Ta carte n'a pas encore d'illustration : le Studio filme une carte blanche." };
-  function emptySync() { const n = $("#emptyNote"); if (!n) return; const t = EMPTY_TXT[ui.page], show = !!t && !cardHasArt(); n.hidden = !show; if (show) { $("#emptyNoteT").textContent = t; $("#emptyNoteGo").hidden = ui.page === "image"; $("#emptyNoteImp").hidden = ui.page !== "image"; } }
+  /* drawn without the graphics card: said once, on the home, with the way out for this browser */
+  function softSync() {
+    const n = $("#softNote"); if (!n) return; let seen = false; try { seen = localStorage.getItem("layrys-soft-seen") === "1"; } catch (e) {} n.hidden = !ui.soft || seen || ui.page !== "accueil"; if (n.hidden) return; const ua = navigator.userAgent;
+    $("#softNoteT").textContent = "Ton navigateur n'utilise pas ta carte graphique : les reflets et la 3D seront lents. " + (/Firefox\//.test(ua) ? "Dans Firefox : Paramètres, Général, Performances, coche l'accélération matérielle, puis relance le navigateur." : /Chrome\//.test(ua) ? "Dans les paramètres du navigateur, rubrique Système, active l'accélération graphique, puis relance le navigateur." : "Active l'accélération graphique dans ses réglages, puis relance-le.");
+  }
+  { const b = $("#softNoteOk"); if (b) b.addEventListener("click", () => { try { localStorage.setItem("layrys-soft-seen", "1"); } catch (e) {} ui.soft && ($("#softNote").hidden = true); }); }
+  function emptySync() { softSync(); const n = $("#emptyNote"); if (!n) return; const t = EMPTY_TXT[ui.page], show = !!t && !cardHasArt(); n.hidden = !show; if (show) { $("#emptyNoteT").textContent = t; $("#emptyNoteGo").hidden = ui.page === "image"; $("#emptyNoteImp").hidden = ui.page !== "image"; } }
   const curDoc = () => (ui.face === "back" ? project.back : project.front);
   const selDoc = () => project[ui.selDoc];
   const sel = () => selDoc().layers.find(l => l.id === ui.selId) || null;
@@ -92,7 +98,8 @@
   if (!R) { const d = document.createElement("div"); d.className = "nogl"; d.textContent = "WebGL n'est pas disponible dans ce navigateur. Le studio a besoin de WebGL pour le rendu."; bench.append(d); }
   const thumbCanvas = document.createElement("canvas"); try { T = R ? makeGL(thumbCanvas) : null; } catch (e) { T = null; }
   function ensureBack() { if (!RB && R) { try { RB = makeGL(canvasBack); } catch (e) { RB = null; } } return RB; }
-  function loseGL(g) { try { const ext = g && g.gl.getExtension("WEBGL_lose_context"); if (ext) ext.loseContext(); } catch (e) {} }
+  if (CORE && new URLSearchParams(location.search).get("soft") === "0") CORE.soft = false; /* for the tests: behave as if a graphics card were there */ ui.soft = !!(CORE && CORE.soft);
+  if (CORE) CORE.onback.push(() => { fxThumbCache.clear(); ui.dirty = true; try { MK.texReady.clear(); MK.texDirty = true; } catch (e) {} });
 
   /* ---- layers ---- */
   function newLayer(kind, name) {
@@ -258,9 +265,11 @@
     for (const l of [...doc.layers].reverse()) { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(l.id === ui.selId)); b.textContent = l.name; const sm = document.createElement("small"); sm.textContent = KIND_LABEL[l.kind]; b.append(sm); b.addEventListener("click", () => { selectLayer(doc.id, l.id); closeMenus(); }); menu.append(b); }
     const sep = document.createElement("div"); sep.className = "sep"; menu.append(sep); const all = document.createElement("button"); all.type = "button"; all.textContent = "Gérer les calques…"; all.addEventListener("click", () => { closeMenus(); setTab("layers"); }); menu.append(all);
     stackRender(); renderLib();
-    const l = sel(); $("#layerBtnName").textContent = l ? l.name : "Aucun calque"; $("#fxname").textContent = l ? (PRESET_BY_ID[l.presetId]?.label || "") + (l.fx.mask ? " · " + MASK_LABEL[l.fx.mask] : "") : ""; $("#fxTag").firstElementChild.className = "proc-dot " + ((l && PRESET_BY_ID[l.presetId] && l.presetId !== "i-none") ? PRESET_BY_ID[l.presetId].cat : "");
+    const l = sel(); $("#layerBtnName").textContent = l ? l.name : "Aucun calque"; ctxSync(); $("#fxname").textContent = l ? (PRESET_BY_ID[l.presetId]?.label || "") + (l.fx.mask ? " · " + MASK_LABEL[l.fx.mask] : "") : ""; $("#fxTag").firstElementChild.className = "proc-dot " + ((l && PRESET_BY_ID[l.presetId] && l.presetId !== "i-none") ? PRESET_BY_ID[l.presetId].cat : "");
     updateCardNav();
   }
+  /* what is being worked on, named at the top of the panel whatever the tab: the layer, its finish, its zone */
+  function ctxSync() { const l = sel(), p = l && PRESET_BY_ID[l.presetId], z = l && l.fx.mask ? MASK_LABEL[l.fx.mask] : "", t = !l ? "" : !p || l.presetId === "i-none" ? "sans finition" : p.label + " · " + (z || "partout"); const el = $("#ctxFx"); if (el.textContent !== t) { el.textContent = t; el.title = t; } }
   const artImages = new Map();
   /* one load per illustration: eight cards asking for the same picture at once get the same image, so it is decoded and analysed once */
   const artLoads = new Map();
@@ -327,7 +336,7 @@
   document.addEventListener("input", () => { ui.dirty = true; }); document.addEventListener("change", () => { ui.dirty = true; }); document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#stTabs")) return; /* these tabs only change what the panel shows */ ui.dirty = true; });
 
   /* ---- popovers and menus ---- */
-  const POPS = [["#helpBtn", "#helpPop"], ["#exportBtn", "#exportMenu"], ["#layerBtn", "#layerMenu"], ["#lookBtn", "#lookPop"]];
+  const POPS = [["#helpBtn", "#helpPop"], ["#exportBtn", "#exportMenu"], ["#layerBtn", "#layerMenu"], ["#lookBtn", "#lookPop"], ["#viewsBtn", "#viewsPop"]];
   function closeMenus(except) { for (const [, p] of POPS) if (p !== except) $(p).hidden = true; }
   for (const [b, p] of POPS) $(b).addEventListener("click", e => { e.stopPropagation(); const el = $(p); const open = el.hidden; closeMenus(p); el.hidden = !open; if (!el.hidden && p === "#formatPop") $("#fmtFilter").focus(); });
   for (const [, p] of POPS) $(p).addEventListener("click", e => e.stopPropagation());
@@ -362,7 +371,7 @@
     const doc = selDoc(); const cur = sel(); const base = (cur && cur.kind === "image" && cur.src) ? cur : [...doc.layers].reverse().find(l => l.kind === "image" && l.src && l.visible); if (!base) { toast("Ajoute d'abord une illustration"); return; }
     const c = JSON.parse(JSON.stringify({ ...base, src: null, analysis: null, maskImg: null, depthImg: null, reliefImg: null })); c.id = uid(); c.src = base.src; c.analysis = base.analysis; c.maskImg = null; c.depthImg = base.depthImg; c.version = 1; c.assetId = null;
     applyPreset(c, "v-gloss"); c.fx.mask = 9; c.fx.maskInvert = 0; c.fx.maskEdge = 0; c.fx.maskShift = 0; c.fx.clip = 1; c.name = "Finition " + (doc.layers.filter(q => q.fx.clip).length + 2);
-    doc.layers.splice(doc.layers.indexOf(base) + 1, 0, c); ui.selId = c.id; refreshLayers(); syncInspector(); setTab("fx"); ui.dirty = true; commit(); toast("Finition ajoutée sur le sujet : choisis-la ici, puis règle sa zone juste en dessous");
+    doc.layers.splice(doc.layers.indexOf(base) + 1, 0, c); ui.selId = c.id; refreshLayers(); syncInspector(); setTab("fx"); ui.dirty = true; commit(); toast("Finition ajoutée sur le sujet : choisis-la ici, puis règle sa zone dans l'onglet Zone");
   }
   $("#addKind").addEventListener("change", e => { const v = e.target.value; if (!v) return; if (v === "finish") addFinishLayer(); else if (v === "serial" || v === "cardname") addTokenText(v); else addKind(v); e.target.value = ""; });
   $("#sample").addEventListener("click", () => { addImageLayer(curDoc(), makeFox(), "Illustration exemple"); });
@@ -448,7 +457,7 @@
     for (const b of $$("#accentZones [data-amask]")) b.setAttribute("aria-pressed", String(+b.dataset.amask === m.accentMask));
     renderAccentQuick(); renderEffects();
     $("#fxname").textContent = (p ? p.label : "") + (m.mask ? " · " + MASK_LABEL[m.mask] : "");
-    { const thr = [5, 6, 10, 11, 12, 13].includes(m.mask), subj = m.mask === 7 || m.mask === 9; $("#refineRow").hidden = m.mask === 0; $("#fxFor").textContent = "de « " + l.name + " »"; $("#zoneNow").textContent = ": " + (MASK_LABEL[m.mask] || "zone") + (m.maskInvert ? ", inversée" : "");
+    { const thr = [5, 6, 10, 11, 12, 13].includes(m.mask), subj = m.mask === 7 || m.mask === 9; ctxSync(); $("#refineRow").hidden = m.mask === 0; $("#fxFor").textContent = "de « " + l.name + " »"; $("#zoneNow").textContent = ": " + (MASK_LABEL[m.mask] || "zone") + (m.maskInvert ? ", inversée" : "");
       $("#fxNone").hidden = !p || l.presetId === "i-none"; $("#maskEdgeW").title = thr ? "S'ajoute à « Adoucir le bord » de la détection" : "Bord net ou fondu"; $("#maskShiftW").hidden = subj; }
   }
   function mainKey(l) { const p = l && PRESET_BY_ID[l.presetId]; if (!p || p.id === "i-none") return null; return p.cat === "varnish" ? "glare" : p.cat === "emboss" ? "relief" : "foil"; }
@@ -468,15 +477,16 @@
   $("#pickbtn").addEventListener("click", () => setPicking(ui.picking ? 0 : 1));
   $("#pickclear").addEventListener("click", () => { const l = sel(); if (l) { l.picks = []; renderSwatches(); commit(); } });
   $("#noteBtn").addEventListener("click", () => { $("#fxNote").hidden = !$("#fxNote").hidden; });
-  /* the Finitions panel is one column in the order of the work (calques, finition, zone, réglages, fiche): a tab is a section brought into view */
-  function tabMark(t) { ui.tab = t; for (const b of $$("#inspTabs [data-tab]")) b.setAttribute("aria-pressed", String(b.dataset.tab === t)); }
+  /* the Finitions panel shows one thing at a time: the finish, its zone, its settings, the layers, the sheet of the card */
+  const tabTop = {};
   function setTab(t) {
-    const sec = document.querySelector('#insp [data-pane="' + t + '"]'), flow = $("#inspFlow"); if (!sec) return; tabMark(t); if (sec.tagName === "DETAILS") sec.open = true;
-    const top = sec.offsetTop - flow.offsetTop; ui.tabLock = performance.now() + 500; if (flow.scrollTo) flow.scrollTo({ top, behavior: (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" }); else flow.scrollTop = top;
-    if (t === "fx") pumpThumbs();
+    const flow = $("#inspFlow"), sec = document.querySelector('#insp [data-pane="' + t + '"]'); if (!sec) return; if (ui.tab && ui.tab !== t) tabTop[ui.tab] = flow.scrollTop; const same = ui.tab === t; ui.tab = t;
+    for (const b of $$("#inspTabs [data-tab]")) { const on = b.dataset.tab === t; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
+    for (const s of $$("#insp [data-pane]")) s.hidden = s !== sec; $("#inspCtx").hidden = t === "layers" || t === "sheet"; flow.scrollTop = same ? 0 : tabTop[t] || 0;
+    if (t === "fx") pumpThumbs(); if (t === "sheet") renderSheet();
   }
-  $("#inspFlow").addEventListener("scroll", () => { if (performance.now() < (ui.tabLock || 0)) return; const flow = $("#inspFlow"), y = flow.scrollTop + 60; let cur = "layers"; for (const s of $$("#insp [data-pane]")) if (s.offsetTop - flow.offsetTop <= y) cur = s.dataset.pane; if (cur !== ui.tab) tabMark(cur); }, { passive: true });
   for (const b of $$("#inspTabs [data-tab]")) b.addEventListener("click", () => setTab(b.dataset.tab));
+  $("#inspTabs").addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const t = [...$("#inspTabs").children], i = t.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); const n = t[(i + (e.key === "ArrowRight" ? 1 : t.length - 1)) % t.length]; n.focus(); n.click(); });
   $("#fitBtn").addEventListener("click", () => { const r = $("#fitRow"); r.hidden = !r.hidden; });
   const HINT = "Glisser pour incliner · Molette pour zoomer";
   function setPicking(on) { ui.picking = on; if (on) setBrush(false); bench.classList.toggle("picking", !!on); $("#pickbtn").setAttribute("aria-pressed", String(!!on)); $("#hint").textContent = on ? "Clique sur la carte pour choisir une couleur (Maj + clic pour en ajouter)" : HINT; }
@@ -536,22 +546,26 @@
      and, on a machine that cannot keep up, switches to the light form. Nothing is measured at startup: no benchmark freezes the opening.
      The light form (ui.low) cuts what costs most while something moves: resolution, paper grain, shadows and textures of the mock-ups, size of the small pictures.
      At rest the card is always drawn at full resolution. */
-  const PERF_TXT = { auto: "Automatique : l'image s'allège seule pendant les mouvements si ton ordinateur peine.", autoLow: "Automatique : ton ordinateur peinait, l'image est allégée pendant les mouvements. La carte reste nette à l'arrêt.", quality: "Qualité : tout au plus fin, même si l'affichage ralentit.", fluid: "Fluide : image allégée pendant les mouvements, ombres simplifiées. La carte reste nette à l'arrêt." };
-  const perf = { sum: 0, n: 0, score: 0 };
-  function perfSync() { for (const b of $$("[data-perf-set]")) b.setAttribute("aria-pressed", String(b.dataset.perfSet === ui.perf)); const n = $("#perfNote"); if (n) n.textContent = PERF_TXT[ui.perf === "auto" && ui.low ? "autoLow" : ui.perf] || ""; }
+  const PERF_TXT = { auto: "Automatique : l'image s'allège seule pendant les mouvements si ton ordinateur peine.", autoLow: "Automatique : ton ordinateur peinait, l'image est allégée pendant les mouvements. La carte reste nette à l'arrêt.", autoSoft: "Automatique : ton navigateur dessine sans la carte graphique, l'image est allégée pendant les mouvements. Active l'accélération graphique dans les réglages du navigateur pour retrouver toute la fluidité.", quality: "Qualité : tout au plus fin, même si l'affichage ralentit.", fluid: "Fluide : image allégée pendant les mouvements, ombres simplifiées. La carte reste nette à l'arrêt." };
+  const perf = { sum: 0, n: 0, score: 0, slow: 0 };
+  function perfSync() { for (const b of $$("[data-perf-set]")) b.setAttribute("aria-pressed", String(b.dataset.perfSet === ui.perf)); const n = $("#perfNote"); if (n) n.textContent = PERF_TXT[ui.perf === "auto" && ui.low ? (ui.soft ? "autoSoft" : "autoLow") : ui.perf] || ""; }
   function perfApply() {
-    const was = ui.low; ui.low = ui.perf === "fluid" || (ui.perf === "auto" && ui.autoLow); ui.paceLock = ui.perf === "quality"; if (ui.paceLock) ui.dyn = 1; document.documentElement.dataset.perf = ui.low ? "low" : "high"; perfSync();
+    const was = ui.low; ui.low = ui.perf === "fluid" || (ui.perf === "auto" && (ui.autoLow || ui.soft)); ui.paceLock = ui.perf === "quality"; if (ui.paceLock) ui.dyn = 1; document.documentElement.dataset.perf = ui.low ? "low" : "high"; perfSync();
     if (was !== ui.low) { try { resize(); mockInvalidate(true); } catch (e) {} ui.dirty = true; }
   }
-  function setPerf(v) { if (!PERF_TXT[v] || v === "autoLow") return; ui.perf = v; if (v === "auto") { perf.sum = 0; perf.n = 0; perf.score = 0; } try { localStorage.setItem("layrys-perf", v); } catch (e) {} perfApply(); }
+  function setPerf(v) { if (!PERF_TXT[v] || v === "autoLow" || v === "autoSoft") return; ui.perf = v; if (v === "auto") { perf.sum = 0; perf.n = 0; perf.score = 0; perf.slow = 0; } try { localStorage.setItem("layrys-perf", v); } catch (e) {} perfApply(); }
   /* dt: the time between two frames of a movement, in milliseconds */
   function perfFeed(dt) {
-    if (ui.perf !== "auto" || ui.autoLow || document.hidden || !(dt > 0) || dt > 400) { perf.sum = 0; perf.n = 0; return; } perf.sum += dt; perf.n++;
+    if (ui.perf !== "auto" || ui.low || document.hidden || !(dt > 0)) { perf.sum = 0; perf.n = 0; return; }
+    /* a picture that takes more than 0.4 s: once, it is something being prepared; four times in a row, it is a machine that cannot follow. These pictures used to be
+       thrown away, so that the slowest computers were the only ones never to be helped */
+    if (dt > 400) { perf.sum = 0; perf.n = 0; if (++perf.slow >= 4) perfLight(); return; } perf.slow = Math.max(0, perf.slow - 0.5); perf.sum += dt; perf.n++;
     if (perf.n < 20 && perf.sum < 1500) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
     if (avg > 90) perf.score += 2; else if (avg > 45) perf.score++; else if (avg < 28) perf.score = Math.max(0, perf.score - 1);
-    if (perf.score >= 3) { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Réglage : Affichage, en bas à gauche."); }
+    if (perf.score >= 3) perfLight();
   }
-  { let v = "auto", a = ""; try { v = localStorage.getItem("layrys-perf") || "auto"; a = localStorage.getItem("layrys-perf-auto") || ""; } catch (e) {} ui.perf = PERF_TXT[v] && v !== "autoLow" ? v : "auto"; if (params.get("perf") === "low") ui.perf = "fluid"; else if (params.get("perf") === "high") ui.perf = "quality";
+  function perfLight() { ui.autoLow = true; try { localStorage.setItem("layrys-perf-auto", "low:" + Date.now()); } catch (e) {} perfApply(); toast("Affichage allégé pour rester fluide. Réglage : Affichage, en bas à gauche."); }
+  { let v = "auto", a = ""; try { v = localStorage.getItem("layrys-perf") || "auto"; a = localStorage.getItem("layrys-perf-auto") || ""; } catch (e) {} ui.perf = PERF_TXT[v] && v !== "autoLow" && v !== "autoSoft" ? v : "auto"; if (params.get("perf") === "low") ui.perf = "fluid"; else if (params.get("perf") === "high") ui.perf = "quality";
     /* a slow machine found earlier starts light at once; the measure is taken again after a week */
     ui.autoLow = a.startsWith("low:") && Date.now() - (+a.slice(4) || 0) < 7 * 864e5; for (const b of $$("[data-perf-set]")) b.addEventListener("click", () => setPerf(b.dataset.perfSet)); perfApply(); }
   $("#stock").addEventListener("change", e => { for (const doc of allDocs()) doc.stock = e.target.value; invalidateThumbs(); commit(); });
@@ -593,19 +607,18 @@
   $("#flipBtn").addEventListener("click", () => setFace(ui.face === "back" ? "front" : "back"));
 
   /* ---- pages ---- */
-  const PAGE_TEXT = { accueil: ["Accueil", "Ta série, tes espaces de travail et le tutoriel."], format: ["Format", "Choisis la taille de la carte et son carton. Tout le reste s'y adapte."], image: ["Illustration", "Choisis l'image de la carte, puis cadre-la."], studio: ["Studio", "Filme ta carte : un mouvement, un décor, des effets, puis la vidéo."], creation: ["Cadre et texte", "Option : ajoute un cadre, un nom ou des textes si ton illustration n'en a pas déjà."], guide: ["Guide", "Le tutoriel complet, puis les repères d'une carte réussie."], atelier: ["Finitions", "Choisis une finition et sa zone. Incline la carte pour examiner le reflet."], serie: ["Série", "La liste des cartes de ton jeu : noms, raretés et exemplaires à imprimer."], plans: ["Impression", "Plans de découpe à l'échelle, marges et contrôle avant impression."], maquettes: ["Maquettes", "Manipule tes cartes en volume : blocs acryliques, cadres, slab, boosters."] };
+  const PAGE_TEXT = { accueil: ["Accueil", "Reprends ta carte, ouvre une autre page ou suis le tutoriel."], format: ["Format", "Choisis la taille de la carte et son carton. Tout le reste s'y adapte."], image: ["Illustration", "Choisis l'image de la carte, puis cadre-la."], studio: ["Studio", "Filme ta carte : un mouvement, un décor, des effets, puis la vidéo."], creation: ["Cadre et texte", "Option : ajoute un cadre, un nom ou des textes si ton illustration n'en a pas déjà."], guide: ["Guide", "Le tutoriel complet, puis les repères d'une carte réussie."], atelier: ["Finitions", "Choisis une finition et sa zone. Incline la carte pour examiner le reflet."], serie: ["Série", "La liste des cartes de ton jeu : noms, raretés et exemplaires à imprimer."], plans: ["Impression", "Plans de découpe à l'échelle, marges et contrôle avant impression."], maquettes: ["Maquettes", "Manipule tes cartes en volume : blocs acryliques, cadres, slab, boosters."] };
   const STEPS = ["format", "image", "atelier", "serie", "plans"];
-  /* navigation by spaces: each space is named after what is worked on; a space with several pages shows them as tabs in the header and remembers the last one */
+  /* the sidebar lists every page, by group; on a phone the bar holds four spaces and the pages of a space are tabs in the header */
   const SPACES = { carte: ["format", "image", "atelier", "creation"], serie: ["serie"], plans: ["plans"], presenter: ["maquettes", "studio"] };
-  const SPACE_NAME = { carte: "Carte", serie: "Série", plans: "Impression", presenter: "Présenter" };
   const NEXT_PAGE = { format: "image", image: "atelier", atelier: "serie", creation: "serie", serie: "plans" };
   const spaceOf = p => { for (const k in SPACES) if (SPACES[k].includes(p)) return k; return ""; };
   function spaceTab(k) { let t = ""; try { t = localStorage.getItem("layrys-tab-" + k) || ""; } catch (e) {} return SPACES[k].includes(t) ? t : SPACES[k][0]; }
   function setPage(p) {
-    const was = ui.page; ui.page = p; const sp = spaceOf(p); try { if (STEPS.includes(p)) localStorage.setItem("layrys-step", p); if (sp) localStorage.setItem("layrys-tab-" + sp, p); } catch (e) {} for (const b of $$("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === p));
+    const was = ui.page; ui.page = p; const sp = spaceOf(p); try { if (STEPS.includes(p)) localStorage.setItem("layrys-step", p); if (sp) localStorage.setItem("layrys-tab-" + sp, p); } catch (e) {} for (const b of $$("[data-page]")) { const on = b.dataset.page === p; b.setAttribute("aria-pressed", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     for (const b of $$(".brand")) { if (p === "accueil") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     for (const b of $$("[data-space]")) { const on = b.dataset.space === sp; b.setAttribute("aria-pressed", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-    { const tabs = $("#pageTabs"), many = !!sp && SPACES[sp].length > 1; tabs.hidden = !many; $(".top").dataset.tabs = many ? "1" : "0"; for (const b of tabs.children) { b.hidden = b.dataset.sp !== sp; if (b.dataset.page === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } { const g = $("#tourBtn"); if (p === "guide") g.setAttribute("aria-current", "page"); else g.removeAttribute("aria-current"); } }
+    { const tabs = $("#pageTabs"), many = !!sp && SPACES[sp].length > 1; tabs.hidden = !many; $(".top").dataset.tabs = many ? "1" : "0"; for (const b of tabs.children) b.hidden = b.dataset.sp !== sp; }
     if (innerWidth <= 760) { const act = $('.nav [aria-pressed="true"]'); if (act && act.scrollIntoView) act.scrollIntoView({ inline: "nearest", block: "nearest" }); }
     for (const id of ["accueil", "format", "image", "studio", "creation", "guide", "atelier", "serie", "plans", "maquettes"]) $("#page-" + id).hidden = id !== p;
     { const sp = $("#stagePanel"); if (p === "image") $("#imageStageHost").append(sp); else if (p === "creation") $("#creationStageHost").append(sp); else if (p === "atelier") $("#atelierStageHost").append(sp); } /* the card follows the page that works on it */
@@ -614,7 +627,7 @@
     $("#stagePanel").dataset.step = p; if (p !== "image") $("#stageMode").hidden = true; if (p === "creation" && ui.view !== 0) { const b0 = $('[data-view="0"]'); if (b0) b0.click(); }
     if (was === "image" && p !== "image") { ui.imgMove = false; stageMode("img"); bench.style.cursor = ""; imgSync(); interactEnd(true); }
     if (p === "image") { ui.imgMove = true; stageMode("img"); if (ui.view !== 0) { const b0 = $('[data-view="0"]'); if (b0) b0.click(); } renderLib(); imgSync(); interactEnd(true); }
-    $("#pageTitle").textContent = sp ? SPACE_NAME[sp] : PAGE_TEXT[p][0]; $("#pageSub").textContent = PAGE_TEXT[p][1]; document.title = (sp && SPACES[sp].length > 1 ? SPACE_NAME[sp] + " · " : "") + PAGE_TEXT[p][0] + " · LAYRIS";
+    $("#pageTitle").textContent = PAGE_TEXT[p][0]; $("#pageSub").textContent = PAGE_TEXT[p][1]; document.title = PAGE_TEXT[p][0] + " · LAYRIS";
     { const to = NEXT_PAGE[p], nx = $("#pageNext"); nx.hidden = !to; if (to) { nx.dataset.to = to; $("#pageNextT").textContent = PAGE_TEXT[to][0]; nx.title = "Continuer vers " + PAGE_TEXT[to][0]; nx.setAttribute("aria-label", nx.title); } } /* one quiet way forward, where there is a natural one */
     if (p === "maquettes") mockEnter(); else mockLeave();
     if (p === "atelier") { renderCardList(); renderSheet(); pumpThumbs(); }
@@ -775,7 +788,7 @@
   function interactEnd(hard) { interacting = false; setSprings(hard ? 0.09 : 0.045, hard ? 0.35 : 0.32); const a = ui.imgMove ? [0, 0, 0] : ANGLES[ui.angle]; sRotate.set({ x: a[1], y: a[2] }); const L = lightDef(); if (L.kind === "fixed") sPointer.set({ x: L.x, y: L.y, o: 1 }); else if (L.kind === "follow") sPointer.set({ x: 30, y: 22, o: 1 }); /* at rest the lamp is parked up left: the finish stays fully visible */ clearTimeout(idleTimer); idleTimer = setTimeout(() => { idle = true; }, 2500); }
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function showcase() { const L = lightDef(); if (L.kind !== "anim" || reduceMotion) return; showcaseR += ui.light === "candle" ? 0.05 : 0.012; sPointer.stiffness = 0.04; sPointer.damping = 0.5; const [x, y] = L.fn(showcaseR); sPointer.set({ x, y, o: 0.95 }); }
-  for (const b of $$("[data-view]")) b.addEventListener("click", () => { ui.view = +b.dataset.view; for (const o of $$("[data-view]")) o.setAttribute("aria-pressed", String(o === b)); for (const z of $$("[data-zview]")) z.setAttribute("aria-pressed", String(+z.dataset.zview === ui.view)); maskBarSync(); ui.dirty = true; });
+  for (const b of $$("[data-view]")) b.addEventListener("click", () => { ui.view = +b.dataset.view; for (const o of $$("[data-view]")) o.setAttribute("aria-pressed", String(o === b)); { const m = b.closest("#viewsPop"); $("#viewsBtnT").textContent = m ? b.firstChild.textContent.trim() : "Autres vues"; $("#viewsBtn").setAttribute("aria-pressed", String(!!m)); if (m) m.hidden = true; } for (const z of $$("[data-zview]")) z.setAttribute("aria-pressed", String(+z.dataset.zview === ui.view)); maskBarSync(); ui.dirty = true; });
   for (const z of $$("[data-zview]")) z.addEventListener("click", () => { const b = document.querySelector('[data-view="' + z.dataset.zview + '"]'); if (b) b.click(); });
   /* one short tilt back and forth, to show how a finish reacts to the light */
   function shimmer() { if (reduceMotion || ui.imgMove || (ui.page !== "atelier" && ui.page !== "creation")) return; setSprings(0.1, 0.42); ui.shim = performance.now(); }
@@ -793,7 +806,7 @@
      ui.dyn is that factor (1, 0.7 or 0.5); it comes back up when the frames are fast again. The quality chosen in the settings is never changed by the app */
   const pace = { last: 0, sum: 0, n: 0 };
   function paceCheck(now, moved) {
-    const dt = now - pace.last; pace.last = now; if (dt > 400 || document.hidden || !moved) { pace.sum = 0; pace.n = 0; return; } pace.sum += dt; pace.n++;
+    const dt = now - pace.last, on = pace.on; pace.last = now; pace.on = moved; if (document.hidden || !moved || !on) { pace.sum = 0; pace.n = 0; return; } if (dt > 400) { pace.sum = 0; pace.n = 0; perfFeed(dt); return; } pace.sum += dt; pace.n++;
     perfFeed(dt); if (pace.n < 24) return; const avg = pace.sum / pace.n; pace.sum = 0; pace.n = 0; if (ui.paceLock) return;
     if (avg > 50 && ui.dyn > 0.5) ui.dyn = ui.dyn > 0.7 ? 0.7 : 0.5; else if (avg < 24 && ui.dyn < 1) ui.dyn = ui.dyn < 0.7 ? 0.7 : 1;
   }
@@ -811,7 +824,7 @@
       if (!back || both) R.renderDoc(project.front, { ...o, selectedId: ui.selDoc === "front" ? ui.selId : null });
       if (back || both) { const g = ensureBack(); if (g) g.renderDoc(project.back, { ...o, tilt: [-o.tilt[0], o.tilt[1]], pointer: [1 - o.pointer[0], o.pointer[1]], selectedId: ui.selDoc === "back" ? ui.selId : null }); }
     }
-    if (!moving && ui.lowDrawn) ui.dirty = true; /* the card has come to rest at a reduced resolution: one more frame, at full resolution */
+    if (!moving) pace.on = false; if (!moving && ui.lowDrawn) ui.dirty = true; /* the card has come to rest at a reduced resolution: one more frame, at full resolution */
     requestAnimationFrame(frame);
   }
 

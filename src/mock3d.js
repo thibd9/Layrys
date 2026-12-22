@@ -37,7 +37,8 @@
     /* a sealed film pouch (booster): bulged body, pleats near the seals, flat crimped ends; "open" leaves the top torn open */
     function pillowMesh(w, h, depth, crimp, open, light) {
       const B = builder(); const nx = light ? 10 : 20, ny = light ? 18 : 40; const body = h / 2 - crimp; const y1 = open ? body : h / 2;
-      const prof = y => { const ay = Math.abs(y); if (open && y > 0) return [1 - 0.2 * Math.pow(y / body, 3), 1]; if (ay >= body) return [0, 0]; const s = Math.min(1, (body - ay) / (h * 0.19)); return [Math.sqrt(1 - (1 - s) * (1 - s)), s]; };
+      const shut = ay => { if (ay >= body) return [0, 0]; const s = Math.min(1, (body - ay) / (h * 0.19)); return [Math.sqrt(1 - (1 - s) * (1 - s)), s]; }, gape = open ? open - 1 : 0; /* open: 0 sealed, then from 1 (cut, still flat) to 2 (mouth wide open) */
+      const prof = y => { const c = shut(Math.abs(y)); if (!open || y <= 0) return c; const o = 1 - 0.12 * Math.pow(y / body, 3); return [c[0] + (o - c[0]) * gape, c[1] + (1 - c[1]) * gape]; };
       const zf = (x, y, side) => { const [fy, s] = prof(y); const fx = Math.pow(Math.max(0, 1 - (2 * x / w) * (2 * x / w)), 0.42); const wr = (Math.sin(x * 0.78 + side * 1.3 + (y > 0 ? 0 : 2.2)) + 0.55 * Math.sin(x * 1.9 + side * 2.1)) * 0.5 * Math.exp(-s * 3.2) * Math.sqrt(fy); return side * (0.14 + (depth / 2) * fx * fy + wr * fx * Math.min(1, depth / 6)); };
       for (const side of [1, -1]) {
         const base = B.v.length / 8, e = 0.3;
@@ -76,236 +77,7 @@
       B.group("side"); return B.done();
     }
 
-    const VS = `attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv;
-uniform mat4 uVP, uM; uniform mat3 uN; uniform mediump int uPass; uniform vec3 uKey; uniform vec4 uSh;
-varying vec2 vUv; varying vec3 vPos, vN;
-void main(){ vec4 wp=uM*vec4(aPos,1.); vN=uN*aNor; vUv=aUv; vPos=wp.xyz;
-  if(uPass==1){ float t=max((wp.y-uSh.x)/max(uKey.y,0.2),0.); vec3 pp=wp.xyz-uKey*t; gl_Position=vec4((pp.x-uSh.y)/uSh.w, (pp.z-uSh.z)/uSh.w, 0., 1.); }
-  else gl_Position=uVP*wp; }`;
-    const FS = `
-#ifdef GL_OES_standard_derivatives
-#extension GL_OES_standard_derivatives : enable
-#define DERIV 1
-#endif
-precision highp float;
-varying vec2 vUv; varying vec3 vPos, vN;
-uniform sampler2D uTex, uShadowTex;
-uniform vec4 uColor, uUvRect, uP, uSh;
-uniform vec2 uSize;
-uniform float uRad, uClip, uCast, uMirror, uExp, uShAmt, uEnvAmt;
-uniform mediump int uKind, uPass;
-uniform vec3 uCam, uKey, uKeyCol, uFill, uFillCol, uAmbCol, uRimDir, uRimCol, uBg, uDim;
-float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x), mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x), f.y); }
-float rr(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
-float aaw(float d){
-#ifdef DERIV
-  return max(fwidth(d), 1e-4);
-#else
-  return 0.25;
-#endif
-}
-vec3 envR(vec3 R){
-  float y=R.y; vec3 c=mix(vec3(0.05,0.055,0.07), vec3(0.55,0.58,0.66), smoothstep(-0.4,0.9,y)); float a=atan(R.x,R.z);
-  c+=vec3(1.)*smoothstep(0.78,0.97,sin(a*2.+0.7))*smoothstep(0.0,0.45,y)*smoothstep(1.,0.72,y);
-  c+=vec3(1.,0.98,0.95)*smoothstep(0.86,0.99,y)*0.9;
-  c+=vec3(0.9,0.93,1.)*smoothstep(0.90,1.,sin(a*3.-1.1))*smoothstep(-0.35,0.15,y)*0.28;
-  return c*uEnvAmt;
-}
-vec3 difL(vec3 N){ return uKeyCol*max(dot(N,uKey),0.)+uFillCol*(0.5+0.5*dot(N,uFill))+uAmbCol*(0.75+0.25*N.y); }
-float ggx(float ndh, float a){ float a2=a*a; float d=ndh*ndh*(a2-1.)+1.; return a2/(3.14159*d*d); }
-float ln(float dd, float w, float px){ return 1.-smoothstep(w, w+px, abs(dd)); }
-void main(){
-  float cov=1., d=-1000.;
-  if(uSize.x>0.){ vec2 p=(vUv-0.5)*uSize; d=rr(p, uSize*0.5, min(uRad, min(uSize.x,uSize.y)*0.5)); if(uClip>0.5){ cov=clamp(0.5-d/aaw(d),0.,1.); if(cov<=0.003) discard; } }
-  if(uKind==9 && uP.w>0.5){ float yy=min(vUv.y,1.-vUv.y)*uSize.y; float tooth=abs(fract(vUv.x*uSize.x/2.2)-0.5)*2.4; if(yy<tooth) discard; }
-  if(uPass==1){ gl_FragColor=vec4(0.,0.,0.,uCast*cov); return; }
-  float mk=1.; if(uMirror>0.){ if(vPos.y>uSh.x) discard; mk=uMirror*exp((vPos.y-uSh.x)/42.); }
-  vec3 V=normalize(uCam-vPos); vec3 N=normalize(vN); if(dot(N,V)<0.) N=-N;
-  float ndv=max(dot(N,V),0.); vec3 H=normalize(uKey+V); float ndh=max(dot(N,H),0.); float ndl=max(dot(N,uKey),0.);
-  float fres=pow(1.-ndv,4.); vec3 R=reflect(-V,N); float rim=pow(1.-ndv,2.5)*smoothstep(-0.2,0.6,dot(N,uRimDir));
-  vec3 c=vec3(0.); float a=1.;
-  if(uKind==0){ vec4 t=texture2D(uTex, uUvRect.xy+vUv*uUvRect.zw); c=t.rgb*min(difL(N),vec3(1.3))+(uKeyCol*min(ggx(ndh,0.16)*ndl*0.05,0.6)+envR(R)*(0.02+fres*0.3)+uRimCol*rim*0.25)*uP.x*uDim; }
-  else if(uKind==1){ vec3 base=uColor.rgb; float gl=0.;
-    if(uUvRect.w>1.5){ if(uUvRect.w<2.5||uUvRect.w>3.5) base=mix(uUvRect.xyz, base, clamp((vPos.y-uP.y)*uP.z,0.,1.));
-      if(uUvRect.w>2.5){ vec3 c3=floor(vPos*2.6); float hh=fract(sin(dot(c3,vec3(12.9898,78.233,37.719)))*43758.5453); float ph=fract(hh*17.3+dot(V,vec3(3.1,2.3,1.7))*2.2); gl=step(0.86,hh)*pow(max(0.,1.-abs(ph-0.5)*3.6),3.)*2.4; } }
-    else if(uP.y>0.){ vec2 q=uSize.x>0.?(vUv-0.5)*uSize:vUv*120.; base*=1.+(vn(q*uP.y)-0.5)*uP.z; }
-    else if(uP.y<0.){ /* wood: growth rings stretched along the grain, fibres and pores. On a frame the grain follows each side and meets at the mitres */
-      bool straight=uP.y<-50.; float s=straight?-uP.y-100.:-uP.y; vec2 q=uSize.x>0.?(vUv-0.5)*uSize:vUv*vec2(220.,24.);
-      bool hz=straight||uSize.x<=0.||min(vUv.y,1.-vUv.y)*uSize.y<min(vUv.x,1.-vUv.x)*uSize.x; vec2 g=hz?q:q.yx;
-      float warp=vn(vec2(g.x*0.011,g.y*0.05)*s)*7.; float rings=0.5+0.5*sin((g.y*0.42*s+warp)*6.2831); float fib=vn(vec2(g.x*0.06,g.y*2.6)*s); float pore=vn(vec2(g.x*0.5,g.y*7.)*s);
-      base*=(1.-uP.z*0.75)+uP.z*(0.52*smoothstep(0.1,0.9,rings)+0.5*fib)+0.07*(pore-0.5); }
-    float rough=mix(0.55,0.08,uP.x), metal=uP.w; vec3 sc=mix(vec3(1.),base,metal); vec3 ch=mix(vec3(0.04,0.045,0.06), vec3(0.82,0.86,0.94), smoothstep(-0.12,0.22,R.y)); ch+=vec3(1.)*pow(max(0.,sin(atan(R.x,R.z)*3.+1.)),8.)*0.7*smoothstep(-0.1,0.5,R.y);
-    c=(base*difL(N)*(1.-0.62*metal)+uKeyCol*min(ggx(ndh,rough)*ndl*mix(0.04,1.4,metal)*0.3,2.)*sc+mix(envR(R)*(0.03+fres*0.45*uP.x), (envR(R)*0.4+ch*0.85*uEnvAmt)*base, metal)+uRimCol*rim*0.2*uP.x+vec3(gl)*(0.35+0.65*difL(N)))*uDim; a=uColor.a; }
-  else if(uKind==2){ float edge=(uSize.x>0.&&uP.y>0.)?smoothstep(-uP.y,0.,d):0.; float shn=0.; if(uSize.x>0.){ vec2 q=(vUv-0.5)*uSize; float tt=q.x/uSize.x+q.y/uSize.y*0.6+R.x*1.6+R.y*0.9; shn=0.26*uP.x*(exp(-pow((tt-0.15)*4.5,2.))+0.5*exp(-pow((tt+0.42)*9.,2.))); } float refl=(0.08+0.75*fres)*uP.x; float spec=min(ggx(ndh,0.05)*ndl*0.02,1.5)*uP.x; vec3 dl=difL(N);
-    vec3 add=(envR(R)*refl+uKeyCol*spec+uRimCol*rim*0.35*uP.x+vec3(edge*uP.z)*mix(vec3(1.),uColor.rgb,0.3)*(0.55+0.45*dl)+vec3(uP.w)*dl*0.85+vec3(shn)*(0.45+0.55*dl))*uDim;
-    float ta=uColor.a; float al=clamp(ta+dot(add,vec3(0.3333))*0.85+uP.w*0.5,0.,1.);
-    gl_FragColor=vec4((uColor.rgb*uDim*ta*dl*0.9+add)*uExp, al)*cov*mk; return; }
-  else if(uKind==11){ vec2 q=(vUv-0.5)*uSize; vec3 dl=difL(N); float edge=uP.y>0.?smoothstep(-uP.y,0.,d):0.;
-    float sx=uSize.x*0.5-abs(q.x), sb=q.y+uSize.y*0.5, st=uSize.y*0.5-q.y; float si=uUvRect.y;
-    float band=si>0.?max(1.-smoothstep(si-0.2,si+0.2,sx), 1.-smoothstep(si*0.8-0.2,si*0.8+0.2,sb)):0.;
-    float ln=si>0.?max(exp(-pow((sx-si)/0.3,2.)), exp(-pow((sb-si*0.8)/0.3,2.))):0.;
-    if(uUvRect.w>0.) ln=max(ln, exp(-pow((st-uUvRect.w)/0.32,2.))*step(si,sx));
-    float tt=q.x/uSize.x+q.y/uSize.y*0.6+R.x*1.6+R.y*0.9; float sheen=uUvRect.x*(exp(-pow((tt-0.15)*4.5,2.))+0.45*exp(-pow((tt+0.42)*9.,2.)));
-    float body=uColor.a+band*uUvRect.z*0.45+uP.w; float ea=clamp(edge*uP.z+ln*uUvRect.z,0.,1.);
-    float refl=(0.04+0.6*fres)*uP.x; float spec=min(ggx(ndh,0.05)*ndl*0.02,1.5)*uP.x;
-    vec3 add=(envR(R)*refl+uKeyCol*spec+uRimCol*rim*0.35*uP.x+vec3(sheen)*(0.45+0.55*dl))*uDim;
-    float sa=clamp(body+ea,0.,1.); float al=clamp(sa+dot(add,vec3(0.3333))*0.85,0.,1.);
-    gl_FragColor=vec4((uColor.rgb*(0.5+0.5*dl)*uDim*sa+add)*uExp, al)*cov*mk; return; }
-  else if(uKind==12){ vec2 q=(vUv-0.5)*uSize; vec3 dl=difL(N); vec2 hs=uSize*0.5; float cy=uUvRect.z; vec2 wh=uUvRect.xy; float top=cy+wh.y; float px=max(aaw(q.x),aaw(q.y))*1.1;
-    float dW=rr(q-vec2(0.,cy), wh, 1.2);
-    float dIn=min(rr(q-vec2(0.,(top-hs.y+1.8)*0.5), vec2(hs.x-1.8,(top+hs.y-1.8)*0.5), 1.3), rr(q-vec2(0.,top+1.6), vec2(hs.x-7.4,2.2), 0.9));
-    float dRail=rr(vec2(abs(q.x)-(hs.x-3.35), q.y-cy), vec2(0.7,wh.y-7.), 0.6);
-    float dClip=rr(vec2(abs(q.x)-hs.x*0.48, q.y+hs.y-4.3), vec2(2.9,2.1), 0.6);
-    float dTab=rr(q-vec2(0.,hs.y-0.4), vec2(7.6,1.5), 0.7); float dSeat=length(q-vec2(0.,hs.y-5.2))-2.05;
-    float lb=max(max(ln(dW,0.15,px),ln(dIn,0.12,px)), max(max(ln(dRail,0.1,px),ln(dClip,0.12,px)), max(ln(dTab,0.11,px),ln(dSeat,0.13,px))));
-    float o2=0.34; float ld=max(max(ln(dW-o2,0.2,px),ln(dIn+o2,0.16,px)), max(max(ln(dRail+o2,0.12,px),ln(dClip+o2,0.14,px)), max(ln(dTab+o2,0.12,px),ln(dSeat-o2,0.16,px))));
-    float outl=smoothstep(-1.,0.,d), outd=ln(d+1.5,0.3,px);
-    float fr=smoothstep(-px,px,dW); float seat=(1.-smoothstep(-px,px,dSeat))*0.2;
-    float tt=q.x/uSize.x+q.y/uSize.y*0.6+R.x*1.6+R.y*0.9; float sheen=0.3*(exp(-pow((tt-0.15)*4.5,2.))+0.45*exp(-pow((tt+0.42)*9.,2.)));
-    float body=mix(uP.w,uP.z,fr)+seat; float ea=clamp(outl*0.42+lb*uP.y,0.,1.); float refl=(0.04+0.6*fres)*uP.x*(0.6+0.6*fr); float spec=min(ggx(ndh,0.05)*ndl*0.02,1.5)*uP.x;
-    vec3 add=(envR(R)*refl+uKeyCol*spec+uRimCol*rim*0.35*uP.x+vec3(sheen)*(0.45+0.55*dl))*uDim;
-    float sa=clamp(body+ea,0.,1.); float al=clamp(sa+(ld*0.26+outd*0.2)*(1.-lb)+dot(add,vec3(0.3333))*0.85,0.,1.);
-    gl_FragColor=vec4((uColor.rgb*(0.6+0.5*dl)*uDim*sa+add)*uExp, al)*cov*mk; return; }
-  else if(uKind==13){ float e=abs(vUv.y-0.5)*2.; float l2=smoothstep(0.55,1.,e); vec3 dl=difL(N); float pipe=0.5+0.5*sin(vUv.x*31.4+R.x*5.+R.z*4.);
-    float a2=clamp(uColor.a*(0.6+0.85*pipe)+l2*0.72+fres*0.3,0.,1.); vec3 add=(envR(R)*(0.3+0.7*fres)+uKeyCol*min(ggx(ndh,0.08)*ndl*0.08,1.4)+vec3(pow(pipe,6.))*0.22*(0.5+0.5*dl))*uDim;
-    gl_FragColor=vec4((uColor.rgb*(0.62+0.5*dl)*uDim*a2+add)*uExp, clamp(a2+dot(add,vec3(0.3333))*0.8,0.,1.))*cov*mk; return; }
-  else if(uKind==14){ vec2 q=(vUv-0.5)*uSize; vec3 dl=difL(N); vec2 hs=uSize*0.5; float px=max(aaw(q.x),aaw(q.y))*1.1;
-    float dW=rr(q-vec2(0.,uUvRect.z), uUvRect.xy, 2.6), dW2=rr(q-vec2(0.,uUvRect.z), uUvRect.xy+vec2(2.4), 3.4), dL=rr(q-vec2(0.,uUvRect.w), vec2(hs.x-4.1,11.9), 1.3), dR=d+3.2;
-    float lb=max(max(ln(dW,0.14,px),ln(dW2,0.1,px)), max(ln(dL,0.14,px),ln(dR,0.12,px))); float o2=0.34; float ld=max(max(ln(dW-o2,0.2,px),ln(dW2+o2,0.14,px)), max(ln(dL-o2,0.2,px),ln(dR+o2,0.16,px)));
-    float clear=min(smoothstep(-px,px,dW), smoothstep(-px,px,dL)); float tt=q.x/uSize.x+q.y/uSize.y*0.6+R.x*1.6+R.y*0.9; float sheen=0.28*(exp(-pow((tt-0.15)*4.5,2.))+0.45*exp(-pow((tt+0.42)*9.,2.)));
-    float body=mix(uP.w,uP.z,clear); float ea=clamp(lb*uP.y,0.,1.); float refl=(0.05+0.65*fres)*uP.x; float spec=min(ggx(ndh,0.05)*ndl*0.02,1.5)*uP.x;
-    vec3 add=(envR(R)*refl+uKeyCol*spec+uRimCol*rim*0.35*uP.x+vec3(sheen)*(0.45+0.55*dl))*uDim;
-    float sa=clamp(body+ea,0.,1.); float al=clamp(sa+ld*0.24*(1.-lb)+dot(add,vec3(0.3333))*0.85,0.,1.);
-    gl_FragColor=vec4((uColor.rgb*(0.6+0.5*dl)*uDim*sa+add)*uExp, al)*cov*mk; return; }
-  else if(uKind==3){ float s=1.-smoothstep(-2.4*uP.x, 0., d); a=uColor.a*s*(0.35+0.65*s); gl_FragColor=vec4(uColor.rgb*a, a); return; }
-  else if(uKind==4){ vec2 q=(vUv-0.5)*2.; float r=length(q); float disc=clamp(0.5-(r-1.)/aaw(r),0.,1.); vec2 hq=abs(q); float hx=max(hq.x*0.866+hq.y*0.5, hq.y); float sock=1.-smoothstep(0.30,0.35,hx);
-    float ang=atan(q.y,q.x), la=atan(uKey.y+V.y*0.7, uKey.x+V.x*0.7+R.x*0.9); float con=pow(abs(cos(ang-la)),5.); float cham=smoothstep(0.76,0.88,r)*(1.-smoothstep(0.94,1.,r)); float lathe=0.93+0.07*sin(r*80.);
-    vec3 m=(uColor.rgb*(0.2+1.05*con+0.55*cham)*(0.5+0.65*difL(N))*lathe+envR(R)*0.3*uColor.rgb+uKeyCol*min(ggx(ndh,0.1)*ndl*0.3,1.4)); vec3 hole=uColor.rgb*(0.05+0.14*smoothstep(0.12,0.33,hx))*(0.6+0.4*difL(N));
-    c=mix(m,hole,sock)*uDim; gl_FragColor=vec4(c*uExp,1.)*disc*mk; return; }
-  else if(uKind==5){ float r=length(vPos.xz-uP.xy)/uP.z; float fall=1.-smoothstep(0.30,1.,r); vec3 base=uColor.rgb; float st=uP.w;
-    if(st>0.5&&st<1.5){ float pl=floor(vPos.z/95.); float g=vn(vec2(vPos.x*0.012+pl*5.1, vPos.z*0.55))*0.6+vn(vec2(vPos.x*0.06+pl*2.3, vPos.z*2.4))*0.4; base*=0.78+0.4*g; float fz=fract(vPos.z/95.); base*=1.-0.35*(smoothstep(0.02,0.,fz)+smoothstep(0.98,1.,fz)); }
-    else if(st>1.5&&st<2.5){ base*=0.88+0.22*vn(vPos.xz*1.7)*vn(vPos.xz*0.37+3.); }
-    else if(st>2.5){ base*=0.80+0.3*vn(vPos.xz*0.045)+0.1*vn(vPos.xz*0.7); }
-    vec2 suv=(vPos.xz-uSh.yz)/uSh.w*0.5+0.5; float sh=0.; if(suv.x>0.&&suv.x<1.&&suv.y>0.&&suv.y<1.) sh=texture2D(uShadowTex,suv).a*uShAmt;
-    c=base*(0.5+0.5*difL(vec3(0.,1.,0.)))*(1.-sh)*uDim*uExp; gl_FragColor=vec4(mix(uBg, c, fall), 1.); return; }
-  else if(uKind==6){ float fy=vUv.y*uP.y; float f=fract(fy); float fw=0.;
-#ifdef DERIV
-    fw=fwidth(fy);
-#endif
-    float k=1.-smoothstep(0.3,0.8,fw);
-    float core=smoothstep(0.42-fw,0.47,f)*(1.-smoothstep(0.53,0.58+fw,f)); float gp=uP.y>1.5?1.-smoothstep(0.,0.06+fw,min(f,1.-f)):0.;
-    core=mix(0.13,core,k); gp=mix(0.12,gp,k); float hs=uP.y>1.5?fract(sin(floor(fy)*91.7)*43758.5):0.5; float tone=0.93+0.09*mix(0.5,hs,k);
-    if(uP.x>0.5) c=(uColor.rgb*(0.35+0.4*difL(N))+envR(R)*0.55*uColor.rgb+uKeyCol*min(ggx(ndh,0.2)*ndl*0.25,1.2)*uColor.rgb)*(1.-0.3*gp)*uDim;
-    else c=mix(uColor.rgb*tone, vec3(0.07,0.07,0.09), core*uP.z)*(1.-0.38*gp)*min(difL(N)*0.72+0.36,vec3(1.08))*uDim; }
-  else if(uKind==7){ vec4 t=texture2D(uTex, uUvRect.xy+vUv*uUvRect.zw); c=t.rgb*min(difL(N),vec3(1.25))*uDim; a=t.a*uColor.a; }
-  else if(uKind==8){ float dh=rr((vUv-0.5)*uSize, uUvRect.xy, uUvRect.z); cov*=clamp(0.5+dh/aaw(dh),0.,1.); if(cov<=0.003) discard; vec3 base=uColor.rgb*(1.+(vn((vUv-0.5)*uSize*uP.y)-0.5)*uP.z); float bev=1.-smoothstep(uP.w*0.85, uP.w, dh); base=mix(base, vec3(0.97,0.96,0.93)*(0.86+0.14*smoothstep(0.,uP.w,dh)), bev); c=base*difL(N)*uDim; }
-  else if(uKind==9){ vec4 t=texture2D(uTex, uUvRect.xy+vUv*uUvRect.zw); float yy=min(vUv.y,1.-vUv.y); float inCr=1.-smoothstep(uP.y-0.004,uP.y+0.004,yy);
-    float ridge=sin(vUv.y*uSize.y*6.2832/1.3); vec3 Nf=normalize(N+vec3(0.,1.,0.)*ridge*0.6*inCr); vec3 Rf=reflect(-V,Nf); float nhf=max(dot(Nf,H),0.);
-    vec3 film=t.rgb*mix(1., 0.84+0.28*ridge, inCr*0.7);
-    c=film*min(difL(Nf),vec3(1.35))*0.95+(envR(Rf)*(0.16+0.6*fres)+uKeyCol*min(ggx(nhf,0.13)*max(dot(Nf,uKey),0.)*0.06,0.9)+uRimCol*rim*0.3)*uP.x*uDim; }
-  else if(uKind==10){ if(uP.y>0.){ float gy=uP.z>0.5?1.-vUv.y:vUv.y; float g=pow(clamp(gy,0.,1.),uP.y)*smoothstep(0.,0.06,vUv.x)*smoothstep(1.,0.94,vUv.x); gl_FragColor=vec4(uColor.rgb*uP.x*g*cov*mk, 0.); return; } gl_FragColor=vec4(uColor.rgb*uP.x*uColor.a, uColor.a)*cov*mk; return; }
-  gl_FragColor=vec4(c*uExp*a, a)*cov*mk;
-}`;
-    const BVS = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.,1.); }`;
-    const BFS = `precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform vec2 uDir;
-void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.385).a+texture2D(uTex,vUv-uDir*1.385).a)*0.316; a+=(texture2D(uTex,vUv+uDir*3.231).a+texture2D(uTex,vUv-uDir*3.231).a)*0.0703; gl_FragColor=vec4(0.,0.,0.,a); }`;
-
-    function create(canvas) {
-      const gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
-      if (!gl) throw new Error("WebGL indisponible");
-      gl.getExtension("OES_standard_derivatives"); const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-      const link = (vs, fs, attrs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); attrs.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
-      const prog = link(VS, FS, ["aPos", "aNor", "aUv"]), bprog = link(BVS, BFS, ["aPos"]);
-      const U = {}; for (const n of ["uVP", "uM", "uN", "uPass", "uKey", "uSh", "uTex", "uShadowTex", "uColor", "uUvRect", "uP", "uSize", "uRad", "uClip", "uCast", "uMirror", "uExp", "uShAmt", "uEnvAmt", "uKind", "uCam", "uKeyCol", "uFill", "uFillCol", "uAmbCol", "uRimDir", "uRimCol", "uBg", "uDim"]) U[n] = gl.getUniformLocation(prog, n);
-      const UB = { uTex: gl.getUniformLocation(bprog, "uTex"), uDir: gl.getUniformLocation(bprog, "uDir") };
-      gl.useProgram(prog); gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uShadowTex, 1);
-      for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
-      const fsq = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fsq); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const meshes = new Map(); let bound = null;
-      function mesh(key, build) { let m = meshes.get(key); if (!m) { const g = build(); m = { vbo: gl.createBuffer(), ibo: gl.createBuffer(), groups: g.groups }; gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW); meshes.set(key, m); bound = null; } return m; }
-      mesh("quad", quadMesh);
-      const bind = m => { if (bound === m) return; bound = m; gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo); };
-      const texes = new Map();
-      function tex(key) {
-        let t = texes.get(key);
-        if (!t) { t = { t: gl.createTexture(), w: 1, h: 1, key }; gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([120, 120, 126, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); texes.set(key, t); }
-        return t;
-      }
-      function upload(t, src) {
-        const w = src.width, h = src.height; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-        const pot = (w & (w - 1)) === 0 && (h & (h - 1)) === 0; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        if (pot) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); }
-        else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        t.w = w; t.h = h;
-      }
-      /* shadow targets */
-      const SH = 512; const target = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SH, SH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f }; };
-      const TA = target(), TB = target();
-      function camera(view) {
-        const y = view.yaw * D, p = view.pitch * D; const tgt = [view.tx, view.ty, view.tz];
-        const back = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)]; const eye = add(tgt, mul(back, view.dist));
-        const right = norm(cross([0, 1, 0], back)), up = cross(back, right); return { eye, tgt, right, up, back };
-      }
-      function resize(scale) {
-        const dpr = Math.min((window.devicePixelRatio || 1) * (scale || 1), 2.5); const w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
-        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false;
-      }
-      let curDim = [1, 1, 1], glowOn = false;
-      function drawItem(q, mirror, fy) {
-        if (q.glow) { gl.uniform3f(U.uDim, Math.max(curDim[0], q.glow[0]), Math.max(curDim[1], q.glow[1]), Math.max(curDim[2], q.glow[2])); glowOn = true; } else if (glowOn) { gl.uniform3fv(U.uDim, curDim); glowOn = false; }
-        const f = q.f; let o = f.o, x = f.x, y = f.y, z = f.z;
-        if (mirror) { o = [o[0], 2 * fy - o[1], o[2]]; x = [x[0], -x[1], x[2]]; y = [y[0], -y[1], y[2]]; z = [z[0], -z[1], z[2]]; }
-        const sx = q.w || 1, sy = q.h || 1;
-        gl.uniformMatrix4fv(U.uM, false, [x[0] * sx, x[1] * sx, x[2] * sx, 0, y[0] * sy, y[1] * sy, y[2] * sy, 0, z[0], z[1], z[2], 0, o[0], o[1], o[2], 1]);
-        gl.uniformMatrix3fv(U.uN, false, [x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]]);
-        if (q.size) gl.uniform2f(U.uSize, q.size[0], q.size[1]); else gl.uniform2f(U.uSize, 0, 0);
-        gl.uniform1f(U.uRad, q.rad || 0); gl.uniform1f(U.uClip, q.clip ? 1 : 0); gl.uniform1i(U.uKind, q.kind); gl.uniform4fv(U.uColor, q.color); gl.uniform4fv(U.uP, q.p);
-        const uv = q.uv || [0, 1, 1, -1]; gl.uniform4f(U.uUvRect, uv[0], uv[1], uv[2], uv[3]);
-        if (q.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.tex.t); }
-        const m = meshes.get(q.mesh); if (!m) return; const g = m.groups[q.group || "all"]; if (!g) return; bind(m); gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
-      }
-      function draw(scene, view, L) {
-        const w = canvas.width, h = canvas.height; const cam = camera(view); const fy = scene.floorY; const above = cam.eye[1] > fy + 0.5;
-        const near = Math.max(4, view.dist * 0.04), far = view.dist * 5 + 3000; const Vm = lookAt(cam.eye, cam.tgt, [0, 1, 0]); const VP = mmul(persp((view.fov || 26) * D, w / h, near, far), Vm);
-        const dim = L.dim || [1, 1, 1]; const bg = [scene.bg[0] * dim[0], scene.bg[1] * dim[1], scene.bg[2] * dim[2]];
-        const fill = norm(add(add(mul(cam.back, 0.75), mul(cam.up, 0.45)), mul(cam.right, 0.25))), rimD = norm(add(add(mul(cam.back, -0.8), mul(cam.up, 0.5)), mul(cam.right, -0.25)));
-        gl.useProgram(prog); bound = null;
-        gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform3fv(U.uCam, cam.eye); gl.uniform3fv(U.uKeyCol, L.keyCol); gl.uniform3fv(U.uFillCol, L.fillCol); gl.uniform3fv(U.uAmbCol, L.ambCol); gl.uniform3fv(U.uRimCol, L.rimCol);
-        gl.uniform3fv(U.uBg, bg); gl.uniform3fv(U.uDim, dim); curDim = dim; glowOn = false; gl.uniform1f(U.uExp, L.exp || 1); gl.uniform1f(U.uEnvAmt, L.env === undefined ? 1 : L.env); gl.uniform1f(U.uShAmt, above ? (L.shadow || 0) : 0);
-        const R = scene.shadowR || 400; gl.uniform4f(U.uSh, fy, scene.target[0], scene.target[2], R);
-        const lights = mirror => { const my = v => mirror ? [v[0], -v[1], v[2]] : v; gl.uniform3fv(U.uKey, my(L.key)); gl.uniform3fv(U.uFill, my(fill)); gl.uniform3fv(U.uRimDir, my(rimD)); };
-        lights(false);
-        /* 1. soft shadows: silhouettes projected on the floor along the key light, then blurred */
-        if (above && (L.shadow || 0) > 0.01) {
-          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
-          gl.bindFramebuffer(gl.FRAMEBUFFER, TA.f); gl.viewport(0, 0, SH, SH); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.uniform1i(U.uPass, 1); gl.uniform1f(U.uMirror, 0);
-          for (const q of scene.items) { const cast = q.cast === undefined ? (q.layer === 2 ? 1 : 0) : q.cast; if (cast <= 0 || q.kind === 3 || q.kind === 5) continue; gl.uniform1f(U.uCast, cast); drawItem(q, false, fy); }
-          gl.disable(gl.BLEND); gl.useProgram(bprog); gl.bindBuffer(gl.ARRAY_BUFFER, fsq); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(UB.uTex, 0);
-          const soft = L.soft === undefined ? 1 : L.soft;
-          for (const [src, dst, dx, dy] of [[TA, TB, 1.2 * soft, 0], [TB, TA, 0, 1.2 * soft], [TA, TB, 2.6 * soft, 0], [TB, TA, 0, 2.6 * soft]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(UB.uDir, dx / SH, dy / SH); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-          gl.useProgram(prog); bound = null;
-        }
-        /* 2. the scene */
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
-        gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.uPass, 0);
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TA.t); gl.activeTexture(gl.TEXTURE0);
-        const pass = (filter, mirror) => {
-          const list = [];
-          for (const q of scene.items) { if (!filter(q)) continue; const o = q.f.o, oy = mirror ? 2 * fy - o[1] : o[1]; if (q.cull) { const z = q.f.z, zy = mirror ? -z[1] : z[1]; if (z[0] * (cam.eye[0] - o[0]) + zy * (cam.eye[1] - oy) + z[2] * (cam.eye[2] - o[2]) <= 0) continue; } list.push([q, Vm[2] * o[0] + Vm[6] * oy + Vm[10] * o[2] + Vm[14]]); }
-          list.sort((a, b) => (a[0].layer - b[0].layer) || (a[1] - b[1])); lights(mirror); gl.uniform1f(U.uMirror, mirror ? (L.mirror || 0) : 0);
-          for (const [q] of list) { gl.depthMask(q.layer === 2); drawItem(q, mirror, fy); }
-        };
-        if (above) { pass(q => q.layer < 2, false); if ((L.mirror || 0) > 0.01) pass(q => q.layer >= 2 && q.kind !== 3, true); }
-        pass(q => q.layer >= 2, false);
-        gl.depthMask(true); return cam;
-      }
-      return { gl, canvas, tex, upload, mesh, draw, camera, resize };
-    }
-    return { create, slabMesh, pillowMesh, ringMesh, frameMesh, polyMesh, V: { sub, add, mul, dot, cross, norm } };
+    return { slabMesh, pillowMesh, ringMesh, frameMesh, polyMesh, V: { sub, add, mul, dot, cross, norm } };
   })();
 
   /* ================= MockScenes: product geometry ================= */
@@ -373,7 +145,13 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         const sf = slab(f, x, y, z, W, H, T, R, 0, { front: { kind: 0, tex: E.tex("s" + slot + "f"), p: [gloss, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s" + slot + "b"), p: [gloss, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, 1, ec.core, 0] } });
         if (!slots[slot]) slots[slot] = { c: sf.o, r: sf.x, u: sf.y, n: sf.z }; return sf;
       };
-      const floor = (y, radius) => { floorY = y; quad(frame(ROOT, 0, y, 0, 0, -90, 0), 0, 0, 0, radius * 2.4, radius * 2.4, { kind: 5, layer: 0, clip: 0, color: [E.floor.color[0], E.floor.color[1], E.floor.color[2], 1], p: [0, 0, radius, E.floor.style] }); };
+      /* a card that can bend: the same size and thickness as the other, drawn as a sheet */
+      const edgeM = n => ({ kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, n || 1, ec.core, 0] });
+      const sheet = (f, x, y, z, w, h, d, r, bend, m, o2) => { const sf = frame(f, x, y, z); Q.push({ leaf: true, W: w, H: h, R: r, T: d, nx: 12, ny: 5, f: sf, bend, front: m.front, back: m.back, side: m.side, ...o2 }); return sf; };
+      const flex = (f, x, y, z, slot, bend, o2) => { const sf = sheet(f, x, y, z, W, H, T, R, bend, { front: { kind: 0, tex: E.tex("s" + slot + "f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s" + slot + "b"), p: [1, 0, 0, 0] }, side: edgeM(1) }, o2); if (!slots[slot]) slots[slot] = { c: sf.o, r: sf.x, u: sf.y, n: sf.z }; return sf; };
+      const pile = (f, x, y, z, n, slot) => { const d = n * T, sf = slab(f, x, y, z, W, H, d, R, 0, { front: { kind: 0, tex: E.tex("s" + slot + "f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s" + slot + "b"), p: [1, 0, 0, 0] }, side: edgeM(n) }); if (!slots[slot]) slots[slot] = { c: pt(sf, 0, 0, d / 2), r: sf.x, u: sf.y, n: sf.z }; return sf; };
+      const mix = (a, b, k) => a + (b - a) * k, sg = (t, a, b) => clampN((t - a) / (b - a), 0, 1), sm = v => v * v * (3 - 2 * v), sm2 = v => v * v * v * (v * (v * 6 - 15) + 10);
+      const floor = (y, radius) => { floorY = y; quad(frame(ROOT, 0, y, 0, 0, -90, 0), 0, 0, 0, radius * 2.4, radius * 2.4, { kind: 5, layer: 0, clip: 0, color: [E.floor.color[0], E.floor.color[1], E.floor.color[2], 1], p: [E.floor.pool || 0, 0, radius, E.floor.style] }); };
       const contact = (x, z, w, d, rot = 0, a = 0.5, blur = 2.4) => { quad(frame(ROOT, x, floorY + 0.2, z, rot, -90, 0), 0, 0, 0, w + blur * 2.4, d + blur * 2.4, { kind: 3, layer: 1, rad: Math.min(w, d) / 2 + blur * 1.2, color: [0, 0, 0, a * E.floor.shadow], p: [blur, 0, 0, 0] }); };
       const ring = (f, x, y, z, w, h, d, ro, band, ri, m) => { const key = "f" + [w, h, d, ro, band, ri].map(v => (+v).toFixed(2)).join("_"); E.mesh(key, () => Mock3D.frameMesh(w, h, d, ro, band, ri)); const sf = frame(f, x, y, z); const mm = (m.front || m.side || m.all) ? m : { all: m }; for (const g of ["front", "back", "side", "inner"]) { const q = mm[g] || mm.all; if (q) item(key, g, sf, (q.kind === 1 && q.p[1] < 0 && (g === "front" || g === "back")) ? { ...q, size: [w, h] } : { ...q }); } return sf; };
       const poly = (f, pts, d, mats) => { const key = "g" + pts.flat().map(v => (+v).toFixed(1)).join("_") + "_" + d; E.mesh(key, () => Mock3D.polyMesh(pts, d)); for (const g of ["front", "back", "side"]) { const mm = mats[g] || mats.all; if (mm) item(key, g, f, { ...mm }); } };
@@ -422,7 +200,7 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         return [SW, SH, SD, gy];
       };
       const pillow = (f, x, y, z, w, h, depth, crimp, open, front, back, light) => {
-        const key = "p" + [w, h, depth, crimp, open ? 1 : 0, light ? 1 : 0].map(v => (+v).toFixed(1)).join("_"); E.mesh(key, () => Mock3D.pillowMesh(w, h, depth, crimp, open, light)); const pf = frame(f, x, y, z);
+        const key = "p" + [w, h, depth, crimp, +open || 0, light ? 1 : 0].map(v => (+v).toFixed(2)).join("_"); E.mesh(key, () => Mock3D.pillowMesh(w, h, depth, crimp, open, light)); const pf = frame(f, x, y, z);
         item(key, "front", pf, { kind: 9, tex: front, size: [w, h], p: [1, crimp / h, 0, 1] }); item(key, "back", pf, { kind: 9, tex: back, size: [w, h], p: [1, crimp / h, 0, 1] }); return pf;
       };
       let ext = [W * 1.7, H * 1.45], cam = { yaw: -20, pitch: 8 }, target = [0, 0, 0], caption = "", scenePack = null;
@@ -468,18 +246,22 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         const rk = "ring"; E.mesh(rk, () => Mock3D.ringMesh(12, 1.1, 0, 360));
         for (const yy of [-PH * 0.33, 0, PH * 0.33]) item(rk, "all", { o: pt(TF, -CW / 2 + 12, yy, bt + 10.5), x: dir(TF, [1, 0, 0]), y: dir(TF, [0, 0, 1]), z: dir(TF, [0, -1, 0]) }, metal(STEEL, 0.9));
         const sheets = clampN(Math.round(o.sheets || 2), 1, 3); const pg = t > 0.985 ? clampN(E.anim && E.anim.page !== undefined ? E.anim.page : 0, 0, sheets) : 0; const K = Math.min(sheets, Math.floor(pg + 1e-6)), fr = pg - K;
-        const xr = -CW / 2 + 11, z0 = bt + 0.9, ox = PW / 2 - 1; const film = { ...glass(0.025, 0.85, 0.9, 0.13), rad: 2, cast: 0 }, sheetMat = { ...solid([0.06, 0.065, 0.075], 0.1), rad: 4 };
+        const xr = -CW / 2 + 11, z0 = bt + 0.9, ox = PW / 2 + 1.1 /* nothing of the page lies behind its hinge: it would dip into the next one */; const sheetM = back => ({ kind: 0, tex: E.tex("bsheet"), p: [0.55, 0, 0, 0], ...(back ? { uv: [1, 1, -1, -1] } : {}) }), sheetE = { kind: 6, color: [0.07, 0.07, 0.08, 1], p: [0, 1, 0, 0] }, filmM = back => ({ kind: 7, tex: E.tex("bfilm"), color: [1, 1, 1, 1], ...(back ? { uv: [1, 1, -1, -1] } : {}) });
         for (let k = sheets - 1; k >= 0; k--) {
-          const a = k < K ? 1 : k === K ? fr : 0, e = eio(a), phi = Math.PI * e; const zr = z0 + (sheets - 1 - k) * 1.3, zl = z0 + k * 1.3 + 0.3; const SF = hinge(xr, zr + (zl - zr) * e, Math.cos(phi), Math.sin(phi));
-          quad(SF, ox, 0, 0, PW, PH, sheetMat); const showF = (k === K && a < 1) || (k === K + 1 && fr > 0), showB = k === K - 1 || (k === K && fr > 0), nearF = k >= K - 1 && k <= K + 1, nearB = k >= K - 2 && k <= K;
-          if (showF) for (const hy of [-PH * 0.33, 0, PH * 0.33]) quad(SF, ox - PW / 2 + 9, hy, 0.15, 6.5, 6.5, { ...solid(inner, 0), rad: 3.25, layer: 3 });
+          const a = k < K ? 1 : k === K ? fr : 0, e = eio(a), phi = Math.PI * e; const zr = z0 + (sheets - 1 - k) * 1.7, zl = z0 + k * 1.7 + 0.3; const SF = hinge(xr, zr + (zl - zr) * e, Math.cos(phi), Math.sin(phi));
+          /* a page being turned bends: its free edge drags behind in the air, never lower than the page it leaves or the one it reaches */
+          const lag = Math.min(1.15 * Math.sin(Math.PI * e), 0.86 * phi), kc = lag > 1e-3 ? -lag / PW : 0, on = u => { if (!kc) return frame(SF, u, 0, 0); const th = kc * u; return frame(SF, Math.sin(th) / kc, 0, (1 - Math.cos(th)) / kc, -th / D, 0, 0); }, bend = kc ? { k: kc, a: 0, c: 0, s: 0 } : null;
+          const at = (u, v, h, w2, h2, m, nx) => { const bf = on(u); Q.push({ leaf: true, W: w2, H: h2, R: 0.8, T: 0.16, nx: nx || 6, ny: 1, f: frame(bf, 0, v, h), bend, ...m }); };
+          const showF = (k === K && a < 1) || (k === K + 1 && fr > 0), showB = k === K - 1 || (k === K && fr > 0), nearF = k >= K - 1 && k <= K + 1, nearB = k >= K - 2 && k <= K;
+          at(ox, 0, 0, PW, PH, { front: sheetM(false), back: sheetM(true), side: sheetE }, 14);
           for (let r = 0; r < gr; r++) for (let c = 0; c < gc; c++) {
             const px = cc => ox - PW / 2 + mL + g + pw / 2 + cc * (pw + g), cy = PH / 2 - g - ph / 2 - r * (ph + g);
-            if (showF) { card(SF, px(c), cy - 0.5, 0.5, k * 2 * NP + r * gc + c); quad(SF, px(c), cy, 1.05, pw, ph, film); }
-            else if (nearF) { const wf = frame(SF, px(c), cy - 0.5, 0.5); slots[k * 2 * NP + r * gc + c] = { c: wf.o, r: wf.x, u: wf.y, n: wf.z, warm: true }; }   // not drawn: only its image is prepared
-            if (showB) { card(flipF(frame(SF, px(gc - 1 - c), cy - 0.5, -0.5)), 0, 0, 0, k * 2 * NP + NP + r * gc + c); quad(flipF(frame(SF, px(gc - 1 - c), cy, -1.05)), 0, 0, 0, pw, ph, film); }
-            else if (nearB) { const wf = flipF(frame(SF, px(gc - 1 - c), cy - 0.5, -0.5)); slots[k * 2 * NP + NP + r * gc + c] = { c: wf.o, r: wf.x, u: wf.y, n: wf.z, warm: true }; }
+            const put = (cc, side, slot, seen) => { const bf = on(px(cc)), cf = side > 0 ? frame(bf, 0, cy - 0.5, 0.42) : flipF(frame(bf, 0, cy - 0.5, -0.42)); if (seen) { Q.push({ leaf: true, W, H, R, T: 0.3, nx: 6, ny: 4, f: cf, bend: bend ? { ...bend, k: bend.k * side } : null, front: { kind: 0, tex: E.tex("s" + slot + "f"), p: [1, 0, 0, 0] }, side: edgeM(1), cast: 0 }); slots[slot] = { c: cf.o, r: cf.x, u: cf.y, n: cf.z }; } else slots[slot] = { c: cf.o, r: cf.x, u: cf.y, n: cf.z, warm: true }; };
+            if (showF) put(c, 1, k * 2 * NP + r * gc + c, true); else if (nearF) put(c, 1, k * 2 * NP + r * gc + c, false);
+            if (showB) put(gc - 1 - c, -1, k * 2 * NP + NP + r * gc + c, true); else if (nearB) put(gc - 1 - c, -1, k * 2 * NP + NP + r * gc + c, false);
           }
+          /* the clear film of the pockets, with its welds: one sheet per side */
+          if (showF) at(ox, 0, 0.86, PW, PH, { front: filmM(false), cast: 0, layer: 4 }, 14); if (showB) { const bf = flipF(frame(on(ox), 0, 0, -0.86)); Q.push({ leaf: true, W: PW, H: PH, R: 0.8, T: 0.16, nx: 14, ny: 1, f: bf, bend: bend ? { ...bend, k: -bend.k } : null, front: filmM(true), cast: 0, layer: 4 }); }
         }
         contact(TF.o[0], 0, CW, CH, 0, 0.5, 3);
         ext = [CW + (CW + S) * t + 50, (CH + 60) * 0.9 + S * (1 - t)]; target = [0, 10 + S * 0.3 * (1 - t), 8]; cam = { yaw: 0, pitch: 52 };
@@ -605,48 +387,65 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
           slab(G, 0, -16, 4.3, PW + 12, PH + 12, 8.6, 7, 2.6, { front: glass(0.04, 1, 2.2, 0.16), side: glass(0.1, 1) }); scenePack = pillow(G, 0, -16, 3.4, PW, PH, 5.2, cr, false, E.tex("packf"), E.tex("packb"));
           ext = [BKW * 1.7, BKH * 1.3]; caption = `Blister · carton ${BKW} × ${BKH} mm avec booster sous coque`;
         } else {
-          const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), isOpen = t > 0.012; const fy = -PH / 2 - 4; const mx = (a, b, k) => a + (b - a) * k; const sm = v => { const k = clampN(v, 0, 1); return k * k * (3 - 2 * k); };
-          floor(fy, 340); scenePack = pillow(G, 0, 0, 0, PW, PH, 8, cr, isOpen, E.tex("packf"), E.tex("packb"));
-          if (isOpen) {
-            const e = sm(t / 0.45), p0 = pt(G, 0, PH / 2 - cr / 2, 0.3), p1 = [PW * 0.84, fy + 0.7, 20]; const sf = frame(ROOT, mx(p0[0], p1[0], e), mx(p0[1], p1[1], e) + Math.sin(e * Math.PI) * 30, mx(p0[2], p1[2], e), mx(0, -28, e), mx(-6, -90, e), mx(0, 10, e) * Math.sin(e * Math.PI));
-            for (const s of [1, -1]) quad(s > 0 ? frame(sf, 0, 0, 0.2) : flipF(frame(sf, 0, 0, -0.2)), 0, 0, 0, PW, cr, { kind: 0, tex: E.tex(s > 0 ? "packf" : "packb"), uv: [0, cr / PH, 1, -cr / PH], p: [1, 0, 0, 0], cull: true, clip: 0 });
-            if (e > 0.98) contact(p1[0], p1[2], PW, cr, -28, 0.25, 1.4);
-            for (let i = 0; i < 3; i++) { const eb = eout(clampN((t - 0.28 - i * 0.07) / 0.58, 0, 1)); card(frame(G, (i - 1) * 3.5 * eb, PH / 2 - cr - H / 2 + mx(-9 - i * 1.5, 34 + (2 - i) * 6, eb), (i - 1) * 0.7, 0, 0, -(i - 1) * 5 * eb), 0, 0, 0, i); }
+          const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), fy = -PH / 2 - 4; floor(fy, 340);
+          /* the opening, in five moments: the top strip is torn from left to right and curls; it drifts down beside the pack; the cards slide straight up until they are clear of it;
+             the empty pack leans back and lies down; the cards come down in front and open into a fan */
+          const tear = sm(sg(t, 0.02, 0.26)), away = sg(t, 0.24, 0.5), gape = sm(sg(t, 0.2, 0.42)), rise = sm2(sg(t, 0.34, 0.6)), lie = sg(t, 0.56, 0.78), down = sm2(sg(t, 0.66, 0.92)), fanK = sg(t, 0.74, 1);
+          const lieE = lie * lie * (3 - 2 * lie) * (1 + 0.0 * lie), pa = mix(-6, -90, lieE), PF = frame(ROOT, mix(0, -12, lieE), mix(fy + 4, fy + 4.6, lieE), mix(0, -16, lieE), mix(0, 9, lieE), pa, 0);
+          scenePack = pillow(PF, 0, PH / 2, 0, PW, PH, 8, cr, t > 0 ? 1 + Math.round(gape * (1 - 0.45 * lieE) * 10) / 10 : 0, E.tex("packf"), E.tex("packb"));
+          if (t > 0) {
+            const e = sm(away), out = sm(sg(away, 0, 0.62)), fall = sm2(sg(away, 0.3, 1)), p0 = pt(PF, 0, PH - cr / 2, 0), P = away > 0 ? [mix(p0[0], PW * 1.08, out), mix(p0[1] + 9 * Math.sin(Math.PI * Math.min(1, away * 1.6)), fy + 0.45, fall), mix(p0[2], 30, out)] : p0;
+            const sf = { ...frame(ROOT, 0, 0, 0, mix(0, -22, e), mix(-6, -90, fall), 7 * Math.sin(Math.PI * away)), o: P };
+            sheet(sf, 0, 0, 0, PW, cr, 0.12, 0.2, { k: mix(1 / 20, 1 / 170, fall), a: 0, c: mix(-PW / 2 - 1, PW / 2 + 0.5, tear), s: -1 }, { front: { kind: 0, tex: E.tex("packf"), uv: [0, cr / PH, 1, -cr / PH], p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("packb"), uv: [0, cr / PH, 1, -cr / PH], p: [1, 0, 0, 0] }, side: { kind: 6, color: [0.85, 0.86, 0.9, 1], p: [1, 1, 0, 0] } });
+            /* the cards: first a tight packet inside the pack, then a fan. They stay parallel to one another, each on its own plane, so they never cross */
+            const n = 5, G = frame(ROOT, 0, fy + 4, 0, 0, -6, 0), y0 = cr + H / 2 + 2, yUp = PH - cr + H / 2 + 5, bk = 0.0022 * Math.sin(Math.PI * sg(t, 0.53, 0.76)), op = 1 - Math.pow(1 - fanK, 3) * Math.cos(fanK * 5.2), L = H * 1.3;
+            for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 11.5 * op * (fanK > 0 ? 1 : 0), ar = a * D, gap = mix(0.36, 1.1, sm(fanK)); flex(frame(G, Math.sin(ar) * L, mix(y0, yUp, rise) + mix(0, PH / 2 + 3 - yUp, down) + (Math.cos(ar) - 1) * L * 0.86, (i - (n - 1) / 2) * gap + 15 * down, 0, 0, -a), 0, 0, 0, i, { k: bk, a: 90, c: 0, s: 0 }); }
           }
-          ext = [PW * (1.8 + 0.5 * t), (PH + 50 * t) * 1.35]; target = [PW * 0.16 * t, 18 * t, 0]; caption = `Booster ${t > 0.5 ? "ouvert" : "scellé"} · ${PW} × ${PH} mm · ${E.pack.cards} cartes`;
+          ext = [PW * 1.8, PH * 1.4]; target = [0, 0, 0]; caption = `Booster ${t > 0.5 ? "ouvert" : "scellé"} · ${PW} × ${PH} mm · ${E.pack.cards} cartes`; cam = { yaw: mix(-22, -12, sm(sg(t, 0.5, 1))), pitch: mix(7, 13, sm(sg(t, 0.5, 1))) };
         }
-        cam = { yaw: -22, pitch: 7 };
+        if (bl) cam = { yaw: -22, pitch: 7 };
       } else if (id === "display") {
-        const PW = E.pack.w, PH = E.pack.h; const { N, cols, rows, step, TW: TWd, TD, hf, hb } = displayDims(E.pack); const hd = TD; const colr = HEX(E.pack.color); const dark = [colr[0] * 0.5, colr[1] * 0.5, colr[2] * 0.5]; floor(0, 600);
-        const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.closed ? 0 : 1), 0, 1), e = eio(t); const mx = (a, b, k) => a + (b - a) * k;
-        const withCards = o.cards !== "0" && !o.closed; const G = frame(ROOT, 0, 0, withCards ? -36 * e : 0); const inner = solid(dark, 0.05), outer = solid(colr, 0.25, 1, [1.2, 0.05]); const art = (k, uv) => ({ kind: 0, tex: E.tex(k), p: [0.6, 0, 0, 0], ...(uv ? { uv } : {}) });
-        slab(frame(G, 0, 0.5, 0, 0, -90, 0), 0, 0, 0, TWd, TD, 1, 1, 0, { front: inner, back: outer, side: outer }); slab(G, 0, hb / 2, -TD / 2, TWd, hb, 1, 1, 0, { front: inner, back: outer, side: outer });
-        /* front: the low lip stays, the part above it folds away when the display opens */
-        const fo = frame(G, 0, 0, TD / 2 + 0.5), fi = flipF(frame(G, 0, 0, TD / 2 - 0.5)); quad(fo, 0, hf / 2, 0, TWd, hf, art("boxfront", [0, 1, 1, -hf / hb])); quad(fi, 0, hf / 2, 0, TWd, hf, inner);
-        const hu = (hb - hf) * (1 - e); if (hu > 0.4) { quad(fo, 0, hf + hu / 2, 0, TWd, hu, art("boxfront", [0, 1 - hf / hb, 1, -hu / hb])); quad(fi, 0, hf + hu / 2, 0, TWd, hu, inner); }
-        const fh = Math.round(mx(hb, hf, e));
-        poly({ o: pt(G, TWd / 2, 0, 0), x: mul(G.z, -1), y: G.y, z: G.x }, [[-TD / 2, 0], [TD / 2, 0], [TD / 2, hb], [-TD / 2, fh]], 1, { front: art("boxs"), back: inner, side: outer });
-        poly({ o: pt(G, -TWd / 2, 0, 0), x: G.z, y: G.y, z: mul(G.x, -1) }, [[-TD / 2, 0], [TD / 2, 0], [TD / 2, fh], [-TD / 2, hb]], 1, { front: art("boxs"), back: inner, side: outer });
-        /* lid, hinged on the back wall: flat on the box when closed, standing as the header when open (its inner face carries the header art) */
-        slab(frame(G, 0, hb + 0.6, -TD / 2 - 0.7 * e, 0, mx(90, -7, eback(t)), 0), 0, hd / 2, 0, TWd, hd, 1, 6, 0, { front: art("boxf"), back: art("boxtop", [1, 0, -1, 1]), side: outer });
-        if (t > 0.03) for (let k = 0; k < N; k++) { const c = k % cols, r = Math.floor(k / cols); const lean = mx(13, 2, rows > 1 ? r / (rows - 1) : 1); const pf = pillow(frame(G, (c - (cols - 1) / 2) * (PW - 0.5), 1.2, TD / 2 - 3.6 - r * step, 0, -mx(63, lean, eio(clampN((t - 0.1) / 0.9, 0, 1))), 0), 0, PH / 2, 0, PW, PH, 3.8, E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack) scenePack = pf; }
-        const zc = -36 + TD / 2 + 21 + H / 2; if (withCards && t > 0.38) { const z0 = G.o[2] + TD / 2 - H / 2 - 4; [[-(W + 12.5), zc - 2, 14], [2, zc + 5, -7], [W + 14.5, zc - 3, 11]].forEach(([x, z, r], i) => { const s = eout(clampN((t - 0.38 - i * 0.05) / 0.5, 0, 1)), cx = x * s, cz = mx(z0, z, s); card(frame(ROOT, cx, T / 2 + 0.05, cz, r * s, -90, 0), 0, 0, 0, i); if (s > 0.6) contact(cx, cz, W, H, r * s, 0.3 * (s - 0.6) / 0.4, 1.6); }); }
-        contact(0, G.o[2], TWd, TD, 0, 0.5, 3); const eo = withCards ? [Math.max(258, TWd * 1.8), Math.max(258, (hb + hd) * 1.9)] : [TWd * 1.4, (hb + Math.max(hd, 56)) * 1.25], to = withCards ? [0, Math.max(60, (hb + hd) * 0.4), 26] : [0, (hb + hd) * 0.45, -8];
-        ext = [mx(TWd * 1.75, eo[0], e), mx(hb * 3.3, eo[1], e)]; target = [0, mx(hb * 0.5, to[1], e), mx(0, to[2], e)]; cam = { yaw: -22, pitch: 22 };
+        const PW = E.pack.w, PH = E.pack.h; const { N, cols, rows, step, TW: TWd, TD, hf, hb } = displayDims(E.pack); const colr = HEX(E.pack.color), dark = [colr[0] * 0.5, colr[1] * 0.5, colr[2] * 0.5]; floor(0, 600);
+        const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.closed ? 0 : 1), 0, 1), withCards = o.cards !== "0" && !o.closed;
+        const G = frame(ROOT, 0, 0, withCards ? -36 : 0), inner = solid([dark[0] * 0.6 + 0.2, dark[1] * 0.6 + 0.2, dark[2] * 0.6 + 0.2], 0.05, 1, [1.6, 0.05]), outer = solid(colr, 0.25, 1, [1.2, 0.05]); const art = (k, uv) => ({ kind: 0, tex: E.tex(k), p: [0.6, 0, 0, 0], ...(uv ? { uv } : {}) });
+        /* the tray: four walls that never move; the front one is a low lip. The lid carries the rest of the front, cut along the perforation */
+        slab(frame(G, 0, 0.5, 0, 0, -90, 0), 0, 0, 0, TWd - 2, TD - 2, 1, 1, 0, { front: inner, back: outer, side: outer }); slab(G, 0, hb / 2, -TD / 2 + 0.5, TWd - 2.04, hb, 1, 0.1, 0, { front: inner, back: outer, side: outer });
+        slab(G, 0, hf / 2, TD / 2 - 0.5, TWd - 2.04, hf, 1, 0.1, 0, { front: art("boxfront", [0, 1, 1, -hf / hb]), back: inner, side: outer });
+        for (const s of [1, -1]) slab({ o: pt(G, s * (TWd / 2 - 0.5), hb / 2, 0), x: mul(G.z, -s), y: G.y, z: mul(G.x, s) }, 0, 0, 0, TD, hb, 1, 0.1, 0, { front: art("boxs"), back: inner, side: outer });
+        /* lid, hinged on the back wall. Once upright it is the header (its inner face carries the art); the front flap swings over the top and hangs behind it */
+        const lt = sm2(sg(t, 0.04, 0.5)), settle = 5 * Math.sin(Math.PI * sg(t, 0.5, 0.72)) * (1 - sg(t, 0.5, 0.72)), LF = frame(G, 0, hb + 0.6, -TD / 2 + 0.1, 0, mix(90, -8, lt) + settle, 0), fl = hb - hf - 0.6;
+        slab(LF, 0, TD / 2, 0, TWd, TD, 1, 0.3, 0, { front: art("boxf"), back: art("boxtop", [1, 0, -1, 1]), side: outer });
+        const beta = mix(90, -164, sm2(sg(t, 0.2, 0.68))); slab(frame(frame(LF, 0, TD + 0.1, 0, 0, beta, 0), 0, fl / 2, 0), 0, 0, 0, TWd, fl, 0.8, 0.3, 0, { front: inner, back: art("boxfront", [1, 0, -1, fl / hb]), side: outer });
+        /* the boosters are in the box from the start, standing, each row leaning a little on the next; one of the front row is pulled up at the end */
+        const up = sm2(sg(t, 0.62, 0.92)), room = TD - 2.4, st = Math.min(step, (room - 3.6) / Math.max(1, rows)); for (let k = 0; k < N; k++) { const c = k % cols, r = Math.floor(k / cols), pick = r === 0 && c === cols - 1; const pf = pillow(frame(G, (c - (cols - 1) / 2) * (PW - 0.9), 1.2 + (pick ? 34 * up : 0), TD / 2 - 3.2 - r * st, 0, 0, 0), 0, PH / 2, 0, PW - 1.4, PH, Math.min(3.8, st - 0.15), E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack || pick) scenePack = pf; }
+        /* three cards slide in from the front, one after another */
+        if (withCards) { const zc = -36 + TD / 2 + 20 + H / 2; [[-(W + 12.5), zc - 2, 14], [2, zc + 5, -7], [W + 14.5, zc - 3, 11]].forEach(([x, z, r], i) => { const u = sg(t, 0.42 + i * 0.09, 0.8 + i * 0.09), s = 1 - Math.pow(1 - u, 3); if (u <= 0) return; const cx = mix(x * 1.4, x, s), cz = mix(z + 330, z, s), ro = mix(r + 70 * (i % 2 ? -1 : 1), r, s); flex(frame(ROOT, cx, T / 2 + 0.06, cz, ro, -90, 0), 0, 0, 0, i, null, { free: u < 0.75 }); }); }
+        contact(0, G.o[2], TWd, TD, 0, 0.6, 5); ext = [TWd * 1.6, hb * 2]; cam = { yaw: -22, pitch: 21 };
         caption = `Display ${t > 0.5 ? "ouvert" : "fermé"} · ${N} boosters (${cols} × ${rows}) · ${TWd} × ${TD} × ${hb} mm`;
       } else if (id === "etb" || id === "deckbox") {
-        const etb = id === "etb"; const [bw, bh, bd] = etb ? [188, 166, 90] : [76, 98.5, 75]; /* a boxed set as retailers list it; a 100+ deck case after its maker's sheet */ floor(0, etb ? 560 : 340); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), e = eio(t);
-        const seam = etb ? 0.2 : 0.72, hB = bh * seam, hL = bh - hB; const colr = HEX(E.pack.color), dark = [colr[0] * 0.32, colr[1] * 0.32, colr[2] * 0.32]; const fk = etb ? "boxf" : "boxdeck";
-        const face = (n, v0, v1) => ({ kind: 0, tex: E.tex(n === "front" || n === "back" ? fk : "boxs"), p: [0.7, 0, 0, 0], cull: true, clip: 0, uv: [0, 1 - v0, 1, -(v1 - v0)] });
-        box(ROOT, 0, hB / 2, 0, bw, hB, bd, n => n === "top" ? null : n === "bottom" ? solid(colr, 0.2) : face(n, 0, seam)); box(ROOT, 0, hB / 2 + 0.5, 0, bw - 1.4, hB - 1, bd - 1.4, n => n === "top" ? null : { ...solid(dark, 0.05), clip: 0 });
-        if (etb) quad(frame(ROOT, 0, hB - 4, 0, 0, -90, 0), 0, 0, 0, bw - 1.6, bd - 1.6, solid([dark[0] * 0.7, dark[1] * 0.7, dark[2] * 0.7], 0.04));
-        else { const dz = bd - 9, DF = frame(ROOT, 0, 1.4 + H / 2, 0); slab(DF, 0, 0, 0, W, H, dz, R, 0, { front: { kind: 0, tex: E.tex("s0f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s0b"), p: [1, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, Math.round(dz / T), ec.core, 0] } }); slots[0] = { c: pt(DF, 0, 0, dz / 2), r: DF.x, u: DF.y, n: DF.z }; }
-        const lidFace = n => n === "bottom" ? null : n === "top" ? { kind: 0, tex: E.tex("boxt"), p: [0.7, 0, 0, 0], cull: true, clip: 0 } : face(n, seam, 1); const lidIn = n => n === "bottom" ? null : { ...solid(dark, 0.05), clip: 0 };
-        if (etb) { const LF = frame(ROOT, bw * 0.16 * e, hB * (1 - e) + Math.sin(e * Math.PI) * hL * 0.42, -(bd + 16) * e, 0, -9 * e, 0); box(LF, 0, hL / 2, 0, bw + 0.5, hL, bd + 0.5, lidFace); box(LF, 0, hL / 2 - 0.5, 0, bw - 0.9, hL - 1, bd - 0.9, lidIn); }
-        else { const LF = frame(ROOT, 0, hB, -bd / 2, 0, -112 * eback(t), 0); box(LF, 0, hL / 2, bd / 2, bw + 0.5, hL, bd + 0.5, lidFace); box(LF, 0, hL / 2 - 0.5, bd / 2, bw - 0.9, hL - 1, bd - 0.9, lidIn); }
-        if (t < 0.02) box(ROOT, 0, hB, 0, bw + 0.25, 0.7, bd + 0.25, n => (n === "top" || n === "bottom") ? null : { ...solid([0, 0, 0], 0, 0.45), layer: 3, cast: 0 });
-        contact(0, 0, bw, bd, 0, 0.5, 3); ext = [bw * (1.6 + (etb ? 0.25 : 0) * e), (bh + (etb ? 0 : 26) * e) * 1.5]; target = [etb ? bw * 0.06 * e : 0, bh * 0.5 + (etb ? -bh * 0.08 : 10) * e, -(etb ? bd * 0.5 : 14) * e]; cam = { yaw: -30, pitch: 14 + 10 * e };
-        caption = (etb ? "Coffret · 188 × 166 × 90 mm" : "Deck box 100+ · 76 × 98,5 × 75 mm") + (t > 0.5 ? " · ouvert" : "");
+        const etb = id === "etb"; const [bw, bh, bd] = etb ? [188, 166, 90] : [76, 98.5, 75]; /* a boxed set as retailers list it; a 100+ deck case after its maker's sheet */ floor(0, etb ? 560 : 340); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1);
+        const seam = etb ? 0.24 : 0.7, hB = bh * seam, hL = bh - hB; const colr = HEX(E.pack.color), dark = [colr[0] * 0.32, colr[1] * 0.32, colr[2] * 0.32], paper = [dark[0] * 0.5 + 0.36, dark[1] * 0.5 + 0.35, dark[2] * 0.5 + 0.34]; const fk = etb ? "boxf" : "boxdeck", wt = etb ? 1.6 : 1.2;
+        const face = (n, v0, v1) => ({ kind: 0, tex: E.tex(n === "front" || n === "back" ? fk : "boxs"), p: [0.7, 0, 0, 0], uv: [0, 1 - v0, 1, -(v1 - v0)] }), inM = solid(paper, 0.05, 1, [1.6, 0.05]), edge = solid([colr[0] * 0.88 + 0.05, colr[1] * 0.88 + 0.05, colr[2] * 0.88 + 0.05], 0.12); /* the printed paper is folded over every edge: no bare board shows at the corners */
+        /* four walls with a real thickness, and a bottom (or a top): the same for the tray and for its lid */
+        const shell = (f, y0, h, v0, v1, cap, capMat) => { const sideOf = m => ({ front: m, back: inM, side: edge });
+          slab(f, 0, y0 + h / 2, bd / 2 - wt / 2, bw, h, wt, 0.2, 0, sideOf(face("front", v0, v1))); slab(flipF(frame(f, 0, y0 + h / 2, -bd / 2 + wt / 2)), 0, 0, 0, bw, h, wt, 0.2, 0, sideOf(face("back", v0, v1)));
+          for (const s of [1, -1]) slab({ o: pt(f, s * (bw / 2 - wt / 2), y0 + h / 2, 0), x: mul(f.z, -s), y: f.y, z: mul(f.x, s) }, 0, 0, 0, bd - 2 * wt, h, wt, 0.2, 0, sideOf(face("right", v0, v1)));
+          slab(frame(f, 0, cap > 0 ? y0 + h - wt / 2 : y0 + wt / 2, 0, 0, -90, 0), 0, 0, 0, bw - 2 * wt, bd - 2 * wt, wt, 0.2, 0, cap > 0 ? { front: capMat, back: inM, side: edge } : { front: inM, back: capMat, side: edge }); };
+        shell(ROOT, 0, hB, 0, seam, -1, solid(colr, 0.2)); const top = { kind: 0, tex: E.tex("boxt"), p: [0.7, 0, 0, 0] };
+        if (etb) {
+          /* what the set holds: eight boosters, a deck of cards, a box of sleeves and the promo card in front of them */
+          const PWe = Math.min(E.pack.w, 67), PHe = Math.min(E.pack.h, 118), x0 = -bw / 2 + 3.4; for (let k = 0; k < 8; k++) { const c = k % 2, r = Math.floor(k / 2); const pf = pillow(ROOT, x0 + PWe / 2 + c * (PWe + 0.6), wt + 0.3 + PHe / 2, -bd / 2 + 5.4 + (3 - r) * 4.3, PWe - 0.4, PHe, 4, E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack) scenePack = pf; }
+          const sbW = 41, sbx = bw / 2 - 3 - sbW / 2; slab(ROOT, sbx, wt + 0.3 + 52, -14, sbW, 104, 52, 0.6, 0.3, { front: { kind: 0, tex: E.tex("boxs"), p: [0.8, 0, 0, 0] }, back: solid(colr, 0.3), side: solid(colr, 0.3) });
+          slab(ROOT, x0 + PWe + 0.6 + PWe / 2, wt + 0.3 + 47, 1, 66, 94, 24, 0.8, 0.4, { front: { kind: 0, tex: E.tex("sleeves"), p: [1, 0, 0, 0] }, back: solid(colr, 0.6), side: solid(colr, 0.6) });
+          const pu = sm2(sg(t, 0.62, 0.95)); flex(frame(ROOT, x0 + PWe / 2, wt + 0.5 + 24 * pu, 14, 0, -9, 0), 0, H / 2, 0, 0, null);
+        } else {
+          const dz = bd - 2 * wt - 7, n = Math.round(dz / T); pile(ROOT, 0, wt + 0.2 + H / 2, -2.2, n, 2); [0, 1].forEach(i => { const u = sm2(sg(t, 0.42 + i * 0.08, 0.86 + i * 0.1)); flex(frame(ROOT, 0, wt + 0.2 + H / 2 + (i ? 17 : 38) * u, -2.2 + dz / 2 + 0.4 + (1 - i) * 0.6), 0, 0, 0, i, null); });
+        }
+        /* the lid. Boxed set: lifted clear of what stands inside, carried over to the back, set down on the table. Deck case: it turns around the hinge of its back wall */
+        if (etb) { const u1 = sm2(sg(t, 0.02, 0.36)), u2 = sm2(sg(t, 0.32, 0.7)), u3 = sm2(sg(t, 0.56, 0.98)); const lift = Math.max(hB, 124) - hB + 4, LF = frame(ROOT, 58 * u2, hB + 0.25 + lift * u1 - (hB + lift) * u3, -(bd + 34) * u2, 16 * u2, 0, 2.2 * Math.sin(Math.PI * sg(t, 0.02, 0.6))); shell(LF, 0, hL, seam, 1, 1, top); }
+        else { const u = sm2(sg(t, 0.02, 0.62)), LF = frame(ROOT, 0, hB + 0.25, -bd / 2, 0, -118 * u + 5 * Math.sin(Math.PI * sg(t, 0.62, 0.86)) * (1 - sg(t, 0.62, 0.86)), 0); shell(frame(LF, 0, 0, bd / 2), 0, hL, seam, 1, 1, top); }
+        contact(0, 0, bw, bd, 0, 0.6, 5); if (etb && t > 0.7) contact(58, -(bd + 34), bw, bd, 16, 0.55 * sg(t, 0.85, 1), 5);
+        ext = [bw * 1.6, bh * 1.5]; const ce = sm(t); cam = { yaw: mix(-30, etb ? -20 : -26, ce), pitch: mix(14, etb ? 20 : 22, ce) }; caption = (etb ? "Coffret · 188 × 166 × 90 mm" : "Deck box 100+ · 76 × 98,5 × 75 mm") + (t > 0.5 ? " · ouvert" : "");
       } else if (id === "playmat") {
         /* neoprene playmat, 24 x 13.5 inches, with a deck and a few cards in play */
         const MW = 610, MH = 343, MT = 2; floor(0, 900); const G = frame(ROOT, 0, MT / 2, 0, 0, -90, 0); const rubber = solid([0.05, 0.05, 0.055], 0.05, 1, [3, 0.12]);
@@ -658,13 +457,16 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
         contact(0, 0, MW, MH, 0, 0.5, 4); ext = [MW * 1.06, MH * 1.2]; target = [0, 0, 14]; cam = { yaw: -12, pitch: 52 }; caption = `Tapis de jeu · 610 × 343 mm · néoprène${o.stitch !== "0" ? ", bords cousus" : ", coupe franche"}`;
       } else if (id === "tin") {
         /* collector tin: pressed metal body, printed lid that lifts off */
-        const TW = 170, TDp = 115, THt = 46, LH = 10; floor(0, 520); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), e = eio(t); const mx = (a, b, k) => a + (b - a) * k;
+        const TW = 170, TDp = 115, THt = 46, LH = 10; floor(0, 520); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1);
         const mc = HEX(o.metal || "#b9bec7"), body = metal([mc[0] * 0.85 + 0.08, mc[1] * 0.85 + 0.08, mc[2] * 0.85 + 0.08], 0.82), inside = metal([0.62, 0.64, 0.68], 0.55);
         ring(frame(ROOT, 0, THt / 2, 0, 0, -90, 0), 0, 0, 0, TW, TDp, THt, 14, 1.3, 12.8, { front: body, back: body, side: body, inner: inside }); quad(frame(ROOT, 0, 0.9, 0, 0, -90, 0), 0, 0, 0, TW - 2, TDp - 2, { ...inside, rad: 13 });
-        const pn = 30, ph2 = pn * T, PF = frame(ROOT, -18, 1 + ph2 / 2, 2, 8, -90, 0); slab(PF, 0, 0, 0, W, H, ph2, R, 0, { front: { kind: 0, tex: E.tex("s0f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s0b"), p: [1, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, pn, ec.core, 0] } }); slots[0] = { c: pt(PF, 0, 0, ph2 / 2), r: PF.x, u: PF.y, n: PF.z };
-        const LF = frame(ROOT, 0, mx(THt - LH / 2 + 1.2, (TDp + 1.6) / 2 + 0.4, e) + Math.sin(e * Math.PI) * 34, mx(0, -(TDp / 2 + 20), e), 0, mx(-90, -11, e), 0);
-        slab(LF, 0, 0, 0, TW + 1.8, TDp + 1.8, LH, 14.9, 1.6, { front: { kind: 0, tex: E.tex("tinlid"), p: [1, 0, 0, 0] }, back: inside, side: body });
-        contact(0, 0, TW, TDp, 0, 0.5, 3); ext = [TW * 1.5, mx(THt * 3.6, (TDp + THt) * 1.3, e)]; target = [0, mx(THt * 0.5, TDp * 0.42, e), mx(0, -TDp * 0.3, e)]; cam = { yaw: -24, pitch: mx(34, 24, e) };
+        const pn = 30, ph2 = pn * T; pile(frame(ROOT, -36, 1.2 + ph2 / 2, 1, 3, -90, 0), 0, 0, 0, pn, 1);
+        /* the top card is raised and left leaning on the back rim; the lid is lifted, brought forward and rests on the front rim, its picture towards the viewer */
+        const cu = sg(t, 0.5, 0.96), ca = mix(0, 40, sm(sg(cu, 0, 0.55))) - 15.4 * sm(sg(cu, 0.5, 1)), cz = mix(1 + H / 2, 21, sm(sg(cu, 0.1, 0.8))); flex(frame(ROOT, -36, 1.2 + ph2 + 0.3 + 3 * Math.sin(Math.PI * cu), cz, 4 * (1 - cu), -90 + ca, 0), 0, H / 2, T / 2, 0, null);
+        const la = 28 * sm2(sg(t, 0.2, 0.7)), Lh = TDp + 1.8, rim = THt + 0.35, zE = TDp / 2 - 0.2, sinA = Math.sin(28 * D), cosA = Math.cos(28 * D), zF = zE + rim / Math.tan(28 * D) + 0.4, endC = [112, Lh / 2 * sinA + LH / 2 * cosA + 0.1, zF - Lh / 2 * cosA + LH / 2 * sinA + 0.6], u1 = sm2(sg(t, 0, 0.32)), u2 = sm2(sg(t, 0.22, 0.72)), u3 = sm2(sg(t, 0.5, 0.94));
+        const yTop = THt + 62, y0 = THt - LH / 2 + 1.4, yy = mix(mix(y0, yTop, u1), endC[1], u3), LF = { ...frame(ROOT, 0, 0, 0, 0, -90 + la, 0), o: [endC[0] * u2, yy, endC[2] * u2] };
+        ring(LF, 0, 0, 0, TW + 1.8 + 1.4, Lh + 1.4, LH, 15.6, 0.9, 14.7, { front: body, back: body, side: body, inner: inside }); slab(LF, 0, 0, LH / 2 + 0.3, TW + 1.8 + 1.4, Lh + 1.4, 0.8, 15.6, 0.3, { front: { kind: 0, tex: E.tex("tinlid"), p: [1, 0, 0, 0] }, back: inside, side: body });
+        contact(0, 0, TW, TDp, 0, 0.6, 5); ext = [TW * 1.5, THt * 3.6]; cam = { yaw: mix(-24, -20, sm(t)), pitch: mix(34, 38, sm(t)) };
         caption = `Boîte métal · ≈ 170 × 115 × 46 mm (format indicatif) · couvercle illustré${t > 0.5 ? " · ouverte" : ""}`;
       } else if (id === "coin") {
         /* game coin: one standing, one lying to show the reverse */
@@ -684,5 +486,5 @@ void main(){ float a=texture2D(uTex,vUv).a*0.227; a+=(texture2D(uTex,vUv+uDir*1.
       }
       return { items: Q, slots: slots.filter(Boolean).length ? slots : [], pack: scenePack, ext, cam, target, caption, floorY, shadowR: Math.max(ext[0], ext[1]) * 1.15 };
     }
-    return { build, SLABS, slabDims, labelH, displayDims, binderDims, binderGrid };
+    return { build, SLABS, slabDims, labelH, displayDims, binderDims, binderGrid, kit: { frame, ROOT, flipF, pt, dir } };
   })();

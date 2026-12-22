@@ -191,7 +191,7 @@
 
   /* ---- before / after slider ---- */
   function updateCmp() {
-    card.classList.toggle("comparing", !!ui.compare); $("#cmpBtn").setAttribute("aria-pressed", String(!!ui.compare)); const selEl = $("#cmpWith"); selEl.hidden = !ui.compare; if (!ui.compare || !T) return;
+    card.classList.toggle("comparing", !!ui.compare); $("#cmpBtn").setAttribute("aria-pressed", String(!!ui.compare)); const selEl = $("#cmpWith"); $("#cmpBar").hidden = !ui.compare; if (!ui.compare || !T) return;
     const opts = [["art", "Sans finition"]].concat(project.cards.filter(c => c !== curCard()).map(c => ["card:" + c.id, "Carte : " + c.name])); if (!opts.some(o => o[0] === ui.cmpWith)) ui.cmpWith = "art";
     selEl.innerHTML = ""; for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = t; selEl.append(o); } selEl.value = ui.cmpWith;
     const back = ui.face === "back"; const px = Math.max(300, Math.min(1400, Math.round(card.clientWidth * Math.min(window.devicePixelRatio || 1, 2)))); const a = aspect(); let url, label;
@@ -207,7 +207,7 @@
     h.addEventListener("pointermove", e => { if (drag) { e.stopPropagation(); setPos(e.clientX); } });
     const end = e => { if (drag) { drag = false; e.stopPropagation(); } }; h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
     h.addEventListener("keydown", e => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); e.stopPropagation(); const cur = parseFloat(card.style.getPropertyValue("--cmp")) || 50; card.style.setProperty("--cmp", clamp(cur + (e.key === "ArrowLeft" ? -4 : 4), 2, 98) + "%"); });
-    $("#cmpBtn").addEventListener("click", toggleCompare); $("#cmpWith").addEventListener("change", e => { ui.cmpWith = e.target.value; updateCmp(); }); $("#proofBtn").addEventListener("click", toggleProof);
+    $("#cmpBtn").addEventListener("click", toggleCompare); $("#cmpStop").addEventListener("click", toggleCompare); $("#cmpBar").addEventListener("pointerdown", e => e.stopPropagation()); $("#viewsPop").addEventListener("click", e => { if (e.target.closest("button")) $("#viewsPop").hidden = true; }); $("#cmpWith").addEventListener("change", e => { ui.cmpWith = e.target.value; updateCmp(); }); $("#proofBtn").addEventListener("click", toggleProof);
   })();
 
   /* ---- hook called after every committed change ---- */
@@ -344,8 +344,8 @@
     x.fillStyle = "rgba(255,255,255,.55)"; x.font = "600 22px Inter, Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.fillText("LAYRIS  ·  " + name, W / 2, H - 44); x.textAlign = "left";
   }
   async function exportVideo() { anFlush();
-    if (!R || typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) { toast("L'enregistrement vidéo n'est pas disponible dans ce navigateur"); return; }
-    const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }); if (!mime) { toast("Aucun format vidéo pris en charge par ce navigateur"); return; }
+    if (!R || ui.busy) return; const live = typeof MediaRecorder !== "undefined" && !!HTMLCanvasElement.prototype.captureStream; if (!live && typeof VideoEncoder === "undefined") { toast("L'enregistrement vidéo n'est pas disponible dans ce navigateur"); return; }
+    const mime = live && ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
     const W = 1080, H = 1350; const [c, x] = cv(W, H); const a = aspect(); const pw = Math.round(a >= 1 ? 820 : Math.min(700, 960 * a)), ph = Math.round(pw / a); const d = fmtDims(); const rad = d.r / d.w * pw;
     const keepW = canvas.width, keepH = canvas.height; ui.busy = true; canvas.width = pw; canvas.height = ph; const gb = ensureBack(); if (gb) { ensureBackLayer(); canvasBack.width = pw; canvasBack.height = ph; }
     const [tmp, tx] = cv(pw, ph); const L = lightDef(); const name = curCard().name; const dur = 6500;
@@ -357,6 +357,10 @@
       tx.clearRect(0, 0, pw, ph); tx.save(); tx.beginPath(); if (tx.roundRect) tx.roundRect(0, 0, pw, ph, rad); else tx.rect(0, 0, pw, ph); tx.clip(); tx.drawImage(front || !gb ? canvas : canvasBack, 0, 0, pw, ph); tx.restore();
       drawTurn(x, W, H, pw, ph, yaw, tmp, name);
     };
+    /* picture by picture when the browser can, so the film is even on any computer; recorded as it plays otherwise */
+    let film; try { const n = Math.round(dur * 30 / 1000); let said = 0; toast("Vidéo en préparation…"); film = await Video.make({ canvas: c, w: W, h: H, fps: 30, count: n, step: v => { if (v - said > 0.2) { said = v; toast(`Vidéo en préparation… ${Math.round(v * 100)} %`); } return true; }, draw: i => frameAt(i / (n - 1)) }); } catch (err) { console.warn(err); }
+    if (film) { ui.busy = false; canvas.width = keepW; canvas.height = keepH; resize(); ui.dirty = true; await saveFile(`layris-${slugify(name)}.${film.ext}`, film.blob); toast("Vidéo prête"); return; }
+    if (!mime) { ui.busy = false; canvas.width = keepW; canvas.height = keepH; resize(); ui.dirty = true; toast("Aucun format vidéo pris en charge par ce navigateur"); return; }
     frameAt(0); const stream = c.captureStream(30); const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 }); const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const stopped = new Promise(res => { rec.onstop = res; }); rec.start(200); toast("Enregistrement de la vidéo… environ 7 secondes");
     try { const t0 = performance.now(); await new Promise(res => { const step = now => { const t = Math.min(1, (now - t0) / dur); frameAt(t); if (t >= 1) setTimeout(res, 150); else requestAnimationFrame(step); }; requestAnimationFrame(step); }); rec.stop(); await stopped; }

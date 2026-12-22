@@ -15,16 +15,33 @@
     const src = FRAG.split("\n").map(l => { if (l.indexOf("uniform int ") !== 0) return l; const names = l.slice(12).replace(/;.*$/, "").split(",").map(x => x.trim()).filter(x => SPEC.indexOf(x) < 0); return names.length ? "uniform int " + names.join(", ") + ";" : ""; }).join("\n");
     const at = src.indexOf("precision highp float;"); return src.slice(0, at) + SPEC.map((n, i) => "#define " + n + " (" + (vals[i] | 0) + ")").join("\n") + "\n" + src.slice(at);
   }
+  /* One graphics context draws every card of the app: the editor, its other side, the thumbnails, the print files and the faces used by the 3D pages. It works on a canvas of
+     its own, out of the page, and each picture is copied to the canvas that asked for it. Before, each of them had its own context, with its own copy of every illustration and
+     its own programs: the same picture could be held four times by the graphics card. */
+  let CORE = null;
   function makeGL(canvas) {
-    const gl = canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: true, alpha: true });
-    if (!gl) throw new Error("WebGL indisponible"); gl.getExtension("OES_standard_derivatives");
-    if (!gl) return null;
+    if (!CORE) CORE = makeCore(); const x = canvas.getContext("2d"); if (!x) throw new Error("canvas 2D indisponible");
+    return { gl: CORE.gl, canvas, cache: CORE.cache, drop: CORE.drop,
+      renderDoc(doc, o) { const w = canvas.width, h = canvas.height; if (!w || !h) return; CORE.render(doc, o, w, h); x.globalCompositeOperation = "copy"; x.drawImage(CORE.canvas, 0, 0); x.globalCompositeOperation = "source-over"; } };
+  }
+  /* GLSL ES 1.00 to 3.00 */
+  const gl3v = s => "#version 300 es\n#define attribute in\n#define varying out\n" + s;
+  const gl3f = s => "#version 300 es\n#define HAS_DERIV 1\n#define varying in\n#define texture2D texture\n#define gl_FragColor lyFrag\n" + s.replace(/#ifdef GL_OES_standard_derivatives[\s\S]*?#endif/, "").replace("precision highp float;", "precision highp float;\nout vec4 lyFrag;");
+  function makeCore() {
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 2; const at = { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, premultipliedAlpha: true, alpha: true };
+    const gl2 = canvas.getContext("webgl2", at), gl = gl2 || canvas.getContext("webgl", at);
+    if (!gl) throw new Error("WebGL indisponible"); if (!gl2) gl.getExtension("OES_standard_derivatives");
+    const core = { gl, canvas, lost: false, onback: [], soft: false };
+    /* a browser without its graphics card (hardware acceleration switched off, driver refused) draws everything with the processor: every page is slow, and the user can do something about it */
+    try { const dx = gl.getExtension("WEBGL_debug_renderer_info"); core.soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(dx ? dx.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (e) {}
+    /* a context can be taken away by the system (a driver that restarts, a laptop that wakes up): everything it held is prepared again as soon as it is given back */
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); core.lost = true; }); canvas.addEventListener("webglcontextrestored", () => { core.lost = false; init(); for (const f of core.onback) try { f(); } catch (e) { console.error(e); } });
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     /* One program per kind of layer. The card shader holds seventy patterns, every blend, every zone and every view behind integer switches. Compiled whole, it is a very large
        program that some drivers take many seconds to prepare, freezing the page when it opens. Here the switches of a layer become constants: the compiler drops everything
        that layer does not use, and the program is about ten times quicker to prepare. Programs are built when first needed and the least recently used are released. */
-    const VS = sh(gl.VERTEX_SHADER, VERT), progs = new Map(); let U = {}, cur = null, tick = 0, whole = false;
-    const link = src => { const fs = sh(gl.FRAGMENT_SHADER, src), prog = gl.createProgram(); gl.attachShader(prog, VS); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    let VS = null, progs = new Map(), U = {}, cur = null, tick = 0, whole = false;
+    const link = src => { const fs = sh(gl.FRAGMENT_SHADER, gl2 ? gl3f(src) : src), prog = gl.createProgram(); gl.attachShader(prog, VS); gl.attachShader(prog, fs); gl.bindAttribLocation(prog, 0, "aPos"); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
       gl.useProgram(prog); const u = {}; for (const n of UNIFORMS) u[n] = gl.getUniformLocation(prog, n); gl.uniform1i(u.uImage, 0); gl.uniform1i(u.uMask, 1); gl.uniform1i(u.uAux, 2); gl.uniform1i(u.uAux2, 3); gl.uniform1i(u.uDepthTex, 4); gl.uniform1i(u.uReliefTex, 5); gl.deleteShader(fs); return { prog, U: u, t: 0 }; };
     function use(vals) {
       const key = whole ? "*" : vals.join(","); let p = progs.get(key);
@@ -32,26 +49,41 @@
         progs.set(key, p); if (progs.size > 64) { let old = null, ok = null; for (const [k, q] of progs) if (q !== p && q !== cur && (!old || q.t < old.t)) { old = q; ok = k; } /* never the program just built: it has not been used yet, so it looked like the oldest */ if (old) { gl.deleteProgram(old.prog); progs.delete(ok); } } cur = null; }
       p.t = ++tick; if (cur !== p) { gl.useProgram(p.prog); cur = p; U = p.U; }
     }
-    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255])); return t; };
-    const cache = new Map();
+    const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+    const cache = new Map(); let blank = null, bytes = 0;
+    function init() {
+      VS = sh(gl.VERTEX_SHADER, gl2 ? gl3v(VERT) : VERT); progs = new Map(); cur = null; cache.clear(); bytes = 0;
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      blank = mkTex(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128,128,128,255])); /* stands for every channel a layer does not have */
+    }
     const aniso = gl.getExtension("EXT_texture_filter_anisotropic") || gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic"); const maxAniso = aniso ? gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
-    const potCache = new WeakMap();
-    function potCanvas(source) { const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height; const pot = v => Math.min(2048, Math.pow(2, Math.ceil(Math.log2(Math.max(2, v))))); const pw = pot(w), ph = pot(h); if (pw === w && ph === h) return source; let c = potCache.get(source); if (c && c.width === pw && c.height === ph && c.dataset.v === String(source.dataset && source.dataset.v || "")) return c; const [cc, x] = cv(pw, ph); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(source, 0, 0, pw, ph); potCache.set(source, cc); return cc; }
-    function upload(t, source) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, potCanvas(source)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxAniso)); }
+    /* the size a picture is held at. WebGL 2 takes any size: it is kept as it is, up to about four million pixels. WebGL 1 needs powers of two for its reduced copies */
+    const fitCache = new WeakMap(), AREA = 4.4e6, SIDE = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    function fitted(source) {
+      const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height; let W = w, H = h;
+      if (gl2) { const k = Math.min(1, SIDE / Math.max(w, h), Math.sqrt(AREA / (w * h))); W = Math.max(1, Math.round(w * k)); H = Math.max(1, Math.round(h * k)); } else { const pot = v => Math.min(2048, Math.pow(2, Math.ceil(Math.log2(Math.max(2, v))))); W = pot(w); H = pot(h); }
+      if (W === w && H === h) return source; const v = String(source.dataset && source.dataset.v || ""); let c = fitCache.get(source); if (c && c.width === W && c.height === H && c.dataset.v === v) return c;
+      const [cc, x] = cv(W, H); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(source, 0, 0, W, H); cc.dataset.v = v; fitCache.set(source, cc); return cc;
+    }
+    function upload(c, i, source) {
+      gl.activeTexture(gl.TEXTURE0 + i); let t = c.t[i]; if (t === blank) { t = c.t[i] = mkTex(); c.b[i] = 0; } gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); const s = fitted(source);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maxAniso));
+      const n = (s.naturalWidth || s.width) * (s.naturalHeight || s.height) * 5.34; bytes += n - c.b[i]; c.b[i] = n; }
+    /* a long series does not fill the memory of the graphics card: beyond the budget, the layers that have not been shown for the longest time give their place back */
+    const BUDGET = 220e6; let stamp = 0;
+    function trim(keep) { if (bytes < BUDGET || cache.size < 9) return; const old = [...cache.entries()].filter(e => e[1] !== keep && stamp - e[1].at > 40).sort((a, b) => a[1].at - b[1].at); for (const [id] of old) { if (bytes < BUDGET * 0.8) break; drop(id); } }
     function ensure(layer) {
       let c = cache.get(layer.id);
-      if (!c) { c = { t: [mkTex(), mkTex(), mkTex(), mkTex(), mkTex(), mkTex()], version: -1, mv: -1, dv: -1, rv: -1 }; cache.set(layer.id, c); }
+      if (!c) { c = { t: [blank, blank, blank, blank, blank, blank], b: [0, 0, 0, 0, 0, 0], version: -1, mv: -1, dv: -1, rv: -1, at: 0 }; cache.set(layer.id, c); } c.at = ++stamp;
       /* a new version of a layer rarely changes its three pictures: trying a finish only changes one channel of the analysis. Each texture is sent again only when its own picture
          is another one (the pictures of a layer are never redrawn in place: a change makes a new canvas) */
-      if (c.version !== layer.version || c.ar !== (layer.analysis.rev | 0)) { const a = layer.analysis; c.ar = a.rev | 0; if (c.s0 !== layer.src) { gl.activeTexture(gl.TEXTURE0); upload(c.t[0], layer.src); c.s0 = layer.src; } if (c.s2 !== a.canvas) { gl.activeTexture(gl.TEXTURE2); upload(c.t[2], a.canvas); c.s2 = a.canvas; } if (c.s3 !== a.canvas2) { gl.activeTexture(gl.TEXTURE3); upload(c.t[3], a.canvas2); c.s3 = a.canvas2; } c.version = layer.version; }
-      if (c.mv !== layer.maskVersion && layer.maskImg) { if (layer.maskImg.dataset) layer.maskImg.dataset.v = String(layer.maskVersion); gl.activeTexture(gl.TEXTURE1); upload(c.t[1], layer.maskImg); c.mv = layer.maskVersion; }
-      if (c.dv !== layer.depthVersion && layer.depthImg) { gl.activeTexture(gl.TEXTURE4); upload(c.t[4], layer.depthImg); c.dv = layer.depthVersion; }
-      if (layer.reliefImg && c.rv !== (layer.reliefVersion || 0)) { gl.activeTexture(gl.TEXTURE5); upload(c.t[5], layer.reliefImg); c.rv = layer.reliefVersion || 0; }
-      for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, c.t[i]); }
+      if (c.version !== layer.version || c.ar !== (layer.analysis.rev | 0)) { const a = layer.analysis; c.ar = a.rev | 0; if (c.s0 !== layer.src) { upload(c, 0, layer.src); c.s0 = layer.src; } if (c.s2 !== a.canvas) { upload(c, 2, a.canvas); c.s2 = a.canvas; } if (c.s3 !== a.canvas2) { upload(c, 3, a.canvas2); c.s3 = a.canvas2; } c.version = layer.version; }
+      if (c.mv !== layer.maskVersion && layer.maskImg) { if (layer.maskImg.dataset) layer.maskImg.dataset.v = String(layer.maskVersion); upload(c, 1, layer.maskImg); c.mv = layer.maskVersion; }
+      if (c.dv !== layer.depthVersion && layer.depthImg) { upload(c, 4, layer.depthImg); c.dv = layer.depthVersion; }
+      if (layer.reliefImg && c.rv !== (layer.reliefVersion || 0)) { upload(c, 5, layer.reliefImg); c.rv = layer.reliefVersion || 0; }
+      for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, c.t[i]); } trim(c);
     }
-    function drop(id) { const c = cache.get(id); if (c) { for (const t of c.t) gl.deleteTexture(t); cache.delete(id); } }
+    function drop(id) { const c = cache.get(id); if (c) { c.t.forEach((t, i) => { if (t !== blank) gl.deleteTexture(t); bytes -= c.b[i]; }); cache.delete(id); } }
     function setBlend(mode) {
       gl.enable(gl.BLEND);
       if (mode === "screen") gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
@@ -75,8 +107,9 @@
       const acc = ACCENTS.find(a => a.type === m.accentType); let at = TINTS[acc ? acc.tint : "gold"]; if (m.accentColor) at = hexRgb(m.accentColor); gl.uniform3f(U.uAccentTint, at[0], at[1], at[2]);
       const pk = new Float32Array(12); layer.picks.forEach((c, i) => { pk[i*3] = c[0]; pk[i*3+1] = c[1]; pk[i*3+2] = c[2]; }); gl.uniform3fv(U.uPicks, pk);
     }
-    function renderDoc(doc, o) {
-      const w = canvas.width, h = canvas.height; gl.viewport(0, 0, w, h);
+    /* draws a card, w by h pixels, on the canvas of the engine. It is read by the caller at once: the browser empties it afterwards */
+    function render(doc, o, w, h) {
+      if (core.lost) return; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h);
       let st = o.clearColor || hexRgb(doc.fill || doc.stock || "#f6f3ec"); /* doc.fill: a printed colour behind the illustration; without it, the bare stock */ if (o.env === 1 && !o.clearColor) { const wl = Math.pow(0.299 * st[0] + 0.587 * st[1] + 0.114 * st[2], 3); st = [st[0] * 0.15 + 0.03 * wl, st[1] * 0.09 + 0.05 * wl, st[2] * 0.4 + 0.22 * wl]; } else if (o.env === 2 && !o.clearColor) st = [st[0] * 0.03, st[1] * 0.035, st[2] * 0.05];
       gl.disable(gl.BLEND); gl.clearColor(st[0], st[1], st[2], o.clearAlpha === undefined ? 1 : o.clearAlpha); gl.clear(gl.COLOR_BUFFER_BIT);
       const env = o.env || 0, scene = () => { gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uPointer, o.pointer[0], o.pointer[1]); gl.uniform2f(U.uTilt, o.tilt[0], o.tilt[1]); f1("uAspect", o.aspect); f1("uIntensity", o.intensity); f1("uSeed", o.seed); f1("uProof", o.proof ? 1 : 0); i1("uEnv", env); f1("uBeams", o.beams || 0); f1("uSharp", o.sharp != null ? o.sharp : IMG_SHARP); };
@@ -91,7 +124,7 @@
       const grain = o.grain != null ? o.grain : doc.id === "front" ? PAPER_GRAIN * PAPER_ON[0] : doc.id === "back" ? PAPER_GRAIN * 1.15 * PAPER_ON[1] : 0;
       if (((doc.coat || 0) > 0 || (o.beams || 0) > 0 || grain > 0) && o.view === 0 && !o.noCoat) { use([0, -1, 1, 0, 0, 0, 0, 0, 0, 0, env]); scene(); i1("uCoat", 1); f1("uGlare", doc.coat || 0); f1("uGrain", grain); f1("uGrainMM", o.aspect > 0 ? fmtDims().h : 88); f1("uBeams", o.beams || 0); /* window light: a matte card still shows it, fainter */ f1("uWarm", o.light ? o.light.warm : 0); f1("uLightZ", o.light ? 0.6 * o.light.z : 0.6); f1("uLightSoft", o.light ? (o.light.soft || 0) : 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* light is added (alpha 0); the window bands veil the print (alpha > 0) */ gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
-    return { gl, canvas, renderDoc, drop, cache };
+    init(); return Object.assign(core, { render, drop, cache, bytes: () => bytes });
   }
 
   /* ---- image analysis: height, edges, saturation, subject, cavity, coarse depth ---- */

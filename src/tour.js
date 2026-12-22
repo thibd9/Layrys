@@ -38,7 +38,7 @@
       { tab: "layers", target: "#stackList", need: "art", title: "Lis la liste des calques", text: "Chaque ligne donne le type du calque, sa finition, sa zone et le fichier que recevra l'imprimeur. L'œil masque un calque, les flèches changent l'ordre." },
     ] },
     { id: "serie", name: "Série", page: "serie", steps: [
-      { target: "#serieNew", title: "Ajoute une carte", text: "Une série est la liste des cartes de ton set. Ajoute-en une : elle arrive vide, tu choisiras son illustration dans Carte, onglet Illustration.", todo: "Clique sur « Ajouter une carte »",
+      { target: "#serieNew", title: "Ajoute une carte", text: "Une série est la liste des cartes de ton set. Ajoute-en une : elle arrive vide, tu choisiras son illustration dans la page Illustration.", todo: "Clique sur « Ajouter une carte »",
         start: s => { s.v = project.cards.length; }, done: s => project.cards.length > s.v, auto: true },
       { target: "#contact", title: "Nom, rareté, exemplaires", text: "Sur chaque ligne, donne un nom à la carte, une rareté et le nombre d'exemplaires à imprimer. Un clic sur la vignette en fait la carte en cours.", todo: "Change un nom, une rareté ou une quantité", act: "input" },
       { target: "#serieSum", title: "Lis le résumé", text: "Le résumé compte les cartes, les exemplaires et les feuilles à imprimer. Le calcul du tirage et la planche d'imposition sont plus bas, repliés : ouvre-les si tu en as besoin." },
@@ -59,7 +59,7 @@
       { target: "#stAnims", pre: () => stTab("move"), title: "Choisis un mouvement", text: "Une carte, plusieurs cartes ou un deck entier : clique sur un mouvement pour le voir joué avec tes cartes.", todo: "Clique sur un mouvement", act: "click", auto: true },
       { target: tourBox("#stPlay", "#stSeek"), title: "Lance, mets en pause", text: "Le bouton lance ou arrête l'animation, la barre permet d'aller à un instant précis.", todo: "Clique sur lecture ou pause", act: "input" },
       { target: "#stFull", title: "Passe en plein écran", text: "L'animation prend tout l'écran. Pour revenir : le bouton « Quitter le plein écran », la touche Échap ou la touche F.", todo: "Clique, regarde, puis reviens", act: "click" },
-      { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Enregistrer la vidéo » filme l'animation, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },
+      { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Créer la vidéo » calcule l'animation image par image, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },
       { page: "accueil", title: "Tu as fait le tour", text: "Ton travail est enregistré sur cet appareil. Si ton illustration n'a ni cadre ni nom, « Cadre et texte » en ajoute. Tu peux rejouer un chapitre quand tu veux depuis le Guide." },
     ] },
   ];

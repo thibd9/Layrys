@@ -18,10 +18,10 @@
     ["uv", "Lampe UV", { az: 0, el: 60, key: [1, 1, 1], ki: 0.5, fill: [0.3, 0.3, 0.3], amb: [0.32, 0.32, 0.32], rim: [0, 0, 0], env: 0.3, sh: 0.25, warm: -0.25, z: 1.4, cenv: 1, dim: [0.2, 0.13, 0.5] }],
     ["dark", "Dans le noir", { az: 0, el: 60, key: [1, 1, 1], ki: 0.5, fill: [0.3, 0.3, 0.3], amb: [0.32, 0.32, 0.32], rim: [0, 0, 0], env: 0.05, sh: 0.05, warm: 0, z: 1.3, cenv: 2, dim: [0.035, 0.04, 0.06] }],
   ];
-  const MK = { thumbs: {}, thTimer: 0, r: null, failed: false, scene: null, view: { yaw: -18, pitch: 6, dist: 420, tx: 0, ty: 0, tz: 0, fov: 26 }, home: null, goal: null, dirty: true, texDirty: true, queue: [], vkey: "", raf: 0, last: 0, slotSel: 0, demo: new Map(), stamp: 1, drag: null, pointers: new Map(), pinch: null, packDoc: null, texSize: 512, anim: { open: 1, lin: 1, goal: 1, page: 0, pageGoal: 0 }, userMoved: false, labelImg: null, labelSrc: "", texReady: new Set(), art: new Map(), artKey: "", mo: { t: 0, yaw: 0, ty: 0, pitch: 0 } };
+  const MK = { dims: {}, r: null, failed: false, scene: null, view: { yaw: -18, pitch: 6, dist: 420, tx: 0, ty: 0, tz: 0, fov: 26 }, home: null, goal: null, dirty: true, texDirty: true, queue: [], vkey: "", raf: 0, last: 0, slotSel: 0, demo: new Map(), stamp: 1, drag: null, pointers: new Map(), pinch: null, packDoc: null, texSize: 512, anim: { open: 1, lin: 1, goal: 1, page: 0, pageGoal: 0 }, userMoved: false, labelImg: null, labelSrc: "", texReady: new Set(), art: new Map(), artKey: "", mo: { t: 0, yaw: 0, ty: 0, pitch: 0 } };
   const mkProd = () => { for (const [, list] of PRODUCTS) for (const p of list) if (p[0] === project.mock.product) return p; return PRODUCTS[2][1][2]; };
   const mkOpts = () => (project.mock.opts[project.mock.product] = project.mock.opts[project.mock.product] || {});
-  function mkSlotCount() { const id = mkProd()[0], o = mkOpts(); if (id === "fan") return clamp(o.count || 5, 2, 9); if (id === "row") return clamp(o.count || 4, 2, 7); if (id === "stack") return 1 + clamp(o.loose === undefined ? 2 : o.loose, 0, 3); if (id === "booster") return o.open ? 3 : 0; if (id === "display") return (o.cards === "0" || o.closed) ? 0 : 3; if (id === "binder") { const g = MockScenes.binderGrid(o); return 2 * g[0] * g[1] * clamp(Math.round(o.sheets || 2), 1, 3); } if (id === "playmat") return 1 + clamp(Math.round(o.count || 4), 1, 5); if (id === "deckbox") return 1; return mkProd()[4]; }
+  function mkSlotCount() { const id = mkProd()[0], o = mkOpts(); if (id === "fan") return clamp(o.count || 5, 2, 9); if (id === "row") return clamp(o.count || 4, 2, 7); if (id === "stack") return 1 + clamp(o.loose === undefined ? 2 : o.loose, 0, 3); if (id === "booster") return o.open ? 5 : 0; if (id === "etb") return 1; if (id === "tin") return 2; if (id === "display") return (o.cards === "0" || o.closed) ? 0 : 3; if (id === "binder") { const g = MockScenes.binderGrid(o); return 2 * g[0] * g[1] * clamp(Math.round(o.sheets || 2), 1, 3); } if (id === "playmat") return 1 + clamp(Math.round(o.count || 4), 1, 5); if (id === "deckbox") return 3; return mkProd()[4]; }
   const isSlabProd = id => id === "slab" || id === "riser" || id === "wall9" || id === "led14";
   function mkPool() {
     const cards = project.cards, i0 = project.cardIndex; const used = new Set(cards.map(c => (mainLayer(c) || {}).assetId).filter(Boolean));
@@ -179,6 +179,20 @@
     x.save(); x.translate(60, 512); x.rotate(-Math.PI / 2); x.fillStyle = ink; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 46px Sora, Figtree, sans-serif"; x.fillText((project.title || "Ma série").toUpperCase().slice(0, 18), 0, 2, 760); x.restore();
     x.fillStyle = ink; x.globalAlpha = 0.6; x.fillRect(22, 60, 76, 3); x.fillRect(22, 961, 76, 3); return potFrom(c, 128, 1024);
   }
+  /* a page of pockets, in millimetres: the black backing with its punched holes, then the clear film with its welds, the open edge of each pocket and a faint sheen */
+  function binderSheet(B, film) {
+    const [gc, gr] = MockScenes.binderGrid(mkOpts()), k = 1024 / B.PH, [c, x] = cv(Math.round(B.PW * k), 1024), R = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+    if (!film) { x.fillStyle = "#17181b"; x.fillRect(0, 0, c.width, c.height); const g = x.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, "rgba(255,255,255,.06)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,.04)"); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#3a3b40"; for (const hy of [-0.33, 0, 0.33]) { x.beginPath(); x.arc(9 * k, (0.5 - hy) * 1024, 3.4 * k, 0, 7); x.fill(); } }
+    for (let r = 0; r < gr; r++) for (let q = 0; q < gc; q++) { const px = (B.mL + B.g + q * (B.pw + B.g)) * k, py = (B.g + r * (B.ph + B.g)) * k, w = B.pw * k, h = B.ph * k;
+      if (!film) { x.fillStyle = "#101113"; R(px, py, w, h, 2 * k); x.fill(); x.strokeStyle = "rgba(255,255,255,.07)"; x.lineWidth = 1.5; x.stroke(); continue; }
+      x.strokeStyle = "rgba(255,255,255,.2)"; x.lineWidth = 0.7 * k; R(px, py, w, h, 2 * k); x.stroke(); x.strokeStyle = "rgba(255,255,255,.34)"; x.lineWidth = 0.5 * k; x.beginPath(); x.moveTo(px + 1.5 * k, py + 1.4 * k); x.lineTo(px + w - 1.5 * k, py + 1.4 * k); x.stroke();
+      const s = x.createLinearGradient(px, py, px + w, py + h); s.addColorStop(0, "rgba(255,255,255,.07)"); s.addColorStop(0.32, "rgba(255,255,255,.015)"); s.addColorStop(1, "rgba(255,255,255,.03)"); x.fillStyle = s; x.fillRect(px, py, w, h); }
+    return c;
+  }
+  function sleevesBox() {
+    const p = project.pack, [c, x] = cv(512, 728), g = x.createLinearGradient(0, 0, 512, 728); g.addColorStop(0, "#3a2f6b"); g.addColorStop(1, p.boxColor); x.fillStyle = g; x.fillRect(0, 0, 512, 728); x.globalAlpha = 0.16; logoPaths(x, 256 - 150, 170, 340, "#ffffff"); x.globalAlpha = 1;
+    x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 50px Unbounded, Sora, sans-serif"; x.fillText(p.title, 256, 110, 440); x.font = "700 34px Figtree, sans-serif"; x.fillText("65 POCHETTES", 256, 610, 440); x.font = "500 24px Figtree, sans-serif"; x.fillStyle = "rgba(255,255,255,.75)"; x.fillText("format standard", 256, 650, 440); return potFrom(c, 512, 1024);
+  }
   function blisterCard() {
     const p = project.pack; const bw = p.boosterW + 36, bh = p.boosterH + 70; const [c, x] = cv(720, Math.round(720 * bh / bw)); const H = c.height, mm = 720 / bw; const g = x.createLinearGradient(0, 0, 720, H); g.addColorStop(0, "#3a2f6b"); g.addColorStop(1, p.boxColor); x.fillStyle = g; x.fillRect(0, 0, 720, H);
     x.fillStyle = "rgba(0,0,0,.82)"; const hw = 30 * mm, hh = 7 * mm, hx = 360 - hw / 2, hy = 9 * mm; x.beginPath(); x.moveTo(hx + hh / 2, hy); x.arcTo(hx + hw, hy, hx + hw, hy + hh, hh / 2); x.arcTo(hx + hw, hy + hh, hx, hy + hh, hh / 2); x.arcTo(hx, hy + hh, hx, hy, hh / 2); x.arcTo(hx, hy, hx + hw, hy, hh / 2); x.fill();
@@ -197,25 +211,25 @@
     if (id === "blister") r.upload(r.tex("blister"), faceTex("blister.card", p.boosterW + 36, p.boosterH + 70, blisterCard));
     if (id === "display") { const D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs: p.packs }); r.upload(r.tex("boxf"), faceTex("display.lid", D.TW, D.TD, () => boxArt(D.TW / D.TD, `${D.N} BOOSTERS · ${p.cards} CARTES`))); r.upload(r.tex("boxtop"), faceTex("display.top", D.TW, D.TD, () => boxPlain(D.TW, D.TD, p.title, p.sub || `${D.N} boosters`), 1024, 512)); r.upload(r.tex("boxfront"), faceTex("display.front", D.TW, D.hb, () => displayFront(D), 1024, 512)); r.upload(r.tex("boxs"), faceTex("display.side", D.TD, D.hb, () => boxPlain(D.TD, D.hb, p.sub || p.title), 1024, 512)); }
     if (id === "etb") { r.upload(r.tex("boxf"), faceTex("etb.front", 188, 166, () => boxArt(188 / 166, "COFFRET"))); r.upload(r.tex("boxs"), faceTex("etb.side", 90, 166, () => boxPlain(90, 166, p.title, p.sub), 512, 1024)); r.upload(r.tex("boxt"), faceTex("etb.top", 188, 90, () => boxPlain(188, 90, p.title, "boosters, pochettes, dés"), 1024, 512)); }
+    if (id === "etb") r.upload(r.tex("sleeves"), sleevesBox());
     if (id === "deckbox") { r.upload(r.tex("boxdeck"), faceTex("deck.front", 76, 98.5, () => boxArt(76 / 98.5, "DECK"))); r.upload(r.tex("boxs"), faceTex("deck.side", 75, 98.5, () => boxPlain(75, 98.5, p.title), 512, 1024)); r.upload(r.tex("boxt"), faceTex("deck.top", 76, 75, () => boxPlain(76, 75, p.title), 1024, 1024)); }
     if (id === "frame1" && mkOpts().plate) r.upload(r.tex("plate"), plateTex());
     if (id === "playmat") r.upload(r.tex("mat"), faceTex("playmat.face", 610, 343, matDefault, 2048, 1024));
     if (id === "tin") r.upload(r.tex("tinlid"), faceTex("tin.lid", 172, 117, () => boxArt(172 / 117, "ÉDITION COLLECTOR")));
     if (id === "coin") { r.upload(r.tex("coinf"), faceTex("coin.front", 34, 34, () => coinFace(false), 512, 512)); r.upload(r.tex("coinb"), faceTex("coin.back", 34, 34, () => coinFace(true), 512, 512)); }
     if (id === "sleeve") { const sb = mkArtImg("sleeve.back"); if (sb) r.upload(r.tex("sleeveb"), coverTo(sb, fmtDims().w + 3, fmtDims().h + 3.5, 512, 1024)); }
-    if (id === "binder") { const B = MockScenes.binderDims(fmtDims().w, fmtDims().h, ...MockScenes.binderGrid(mkOpts())); r.upload(r.tex("bcover"), faceTex("binder.cover", B.CW, B.CH, binderCover)); r.upload(r.tex("bspine"), faceTex("binder.spine", B.S, B.CH, binderSpine, 128, 1024)); }
+    if (id === "binder") { const B = MockScenes.binderDims(fmtDims().w, fmtDims().h, ...MockScenes.binderGrid(mkOpts())); r.upload(r.tex("bcover"), faceTex("binder.cover", B.CW, B.CH, binderCover)); r.upload(r.tex("bspine"), faceTex("binder.spine", B.S, B.CH, binderSpine, 128, 1024)); r.upload(r.tex("bsheet"), binderSheet(B, false)); r.upload(r.tex("bfilm"), binderSheet(B, true)); }
   }
 
   /* ---- scene ---- */
   function cssRgb(name) { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const m = /^#([0-9a-f]{6})$/i.exec(v); return m ? hexRgb(v) : [0.86, 0.85, 0.82]; }
-  function fitDist(ext) { const c = MK.r.canvas; const asp = Math.max(0.3, c.clientWidth / Math.max(1, c.clientHeight)); return Math.max(ext[1], ext[0] / asp) / (2 * Math.tan(13 * Math.PI / 180)) * 1.06; }
   function mkFloor() {
     const f = project.mock.floor || "studio"; const dark = f === "dark" || (f === "studio" && isDark());
-    if (f === "wood") return { bg: [0.09, 0.075, 0.065], color: [0.56, 0.4, 0.26], style: 1, shadow: 1.2, mirror: 0.07 };
-    if (f === "felt") return { bg: [0.03, 0.07, 0.055], color: [0.1, 0.34, 0.24], style: 2, shadow: 1.2, mirror: 0 };
-    if (f === "slate") return { bg: [0.06, 0.065, 0.075], color: [0.25, 0.27, 0.3], style: 3, shadow: 1.25, mirror: 0.14 };
-    if (f === "studio") return { bg: cssRgb("--stage"), color: cssRgb("--stage-2"), style: 0, shadow: dark ? 1.4 : 0.9, mirror: dark ? 0.24 : 0.12 };
-    return dark ? { bg: [0.035, 0.035, 0.043], color: [0.12, 0.12, 0.14], style: 0, shadow: 1.4, mirror: 0.24 } : { bg: [0.86, 0.85, 0.82], color: [0.94, 0.93, 0.9], style: 0, shadow: 0.9, mirror: 0.12 };
+    if (f === "wood") return { bg: [0.085, 0.07, 0.06], color: [0.56, 0.4, 0.26], style: 1, shadow: 1.2, mirror: 0.07, glow: { k: 0.7 } };
+    if (f === "felt") return { bg: [0.03, 0.065, 0.05], color: [0.1, 0.34, 0.24], style: 2, shadow: 1.2, mirror: 0, glow: { k: 0.7 } };
+    if (f === "slate") return { bg: [0.06, 0.065, 0.075], color: [0.25, 0.27, 0.3], style: 3, shadow: 1.25, mirror: 0.14, glow: { k: 0.7 } };
+    if (dark) return { bg: [0.085, 0.085, 0.096], color: [0.12, 0.12, 0.14], style: 0, shadow: 1.5, mirror: 0.24, pool: 0.75, glow: { k: 0.8 } };
+    const c = f === "studio" ? cssRgb("--stage").map(v => v * 0.95) : [0.82, 0.81, 0.785]; return { bg: c, color: c, style: 0, shadow: 1.05, mirror: 0.12, pool: 0.07, glow: { k: 0.1 } };
   }
   function mkEdge() { const e = project.edge; if (e === "gold") return { rgb: [0.96, 0.78, 0.36], metal: 1, core: 0 }; if (e === "silver") return { rgb: [0.85, 0.87, 0.9], metal: 1, core: 0 }; if (e === "black") return { rgb: [0.06, 0.06, 0.07], metal: 0, core: 0 }; if (e === "red") return { rgb: [0.8, 0.12, 0.12], metal: 0, core: 0 }; return { rgb: [0.93, 0.92, 0.88], metal: 0, core: project.print.core === "white core" ? 0 : 0.85 }; }
   const mkAmb = () => { const st = project.mock.light = project.mock.light || {}; return AMBIANCES.find(a => a[0] === st.amb) || AMBIANCES[0]; };
@@ -227,7 +241,7 @@
     return { key: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], keyCol: A.key.map(v => v * A.ki * pw), fillCol: A.fill.map(v => v * (0.55 + 0.45 * pw)), ambCol: A.amb, rimCol: A.rim, env: A.env, exp: 1, dim: A.dim || [1, 1, 1], shadow: Math.min(0.95, A.sh * num(st.shadow, 1) * mkFloor().shadow), soft: 1, mirror: mkFloor().mirror * num(st.mirror, 1), card: { warm: A.warm, z: A.z, env: mkSelfLit() && A.cenv === 2 ? 0 : (A.cenv || 0) } };
   }
   /* ---- animations: products that open, and a motion of the whole mockup ---- */
-  const MK_OPEN = { binder: 1.15, booster: 1.9, display: 1.4, etb: 1.2, deckbox: 0.9, tin: 1.3 };
+  const MK_OPEN = { binder: 1.7, booster: 4.2, display: 3, etb: 3, deckbox: 2, tin: 3 };
   const mkAnimated = () => project.mock.animate !== false && !reduceMotion;
   function mkAnimInit(play) {
     const id = mkProd()[0], o = mkOpts(); clearTimeout(MK.animTimer); let g = 1; if (id === "booster" || id === "etb" || id === "deckbox" || id === "tin") g = o.open ? 1 : 0; else if (id === "display") g = o.closed ? 0 : 1;
@@ -248,28 +262,58 @@
     const k = 1 - Math.exp(-dt * 9), ny = st.yaw + (yaw * st.amp - st.yaw) * k, nt = st.ty + (ty * st.amp - st.ty) * k, np = st.pitch + (pitch * st.amp - st.pitch) * k; const done = !st.amp && Math.abs(ny) + Math.abs(nt) + Math.abs(np) < 0.01;
     const fy = done ? 0 : ny, ft = done ? 0 : nt, fp = done ? 0 : np; v.yaw += fy - st.yaw; v.ty += ft - st.ty; v.pitch = clamp(v.pitch + fp - st.pitch, -89, 89); st.yaw = fy; st.ty = ft; st.pitch = fp; return true;
   }
-  function mockGeometry() {
+  function mkBuildAt(anim) {
     const pr = mkProd(), d = fmtDims(), p = project.pack, fl = mkFloor();
-    const sc = MockScenes.build(pr[0], { W: d.w, H: d.h, R: d.r, opts: mkOpts(), tex: k => MK.r.tex(k), mesh: (k, b) => MK.r.mesh(k, b), floor: fl, edge: mkEdge(), anim: MK.anim, art: Object.fromEntries(Object.keys(project.mock.art || {}).map(k => [k, true])), pack: { w: p.boosterW, h: p.boosterH, crimp: p.crimp, cards: p.cards, packs: p.packs, color: p.boxColor }, box: boxDims(p.packs) });
-    sc.bg = fl.bg; MK.scene = sc; MK.home = { yaw: sc.cam.yaw, pitch: sc.cam.pitch, dist: fitDist(sc.ext), tx: sc.target[0], ty: sc.target[1], tz: sc.target[2] }; return sc;
+    const sc = MockScenes.build(pr[0], { W: d.w, H: d.h, R: d.r, opts: mkOpts(), tex: k => MK.r.tex(k), mesh: (k, b) => MK.r.mesh(k, b), floor: fl, edge: mkEdge(), anim, art: Object.fromEntries(Object.keys(project.mock.art || {}).map(k => [k, true])), pack: { w: p.boosterW, h: p.boosterH, crimp: p.crimp, cards: p.cards, packs: p.packs, color: p.boxColor }, box: boxDims(p.packs) });
+    sc.bg = fl.bg; sc.glow = sc.glow || fl.glow; return sc;
   }
+  /* the camera follows an opening: the view that frames everything is worked out at several moments beforehand, smoothed, then read along the way. Nothing leaves the picture, and the view never jumps */
+  function mkTrack() {
+    const c = MK.r.canvas, asp = Math.max(0.3, c.clientWidth / Math.max(1, c.clientHeight)), id = mkProd()[0], d = fmtDims(), sig = [id, asp.toFixed(2), c.clientHeight, d.w, d.h, JSON.stringify(mkOpts()), JSON.stringify(project.pack)].join("|"); if (MK.trk && MK.trk.sig === sig) return MK.trk; const n = MK_OPEN[id] ? 24 : 0, raw = [];
+    /* the object is framed in the part of the picture the buttons leave free: 46 px at the top, 82 at the bottom */
+    const hp = Math.max(200, c.clientHeight), k = Math.max(0.55, (hp - 128) / hp), off = (82 - 46) / 2 / hp, fov = 360 / Math.PI * Math.atan(k * Math.tan(MK.view.fov * Math.PI / 360));
+    for (let i = 0; i <= n; i++) { const sc = mkBuildAt({ open: n ? i / n : 1, page: 0 }), f = Mock3T.fit(sc, sc.cam.yaw, sc.cam.pitch, fov, asp / k, MK.r.boxOf, 1.07), p = sc.cam.pitch * Math.PI / 180, y = sc.cam.yaw * Math.PI / 180, s = off * 2 * f.dist * Math.tan(MK.view.fov * Math.PI / 360);
+      raw.push([sc.cam.yaw, sc.cam.pitch, f.dist, f.t[0] + s * Math.sin(p) * Math.sin(y), f.t[1] - s * Math.cos(p), f.t[2] + s * Math.sin(p) * Math.cos(y), f.r]); }
+    MK.trk = { sig, n, pts: trackSmooth(raw) }; return MK.trk;
+  }
+  /* views [yaw, pitch, distance, x, y, z, radius] taken along a movement: smoothed (the distance never below what its neighbours need), then read at any moment */
+  function trackSmooth(raw) {
+    const n = raw.length - 1, at = i => raw[Math.max(0, Math.min(n, i))], mx = i => n < 1 ? raw[0][2] : Math.max(at(i - 1)[2], at(i)[2], at(i + 1)[2]), pts = raw.map((r, i) => r.map((v, k) => { let s = 0, w = 0; for (let j = -3; j <= 3; j++) { if (i + j < 0 || i + j > n) continue; const g = Math.exp(-j * j / 4); s += g * (k === 2 ? mx(i + j) : at(i + j)[k]); w += g; } return s / w; }));
+    if (n) { pts[0] = raw[0].slice(); pts[n] = raw[n].slice(); } return pts;
+  }
+  function trackRead(pts, t) {
+    const n = pts.length - 1, u = clamp(t, 0, 1) * n, i = Math.min(Math.max(0, n - 1), Math.floor(u)), f = u - i, P = j => pts[Math.max(0, Math.min(n, j))], a = P(i - 1), b = P(i), c = P(i + 1), e = P(i + 2);
+    return b.map((_, k) => n ? 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * f * f * f) : b[k]);
+  }
+  function mkHome(open) {
+    const v = trackRead(mkTrack().pts, open); return { yaw: v[0], pitch: v[1], dist: v[2], tx: v[3], ty: v[4], tz: v[5], r: v[6] };
+  }
+  function mockGeometry() {
+    const sc = mkBuildAt(MK.anim), h = mkHome(MK.anim.open); sc.target = [h.tx, h.ty, h.tz]; sc.shadowR = h.r * 1.25; delete h.r; MK.scene = sc; MK.home = h; return sc;
+  }
+  /* a product never shown yet is prepared in small steps; its picture stands in for it meanwhile, so the click answers at once */
+  function mkPrep(on) { MK.prep = on; MK.prepN = 0; $("#mkStage").classList.toggle("is-prep", on); if (on) $("#mkWait").style.backgroundImage = `url(${mkThumbUrl(mkProd()[0])})`; }
   function mockBuild(resetView) {
     mkEngine(); if (!MK.r) return; const pr = mkProd(); const n = mkSlotCount(); MK.slotSel = Math.min(MK.slotSel, Math.max(0, n - 1)); MK.texSize = ui.low ? (n > 3 ? 384 : 768) : (n > 3 ? 512 : (n === 1 && (window.devicePixelRatio || 1) > 1.25 ? 1536 : 1024));
-    loadLabel(); MK.texReady.clear(); const sc = mockGeometry();
+    loadLabel(); MK.texReady.clear(); const sc = mockGeometry(); if (MK.prepFor !== pr[0]) { MK.prepFor = pr[0]; mkPrep(true); }
     if (resetView || MK.viewFor !== pr[0]) { Object.assign(MK.view, MK.home); mkMoReset(); MK.goal = null; MK.viewFor = pr[0]; MK.userMoved = false; }
     $("#mkTitle").textContent = pr[1]; $("#mkCaption").textContent = sc.caption; mkStatic(); MK.texDirty = true; MK.dirty = true;
     renderMkProducts(); renderMkSlots(); renderMkPicker(); renderMkFields(); renderMkLights(); mkTabsSync();
   }
-  function mkRenderTex(frame, doc, key, cam, lt, aspectWH, w, h) {
-    const V = Mock3D.V; const toEye = V.norm(V.sub(cam.eye, frame.c)); const vl = [V.dot(toEye, frame.r), V.dot(toEye, frame.u), V.dot(toEye, frame.n)], ll = [V.dot(lt.key, frame.r), V.dot(lt.key, frame.u), V.dot(lt.key, frame.n)];
+  const mkRenderTex = (frame, doc, key, cam, lt, aspectWH, w, h) => faceDraw(MK.r, frame, doc, key, cam.eye, lt, aspectWH, w, h);
+  /* one face of a card, drawn by the card engine with the light and the point of view of the 3D scene, then handed to the 3D engine. sw: a light passing over the card, from 0 to 1 */
+  function faceDraw(K, frame, doc, key, eye, lt, aspectWH, w, h, sw) {
+    const V = Mock3D.V; const toEye = V.norm(V.sub(eye, frame.c)); const vl = [V.dot(toEye, frame.r), V.dot(toEye, frame.u), V.dot(toEye, frame.n)], ll = [V.dot(lt.key, frame.r), V.dot(lt.key, frame.u), V.dot(lt.key, frame.n)];
     const lz = Math.max(ll[2], 0.14), z = 0.6 * (lt.card.z || 1); const pointer = [clamp(0.5 + (ll[0] / lz) * z / (1.1 * aspectWH), -1.5, 2.5), clamp(0.5 + (ll[1] / lz) * z / 1.1, -1.5, 2.5)];
-    thumbCanvas.width = w; thumbCanvas.height = h;
-    T.renderDoc(doc, { pointer, tilt: [Math.asin(clamp(vl[0], -0.95, 0.95)), Math.asin(clamp(vl[1], -0.95, 0.95))], aspect: aspectWH, intensity: ui.intensity * (ll[2] > 0 ? 1 : 0.35), seed: ui.seed, selectedId: null, view: 0, light: { warm: lt.card.warm || 0, z: lt.card.z || 1 }, proof: ui.proof, env: lt.card.env || 0 });
-    MK.r.upload(MK.r.tex(key), thumbCanvas);
+    if (sw > 0 && sw < 1) { const k0 = Math.min(1, 5 * sw, 5 * (1 - sw)), k = k0 * k0 * (3 - 2 * k0); pointer[0] += (-0.35 + 1.7 * sw - pointer[0]) * k; pointer[1] += (1.0 - 0.8 * sw - pointer[1]) * k; }
+    if (!CORE || CORE.lost) return; CORE.render(doc, { pointer, tilt: [Math.asin(clamp(vl[0], -0.95, 0.95)), Math.asin(clamp(vl[1], -0.95, 0.95))], aspect: aspectWH, intensity: ui.intensity * (ll[2] > 0 ? 1 : 0.35) * (lt.calm || 1), seed: ui.seed, selectedId: null, view: 0, light: { warm: lt.card.warm || 0, z: lt.card.z || 1, soft: lt.card.soft || 0 }, proof: ui.proof, env: lt.card.env || 0 }, w, h);
+    K.face(key, CORE.canvas);
   }
   function mkRenderSlot(i, cam, lt) {
     const s = MK.scene.slots[i]; if (!s) return; const c = mkCardFor(mkAssign()[i]); const V = Mock3D.V; const front = !!s.warm || V.dot(V.sub(cam.eye, s.c), s.n) >= 0;
-    const fr = front ? s : { c: s.c, r: V.mul(s.r, -1), u: s.u, n: V.mul(s.n, -1) }; mkRenderTex(fr, front ? c.front : c.back, "s" + i + (front ? "f" : "b"), cam, lt, aspect(), MK.texSize, MK.texSize); MK.texReady.add("s" + i + (front ? "f" : "b"));
+    /* while the picture is lowered, a card larger than what is seen of it would be work for nothing. The full one comes back at rest */
+    const th = MK.lowRes && !MK.prep ? Math.min(MK.texSize, ui.low ? 384 : 640) : MK.texSize; if (th < MK.texSize) MK.texLow = true;
+    const fr = front ? s : { c: s.c, r: V.mul(s.r, -1), u: s.u, n: V.mul(s.n, -1) }; mkRenderTex(fr, front ? c.front : c.back, "s" + i + (front ? "f" : "b"), cam, lt, aspect(), Math.round(th * aspect() / 4) * 4, th); MK.texReady.add("s" + i + (front ? "f" : "b"));
   }
   const easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const mkTexKey = (i, cam) => { const s = MK.scene.slots[i], V = Mock3D.V; return "s" + i + (s.warm || V.dot(V.sub(cam.eye, s.c), s.n) >= 0 ? "f" : "b"); };
@@ -277,19 +321,20 @@
     MK.raf = 0; if (ui.page !== "maquettes" || !MK.r || !MK.scene) return;
     const raw = (now - MK.last) / 1000 || 0.016; MK.last = now; const real = Math.min(ui.low ? 0.25 : 0.066, raw), dt = Math.min(0.05, raw); /* on a slow device the opening finishes on time rather than frame by frame */ MK.ft = MK.ft === undefined ? 0.016 : MK.ft * 0.88 + Math.min(raw, 0.1) * 0.12; const v = MK.view; let moving = false;
     const pid = mkProd()[0]; let rebuilt = false;
-    if (MK.anim.lin !== MK.anim.goal) { const dur = MK_OPEN[pid]; MK.anim.lin = dur && mkAnimated() ? clamp(MK.anim.lin + Math.sign(MK.anim.goal - MK.anim.lin) * real / dur, 0, 1) : MK.anim.goal; MK.anim.open = pid === "binder" ? easeIO(MK.anim.lin) : MK.anim.lin; rebuilt = true; if (MK.anim.lin === MK.anim.goal) renderMkFields(); }
+    if (MK.anim.lin !== MK.anim.goal && !MK.prep) { const dur = MK_OPEN[pid]; MK.anim.lin = dur && mkAnimated() ? clamp(MK.anim.lin + Math.sign(MK.anim.goal - MK.anim.lin) * real / dur, 0, 1) : MK.anim.goal; MK.anim.open = pid === "binder" ? easeIO(MK.anim.lin) : MK.anim.lin; rebuilt = true; if (MK.anim.lin === MK.anim.goal) renderMkFields(); }
     if (pid === "binder" && MK.anim.page !== MK.anim.pageGoal) { const d = MK.anim.pageGoal - MK.anim.page, st = real / 0.95; MK.anim.page = (!mkAnimated() || Math.abs(d) <= st) ? MK.anim.pageGoal : MK.anim.page + Math.sign(d) * st; rebuilt = true; }
     if (rebuilt) { mockGeometry(); if (!MK.userMoved) { Object.assign(v, MK.home); mkMoReset(); } $("#mkCaption").textContent = MK.scene.caption; moving = true; MK.animating = true; }
     else if (MK.animating) { MK.animating = false; MK.texDirty = true; moving = true; }
     if (MK.goal) { const k = 1 - Math.exp(-dt * 9); let far = 0; for (const key of ["yaw", "pitch", "dist", "tx", "ty", "tz"]) { const d = MK.goal[key] - v[key]; v[key] += d * k; far = Math.max(far, Math.abs(d) / (key === "dist" ? v.dist * 0.01 : 0.2)); } if (far < 1) { Object.assign(v, MK.goal); MK.goal = null; } moving = true; }
     if (MK.inertia && !MK.drag) { const f = dt * 60, k = Math.exp(-dt * 4.2); v.yaw += MK.inertia.yaw * f; v.pitch = clamp(v.pitch + MK.inertia.pitch * f, -89, 89); MK.inertia.yaw *= k; MK.inertia.pitch *= k; if (Math.abs(MK.inertia.yaw) + Math.abs(MK.inertia.pitch) < 0.02) MK.inertia = null; moving = true; }
-    if (mkMotion(dt)) moving = true;
+    if (!MK.prep && mkMotion(dt)) moving = true;
     const lt = mkLight();
     /* slow frames: the picture is lighter while something moves, then full again once at rest */
-    if (moving || MK.drag) perfFeed(raw * 1000);
+    if ((moving || MK.drag) && !MK.prep) perfFeed(raw * 1000);
     /* the light form lowers the picture as soon as something moves; the shadows keep one quality (set by the form), so a movement never rebuilds them */
-    if (!moving && !MK.drag) MK.lowRes = false; else if (MK.ft > 0.05 || ui.low) MK.lowRes = true;
-    if (MK.r.resize(MK.lowRes ? 0.6 : 1, ui.low)) { MK.dirty = true; if (MK.home) MK.home.dist = fitDist(MK.scene.ext); }
+    if (!moving && !MK.drag) { MK.lowRes = false; if (MK.texLow) { MK.texLow = false; MK.texDirty = true; MK.dirty = true; } } else if (MK.ft > 0.05 || ui.low) MK.lowRes = true;
+    if (MK.r.resize(MK.lowRes ? 0.6 : 1, ui.low)) { MK.dirty = true; if (MK.home) { const h = mkHome(MK.anim.open); delete h.r; MK.home = h; if (!MK.userMoved && !MK.goal) for (const k of ["dist", "tx", "ty", "tz"]) v[k] = h[k]; } }
+    if (MK.settle && !moving && !MK.drag && !MK.queue.length) { MK.settle = false; MK.dirty = true; } /* one last picture at rest, with everything up to date */
     const warmOnly = !moving && !MK.drag && !MK.dirty && !MK.queue.length && MK.warmLeft > 0;
     if (warmOnly && now < (MK.warmNext || 0)) { MK.raf = requestAnimationFrame(mockFrame); return; }
     const f0 = performance.now();
@@ -302,12 +347,11 @@
       /* a card that has never been drawn goes first; hidden neighbours are prepared when nothing else is waiting */
       const fresh = vis.filter(i => !MK.texReady.has(mkTexKey(i, cam))); if (fresh.length) MK.queue = fresh.concat(MK.queue.filter(i => fresh.indexOf(i) < 0));
       const warm = all.filter(i => MK.scene.slots[i].warm && !MK.texReady.has(mkTexKey(i, cam))); MK.warmLeft = warm.length; if (!MK.queue.length && warm.length && !MK.animating) MK.queue.push(warm[0]);
-      let budget = ui.low ? 1 : (MK.ft > 0.026 ? 1 : MK.ft > 0.02 ? 2 : 3); if (MK.animating) budget = 1; if (fresh.length) budget = Math.max(budget, Math.min(fresh.length, MK.animating ? 2 : (ui.low ? 2 : 4)));
-      while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, lt, MK.packAspect || p.boosterW / p.boosterH, ui.low ? 384 : 512, ui.low ? 768 : 1024); } else if (MK.scene.slots[i]) mkRenderSlot(i, cam, lt); }
-      /* first opening: the picture of the card and the preparation of the 3D scene are both slow. When the first took long, the scene waits for the next frame, so the page answers in between */
-      if (!MK.drawn) { MK.drawn = true; if (performance.now() - f0 > 80) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; } }
-      /* if the three.js engine fails while drawing, the product goes back to the first engine instead of leaving an empty stage */
-      try { MK.r.draw(MK.scene, v, lt); MK.dirty = false; } catch (e) { if (MK.r !== MK.r3 || MK.fail3) throw e; console.error(e); MK.fail3 = true; mockBuild(false); MK.dirty = true; }
+      let budget = ui.low ? 1 : (MK.ft > 0.026 ? 1 : MK.ft > 0.02 ? 2 : 3); if (MK.animating) budget = 1; if (MK.prep) budget = 1; else if (fresh.length) budget = Math.max(budget, Math.min(fresh.length, MK.animating ? 2 : (ui.low ? 2 : 4)));
+      while (MK.queue.length && budget-- > 0) { const i = MK.queue.shift(); if (i !== "pack") MK.rr = (MK.rr || 0) + 1; if (i === "pack") { if (!MK.scene.pack) continue; const p = project.pack; const s = MK.scene.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, { ...lt, calm: 0.45 }, MK.packAspect || p.boosterW / p.boosterH, ui.low ? 384 : 512, ui.low ? 768 : 1024); } else if (MK.scene.slots[i]) mkRenderSlot(i, cam, lt); }
+      /* getting ready: one picture of a card per frame, then the surfaces of the product a few at a time. The page answers in between */
+      if (MK.prep && MK.queue.length && MK.prepN++ < 40) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; }
+      try { if (MK.r.draw(MK.scene, v, lt, moving || !!MK.drag || MK.queue.length > 0, MK.prep) === false) { MK.dirty = true; MK.raf = requestAnimationFrame(mockFrame); return; } if (MK.prep) mkPrep(false); MK.dirty = false; MK.settle = moving || !!MK.drag || MK.queue.length > 0; } catch (e) { MK.dirty = false; if (!MK.err) { MK.err = true; console.error(e); toast("La maquette n'a pas pu s'afficher : " + (e && e.message || e)); } }
       if (warmOnly) { const cost = performance.now() - f0; MK.warmNext = performance.now() + (cost > 24 ? Math.min(500, cost * 1.5) : 0); }
     }
     MK.raf = requestAnimationFrame(mockFrame);
@@ -315,13 +359,9 @@
   function mockDirty() { MK.dirty = true; }
   function mockInvalidate(rebuild) { MK.stamp++; MK.texReady.clear(); if (ui.page !== "maquettes" || !MK.r) return; if (rebuild) mockBuild(false); else { MK.texDirty = true; MK.dirty = true; } }
   function binderPlay(goal) { MK.anim.goal = goal; MK.dirty = true; }
-  /* the engine a product is drawn with: three.js for the products already moved to it, the first engine for the others. Each engine has its own canvas */
-  /* every product is drawn with three.js; a name listed in MK1 goes back to the first engine */
-  const MK1 = new Set([]), MK3 = { has: id => !MK1.has(id) };
   function mkEngine() {
-    let r = null; if (MK3.has(mkProd()[0]) && window.THREE && !MK.fail3) { if (!MK.r3) { try { MK.r3 = Mock3T.create($("#mkCanvas3")); } catch (e) { console.error(e); MK.fail3 = true; } } r = MK.r3 || null; }
-    if (!r) { if (!MK.r1 && !MK.failed) { try { MK.r1 = Mock3D.create($("#mkCanvas")); } catch (e) { console.error(e); MK.failed = true; $("#mkCaption").textContent = "WebGL n'est pas disponible : les maquettes en volume ne peuvent pas s'afficher."; } } r = MK.r1 || null; }
-    if (r !== MK.r) { MK.r = r; MK.texReady.clear(); MK.stamp++; } const three = !!r && r === MK.r3; $("#mkCanvas").hidden = three; $("#mkCanvas3").hidden = !three; if (r) r.resize(1, ui.low); return r;
+    if (!MK.r && !MK.failed) { try { MK.r = Mock3T.create($("#mkCanvas")); MK.r.core.onback.push(() => { MK.prepFor = null; MK.texReady.clear(); MK.texDirty = true; MK.dirty = true; if (ui.page === "maquettes") mockBuild(false); }); } catch (e) { console.error(e); MK.failed = true; $("#mkCaption").textContent = "WebGL n'est pas disponible : les maquettes en volume ne peuvent pas s'afficher."; } }
+    if (MK.r) MK.r.resize(1, ui.low); return MK.r;
   }
   function mockEnter() {
     mkEngine();
@@ -346,8 +386,8 @@
   function mkTileSeen(mark) { const el = $("#mkProducts"), p = el.parentElement; if (p.hidden || MK.seenProd === project.mock.product) return; const t = el.querySelector('.mkt[aria-pressed="true"]'); if (!t) return; if (mark) MK.seenProd = project.mock.product;
     const a = t.getBoundingClientRect(), b = p.getBoundingClientRect(), head = p.querySelector(".mkfind"), top = b.top + (head ? head.offsetHeight : 0) + 34; if (!b.height) { MK.seenProd = ""; return; }
     if (a.top < top) p.scrollTop -= top - a.top; else if (a.bottom > b.bottom - 10) p.scrollTop += a.bottom - b.bottom + 10; }
-  function mkMode(m) { ui.mkMode = m === "set" ? "set" : "prod"; for (const b of $$("#mkMode [data-mkmode]")) b.setAttribute("aria-pressed", String(b.dataset.mkmode === ui.mkMode)); for (const p of $$("#mkSide [data-mkmodepane]")) p.hidden = p.dataset.mkmodepane !== ui.mkMode; lsSet("layrys-mkmode", ui.mkMode); if (ui.mkMode === "prod") { mkTileSeen(); mkThumbsKick(); } }
-  /* every product as a tile: its picture (rendered when the tile comes into view, see mkThumb), its name and its real size */
+  function mkMode(m) { ui.mkMode = m === "set" ? "set" : "prod"; for (const b of $$("#mkMode [data-mkmode]")) b.setAttribute("aria-pressed", String(b.dataset.mkmode === ui.mkMode)); for (const p of $$("#mkSide [data-mkmodepane]")) p.hidden = p.dataset.mkmodepane !== ui.mkMode; lsSet("layrys-mkmode", ui.mkMode); if (ui.mkMode === "prod") { mkTileSeen(); } }
+  /* every product as a tile: its picture (ready made), its name and its real size */
   function renderMkProducts() {
     const cats = $("#mkCats"), el = $("#mkProducts"), cur = project.mock.product, q = mkNorm(ui.mkQ).trim(), cat = ui.mkCat === undefined ? -1 : ui.mkCat; cats.innerHTML = ""; el.innerHTML = "";
     const pill = (label, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(!q && cat === i)); b.addEventListener("click", () => { ui.mkCat = i; ui.mkQ = ""; $("#mkSearch").value = ""; renderMkProducts(); $("#mkProducts").parentElement.scrollTop = 0; }); cats.append(b); };
@@ -356,45 +396,21 @@
       if (!q && cat >= 0 && cat !== gi) return; const items = list.filter(p => !q || mkNorm(p[1] + " " + p[2] + " " + group).includes(q)); if (!items.length) return;
       const h = document.createElement("h3"); h.className = "mkgrid__h"; h.textContent = group; const hn = document.createElement("span"); hn.textContent = items.length + (items.length > 1 ? " maquettes" : " maquette"); h.append(hn); el.append(h);
       for (const [id, name, sub, ico] of items) { shown++; const b = document.createElement("button"); b.type = "button"; b.className = "mkt"; b.dataset.prod = id; b.setAttribute("aria-pressed", String(cur === id)); b.title = cur === id ? name + " · affichée. Clique pour ouvrir ses réglages" : "Afficher : " + name + " · " + sub;
-        const im = document.createElement("span"); im.className = "mkt__img"; im.innerHTML = ICO(ico); const th = MK.thumbs[id]; if (th && th.url) { im.style.backgroundImage = "url(" + th.url + ")"; im.classList.add("has"); }
-        const nb = document.createElement("b"); nb.textContent = name; const sp = document.createElement("span"); sp.textContent = th && th.dims ? th.dims : sub; b.append(im, nb, sp);
+        const im = document.createElement("span"); im.className = "mkt__img"; im.innerHTML = ICO(ico); const th = mkThumbUrl(id), dm = mkDims(id); if (th) { im.style.backgroundImage = "url(" + th + ")"; im.classList.add("has"); }
+        const nb = document.createElement("b"); nb.textContent = name; const sp = document.createElement("span"); sp.textContent = dm || sub; b.append(im, nb, sp);
         b.addEventListener("click", () => { MK.focusProd = id; if (project.mock.product === id) mkMode("set"); else mockSet(id); }); el.append(b); }
     });
     if (!shown) { const p = document.createElement("p"); p.className = "note"; p.textContent = "Aucune maquette ne correspond à « " + (ui.mkQ || "") + " ». Essaie un autre mot, ou efface la recherche."; el.append(p); }
     const i = MK_FLAT.findIndex(x => x.p[0] === cur); if (i >= 0) { $("#mkPos").textContent = (i + 1) + " / " + MK_FLAT.length + " · " + MK_FLAT[i].group; $("#mkSetName").textContent = MK_FLAT[i].p[1]; }
     if (MK.focusProd) { const t = el.querySelector('[data-prod="' + MK.focusProd + '"]'); MK.focusProd = ""; if (t && !$("#mkProducts").parentElement.hidden) t.focus({ preventScroll: true }); }
     mkTileSeen();
-    mkThumbsKick();
   }
-  /* the picture of a product: the real scene, drawn small by the first engine on its own hidden canvas, with the cards and options of the project.
-     The state of the large view is put aside while the small one is drawn, then put back */
-  function mkThumbSig(id) { const d = fmtDims(); return [isDark() ? 1 : 0, project.mock.floor || "", d.w, d.h, d.r, project.edge || "", (project.mock.light || {}).amb || "", JSON.stringify(project.mock.opts[id] || {}), JSON.stringify(project.mock.assign[id] || []), JSON.stringify(project.pack), project.cardIndex, project.cards.map(c => c.id + ":" + c.front.layers.map(l => l.id + "." + l.version + "." + l.presetId + "." + (l.analysis ? 1 : 0)).join(",")).join("/")].join("|"); }
-  function mkThumb(id) {
-    if (!T || !MK.r || !MK.scene) return null;
-    if (!MK.rt && !MK.rtFail) { const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:fixed;left:-4000px;top:0;width:260px;height:260px;pointer-events:none;visibility:hidden"; document.body.append(c); try { MK.rt = Mock3D.create(c); } catch (e) { console.error(e); MK.rtFail = true; c.remove(); } }
-    if (!MK.rt) return null;
-    const keep = { r: MK.r, scene: MK.scene, home: MK.home, anim: MK.anim, texReady: MK.texReady, texSize: MK.texSize, packDoc: MK.packDoc, packAspect: MK.packAspect, prod: project.mock.product, slotSel: MK.slotSel }; let out = null;
-    try {
-      project.mock.product = id; MK.r = MK.rt; MK.texReady = new Set(); MK.texSize = 256; const o = mkOpts(); let g = 1; if (id === "booster" || id === "etb" || id === "deckbox" || id === "tin") g = o.open ? 1 : 0; else if (id === "display") g = o.closed ? 0 : 1; MK.anim = { open: g, lin: g, goal: g, page: 0, pageGoal: 0 };
-      MK.rt.resize(1); const sc = mockGeometry(); mkStatic(); const v = Object.assign({}, MK.view, MK.home), lt = mkLight(), cam = MK.rt.camera(v);
-      sc.slots.forEach((s, i) => { if (s && !s.warm) mkRenderSlot(i, cam, lt); });
-      if (MK.packDoc && sc.pack) { const p = project.pack, s = sc.pack; mkRenderTex({ c: s.o, r: s.x, u: s.y, n: s.z }, MK.packDoc, "packf", cam, lt, MK.packAspect || p.boosterW / p.boosterH, 256, 512); }
-      MK.rt.draw(sc, v, lt); const cap = String(sc.caption || ""), k = cap.indexOf(" · "); out = { url: MK.rt.canvas.toDataURL("image/jpeg", 0.86), dims: k >= 0 ? cap.slice(k + 3).split(" · ")[0] : "" };
-    } catch (e) { console.error(e); }
-    finally { project.mock.product = keep.prod; MK.r = keep.r; MK.scene = keep.scene; MK.home = keep.home; MK.anim = keep.anim; MK.texReady = keep.texReady; MK.texSize = keep.texSize; MK.packDoc = keep.packDoc; MK.packAspect = keep.packAspect; MK.slotSel = keep.slotSel; }
-    return out;
-  }
-  function mkThumbsKick(delay) { if (MK.thTimer || ui.page !== "maquettes") return; MK.thTimer = setTimeout(mkThumbsStep, delay || 420); }
-  /* one picture at a time, only for the tiles in view, and only while the large view is at rest */
-  function mkThumbsStep() { mkTileSeen(true);
-    MK.thTimer = 0; const pane = $("#mkProducts").parentElement; if (ui.page !== "maquettes" || pane.hidden || $("#page-maquettes").classList.contains("mk-wide") || !MK.r || !MK.scene) return;
-    if (MK.drag || MK.animating || MK.goal || MK.queue.length || MK.warmLeft || MK.anim.lin !== MK.anim.goal || ui.busy || document.hidden || (FS && FS.el) || anBusy() || performance.now() - (MK.inputAt || 0) < 450) { mkThumbsKick(600); return; }
-    const pr = pane.getBoundingClientRect(); let next = null;
-    for (const t of $$("#mkProducts .mkt")) { const r = t.getBoundingClientRect(); if (r.bottom < pr.top - 40 || r.top > pr.bottom + 160) continue; const id = t.dataset.prod, th = MK.thumbs[id]; if (!th || th.sig !== mkThumbSig(id)) { next = t; break; } }
-    if (!next) return; const id = next.dataset.prod, t0 = performance.now(), res = mkThumb(id), old = MK.thumbs[id] || {};
-    MK.thumbs[id] = { url: res ? res.url : (old.url || ""), dims: res ? res.dims : (old.dims || ""), sig: mkThumbSig(id) };
-    if (res) { const im = next.querySelector(".mkt__img"); im.style.backgroundImage = "url(" + res.url + ")"; im.classList.add("has"); if (res.dims) next.lastElementChild.textContent = res.dims; }
-    MK.dirty = true; mkThumbsKick(Math.max(220, Math.min(2500, (performance.now() - t0) * 3)));
+  /* the pictures of the products are ready made (tools/gen_thumbs.js): drawing 27 scenes in the browser to fill a list was the heaviest work of this page */
+  const mkThumbUrl = id => (typeof MK_THUMBS !== "undefined" && MK_THUMBS[id]) || "";
+  function mkDims(id) {
+    const d = fmtDims(), sig = [d.w, d.h, d.r, JSON.stringify(project.mock.opts[id] || {}), JSON.stringify(project.pack)].join("|"), k = MK.dims[id]; if (k && k.sig === sig) return k.v; let v = "";
+    try { const p = project.pack, sc = MockScenes.build(id, { W: d.w, H: d.h, R: d.r, opts: project.mock.opts[id] || {}, tex: x => ({ key: x }), mesh: () => null, floor: { bg: [0, 0, 0], color: [0, 0, 0], style: 0, shadow: 1, mirror: 0 }, edge: { rgb: [1, 1, 1], metal: 0, core: 0 }, anim: { open: 1, page: 0 }, art: {}, pack: { w: p.boosterW, h: p.boosterH, crimp: p.crimp, cards: p.cards, packs: p.packs, color: p.boxColor }, box: boxDims(p.packs) }), cap = String(sc.caption || ""), i = cap.indexOf(" · "); v = i >= 0 ? cap.slice(i + 3).split(" · ")[0] : ""; } catch (e) { console.error(e); }
+    MK.dims[id] = { sig, v }; return v;
   }
   /* side panel of the mockups: the settings of the product in one column; the row of names above it jumps to a section */
   function mkTab(t, jump) { const tab = $(`#mkTabs [data-mktab="${t}"]`); if (!tab || tab.hidden) t = "opt"; ui.mkTab = t; for (const b of $$("#mkTabs [data-mktab]")) b.setAttribute("aria-selected", String(b.dataset.mktab === t)); if (!jump) return; mkMode("set"); const sec = $(`#mkSetBody [data-mkpane="${t}"]`), box = $("#mkSetBody"); if (sec) box.scrollTop = sec.offsetTop - box.offsetTop; }
@@ -554,7 +570,7 @@
     st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
     st.addEventListener("wheel", e => { if (!MK.r) return; e.preventDefault(); MK.userMoved = true; MK.inertia = null; const g = MK.goal || MK.view; MK.goal = { yaw: MK.view.yaw, pitch: MK.view.pitch, tx: MK.view.tx, ty: MK.view.ty, tz: MK.view.tz, dist: clamp(g.dist * Math.exp(e.deltaY * 0.0014), 40, 6000) }; MK.dirty = true; }, { passive: false });
     st.addEventListener("dblclick", e => { if (e.target.closest(".stage__zoom")) return; if (MK.home) { MK.goal = { ...MK.home }; MK.userMoved = false; } });
-    for (const cvs of [$("#mkCanvas"), $("#mkCanvas3")]) { cvs.tabIndex = 0; /* the keys work on whichever engine draws */
+    { const cvs = $("#mkCanvas"); cvs.tabIndex = 0;
     cvs.addEventListener("keydown", e => { const v = MK.view; const k = e.key; if (k === "ArrowLeft") v.yaw += 6; else if (k === "ArrowRight") v.yaw -= 6; else if (k === "ArrowUp") v.pitch = clamp(v.pitch + 5, -89, 89); else if (k === "ArrowDown") v.pitch = clamp(v.pitch - 5, -89, 89); else if (k === "+" || k === "=") v.dist = Math.max(40, v.dist / 1.15); else if (k === "-") v.dist = Math.min(6000, v.dist * 1.15); else if (k === "PageDown" || k === "PageUp") { e.preventDefault(); mkStep(k === "PageDown" ? 1 : -1); return; } else return; e.preventDefault(); MK.goal = null; MK.dirty = true; }); }
     if (window.ResizeObserver) new ResizeObserver(() => { MK.dirty = true; }).observe(st);
   })();
@@ -564,9 +580,8 @@
   $("#mkPrev").addEventListener("click", () => mkStep(-1)); $("#mkNext").addEventListener("click", () => mkStep(1));
   $("#mkSearch").addEventListener("input", e => { ui.mkQ = e.target.value; renderMkProducts(); $("#mkProducts").parentElement.scrollTop = 0; });
   $("#mkSearch").addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); const t = $("#mkProducts .mkt"); if (t && t.dataset.prod !== project.mock.product) mockSet(t.dataset.prod); });
-  $("#mkProducts").parentElement.addEventListener("scroll", () => mkThumbsKick(200), { passive: true });
   $("#mkOptReset").addEventListener("click", () => { const pr = mkProd(); project.mock.opts[pr[0]] = {}; delete project.mock.assign[pr[0]]; MK.slotSel = 0; mkAnimInit(false); mockBuild(true); autosave(); toast("Réglages de « " + pr[1] + " » remis comme au départ"); });
-  { const tg = $("#mkSideToggle"), pg = $("#page-maquettes"), set = off => { pg.classList.toggle("mk-wide", off); tg.setAttribute("aria-pressed", String(!off)); tg.title = off ? "Afficher le panneau des produits et des réglages" : "Masquer le panneau des produits et des réglages"; tg.setAttribute("aria-label", tg.title); lsSet("layrys-mkside", off ? "off" : "on"); MK.dirty = true; if (!off) mkThumbsKick(); };
+  { const tg = $("#mkSideToggle"), pg = $("#page-maquettes"), set = off => { pg.classList.toggle("mk-wide", off); tg.setAttribute("aria-pressed", String(!off)); tg.title = off ? "Afficher le panneau des produits et des réglages" : "Masquer le panneau des produits et des réglages"; tg.setAttribute("aria-label", tg.title); lsSet("layrys-mkside", off ? "off" : "on"); MK.dirty = true; };
     tg.addEventListener("click", () => set(!pg.classList.contains("mk-wide"))); set(lsGet("layrys-mkside") === "off"); }
   mkMode(lsGet("layrys-mkmode") === "set" ? "set" : "prod");
 
@@ -601,7 +616,7 @@
   $("#stFull").addEventListener("click", () => fsToggle($("#stPanel"), $("#stFull")));
   $("#mkFull").addEventListener("click", () => fsToggle($("#mkStage"), $("#mkFull")));
   $("#stageFull").addEventListener("click", () => fsToggle($("#bench"), $("#stageFull")));
-  window.Layrys.fs = FS; window.Layrys.mkThumb = mkThumb;
+  window.Layrys.fs = FS; window.Layrys.lab = { MockScenes, Mock3T, Moves: () => Moves, mockGeometry, mockBuild, mkLight, core: () => CORE, get Video() { return Video; } }; /* used by the automatic checks */ 
   /* drawer of the Atelier: illustrations or cards of the set, can be folded to give the card more room */
   function dockTab(t) { ui.dock = t; for (const b of $$("#dockTabs [data-dock]")) b.setAttribute("aria-pressed", String(b.dataset.dock === t)); for (const p of $$("#atelierDock [data-dockpane]")) p.hidden = p.dataset.dockpane !== t; }
   function dockFold(min) { const d = $("#atelierDock"), b = $("#dockToggle"); d.classList.toggle("is-min", min); b.setAttribute("aria-expanded", String(!min)); b.setAttribute("aria-label", min ? "Déplier le tiroir" : "Replier le tiroir"); b.title = min ? "Déplier le tiroir" : "Replier le tiroir"; lsSet("layrys-dock", min ? "min" : "open"); }
