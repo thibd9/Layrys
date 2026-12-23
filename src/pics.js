@@ -12,7 +12,17 @@
   function paint(src) { const f = src && src._make; if (!f) return; src._make = null; const c = f(); if (src.width !== c.width || src.height !== c.height) { src.width = c.width; src.height = c.height; } src.getContext("2d").drawImage(c, 0, 0); }
   const blobUrl = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
   /* a picture element for a file, without holding the page: nothing is decoded until something shows it */
-  function pictureOf(blob) {
+  function pictureOf(blob) { return /svg/.test(blob.type || "") ? svgSheet(blob).then(plainPicture) : plainPicture(blob); }
+  /* a drawing without a size of its own cannot be read by the graphics engine: it is drawn once, 2000 px on its long side, and becomes an ordinary picture */
+  async function svgSheet(blob) {
+    const d = new DOMParser().parseFromString(await blob.text(), "image/svg+xml"), r = d.documentElement; if (!r || r.nodeName.toLowerCase() !== "svg") throw new Error("dessin illisible");
+    const vb = (r.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number), ok = vb.length === 4 && vb[2] > 0 && vb[3] > 0, num = a => { const v = r.getAttribute(a) || ""; return /%\s*$/.test(v) ? 0 : parseFloat(v) || 0; };
+    let w = num("width"), h = num("height"); if (ok) { if (!w && !h) { w = vb[2]; h = vb[3]; } else if (!w) w = h * vb[2] / vb[3]; else if (!h) h = w * vb[3] / vb[2]; } if (!(w > 0 && h > 0)) { w = 630; h = 880; } if (!ok) r.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const k = 2000 / Math.max(w, h), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); r.setAttribute("width", W); r.setAttribute("height", H); if (!r.getAttribute("xmlns")) r.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const im = await plainPicture(new Blob([new XMLSerializer().serializeToString(d)], { type: "image/svg+xml" })); const c = document.createElement("canvas"); c.width = W; c.height = H; c.getContext("2d").drawImage(im, 0, 0, W, H);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("dessin illisible")), "image/png"));
+  }
+  function plainPicture(blob) {
     return new Promise((res, rej) => { const im = new Image(); im.decoding = "async"; BLOBS.set(im, blob); let again = false; im.onload = () => res(im);
       im.onerror = () => { if (again) return rej(new Error("image illisible")); again = true; blobUrl(blob).then(u => { im.src = u; }, rej); }; im.src = URL.createObjectURL(blob); });
   }

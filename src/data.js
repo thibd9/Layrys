@@ -1,11 +1,13 @@
   /* ================= Reference data ================= */
+  /* a booster always holds twelve cards, whatever the format */
+  const PACK_CARDS = 12;
   /* the formats the studio prints, and no others */
   const FORMATS = [
-    { id:"tcg", game:"TCG / Poker", pub:"Format standard", w:63, h:88, r:3, group:"std", pack:{ cards:10, packs:36, note:"format standard des cartes à collectionner ; la composition des boosters se règle dans Série" }, finishes:[] },
-    { id:"jp", game:"Japonais", pub:"Petit format", w:59, h:86, r:2.5, group:"std", pack:{ cards:5, packs:30, note:"petit format japonais" }, finishes:[] },
-    { id:"bridge", game:"Bridge", pub:"Format étroit", w:56, h:87, r:3, group:"other", pack:{ cards:52, packs:12, note:"format étroit" }, finishes:[] },
-    { id:"tarot", game:"Tarot", pub:"Grand format", w:70, h:120, r:4, group:"other", pack:{ cards:78, packs:6, note:"grand format, tarots et oracles" }, finishes:[] },
-    { id:"square", game:"Carré", pub:"Format carré", w:70, h:70, r:5, group:"other", pack:{ cards:1, packs:1, note:"cartes carrées" }, finishes:[] },
+    { id:"tcg", game:"TCG / Poker", pub:"Format standard", w:63, h:88, r:3, group:"std", pack:{ cards:PACK_CARDS, packs:36, note:"format standard des cartes à collectionner ; la composition des boosters se règle dans Série" }, finishes:[] },
+    { id:"jp", game:"Japonais", pub:"Petit format", w:59, h:86, r:2.5, group:"std", pack:{ cards:PACK_CARDS, packs:30, note:"petit format japonais" }, finishes:[] },
+    { id:"bridge", game:"Bridge", pub:"Format étroit", w:56, h:87, r:3, group:"other", pack:{ cards:PACK_CARDS, packs:12, note:"format étroit" }, finishes:[] },
+    { id:"tarot", game:"Tarot", pub:"Grand format", w:70, h:120, r:4, group:"other", pack:{ cards:PACK_CARDS, packs:6, note:"grand format, tarots et oracles" }, finishes:[] },
+    { id:"square", game:"Carré", pub:"Format carré", w:70, h:70, r:5, group:"other", pack:{ cards:PACK_CARDS, packs:1, note:"cartes carrées" }, finishes:[] },
   ];
   /* a project saved with a format that is no longer offered opens in the nearest one */
   const FORMAT_OLD = { safir:"tcg", yugioh:"jp", rushduel:"jp", vanguard:"jp", buddyfight:"jp", skat:"jp", dixit:"tarot", jumbo:"tarot" };
@@ -100,6 +102,12 @@
     ["TAG slab size compared with PSA, BGS and CSG (TAG Grading)", "https://help.taggrading.com/en/articles/6747763-how-do-tag-slabs-compare-in-size-to-psa-bgs-and-csg"],
     ["PSA holder for thick cards, 2023 (PSA)", "https://www.psacard.com/articles/articleview/10838/"],
     ["Four-screw acrylic card frame 94 x 130 x 12 mm (retail listing)", "https://www.amazon.com/dp/B0GRMSS2N5"],
+    ["1/4 in bevelled acrylic card holder, 3 x 5 in (BCW)", "https://www.bcwsupplies.com/quarter-inch-acrylic-card-holder"],
+    ["1/2 in bevelled acrylic card holder, 3-1/2 x 5-13/16 in (BCW)", "https://www.bcwsupplies.com/half-inch-acrylic-card-holder"],
+    ["Clear PVC and its blue or purple cast (U.S. Plastic)", "https://www.usplastic.com/knowledgebase/article.aspx?contentkey=961"],
+    ["Edges of acrylic and of glass compared (Acrylite)", "https://www.acrylite.co/resources/knowledge-base/article/advantages"],
+    ["Acrylic sheet: index, light passed, haze (Plaskolite)", "https://plaskolite.com/docs/default-source/pds/pds204_opx_clear.pdf"],
+    ["Polystyrene sheet: index, light passed, haze (Plaskolite)", "https://plaskolite.com/docs/default-source/pds/pds423_psk_gp_polystyrene_eu.pdf"],
     ["Lucite UV 1 inch screwdown (Ultra PRO)", "https://ultrapro.com/products/lucite-uv-1-inch-screwdown"],
     ["Booster pack dimensions, measured (Elite Fourum)", "https://www.elitefourum.com/t/booster-pack-dimensions-english-japanese-modern-and-vint/33894"],
     ["Single booster pack display case, inner size (AcryShield)", "https://acryshield.com.au/products/single-pokemon-booster-pack-display-case"],

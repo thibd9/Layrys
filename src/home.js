@@ -89,7 +89,7 @@
       `<g stroke="currentColor" stroke-width=".3" fill="none"><path d="M${x0} ${yd}H${x0 + d.w}M${x0} ${yd - 1.6}v3.2M${x0 + d.w} ${yd - 1.6}v3.2M${xd} ${y0}V${y0 + d.h}M${xd - 1.6} ${y0}h3.2M${xd - 1.6} ${y0 + d.h}h3.2"/></g>` +
       `<text x="${x0 + d.w / 2}" y="${yd + 5.2}" text-anchor="middle">${n(d.w)} mm</text><text x="${xd + 2.4}" y="${y0 + d.h / 2}" text-anchor="middle" transform="rotate(90 ${xd + 2.4} ${y0 + d.h / 2})">${n(d.h)} mm</text></svg>`;
     $("#fmtName").textContent = project.formatId === "custom" ? "Format personnalisé" : fmt().game;
-    $("#fmtFacts").innerHTML = [["Format fini", `${n(d.w)} × ${n(d.h)} mm`], ["Avec fond perdu", `${n(d.w + 2 * b)} × ${n(d.h + 2 * b)} mm`], ["Zone sûre", `${n(d.w - 2 * sf)} × ${n(d.h - 2 * sf)} mm`], ["Coins arrondis", `rayon ${n(r)} mm`], ["Image à préparer", `${px(d.w + 2 * b)} × ${px(d.h + 2 * b)} px`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    $("#fmtFacts").innerHTML = [["Format fini", `${n(d.w)} × ${n(d.h)} mm`], ["Avec fond perdu", `${n(d.w + 2 * b)} × ${n(d.h + 2 * b)} mm`], ["Zone de sécurité", `${n(d.w - 2 * sf)} × ${n(d.h - 2 * sf)} mm`], ["Coins arrondis", `rayon ${n(r)} mm`], ["Image à préparer", `${px(d.w + 2 * b)} × ${px(d.h + 2 * b)} px`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     
   }
   /* Illustration: the other face beside the one being worked on */
@@ -128,3 +128,8 @@
       sd.addEventListener("click", () => setDk(!dk)); setDk(dk); }
     setInterval(splitDraw, 500); fmtViz(); if (ui.page === "image") splitSet(ui.split);
   }
+  /* titles in order for a screen reader: the first level of a page is its h2, even where the design uses a smaller title */
+  for (const pg of $$(".page")) { let two = false; for (const h of pg.querySelectorAll("h2, h3")) { if (h.tagName === "H2") two = true; else if (!two) h.setAttribute("aria-level", "2"); } }
+  /* without a mouse, the hints speak of fingers */
+  if (window.matchMedia && matchMedia("(hover: none)").matches) for (const el of $$(".fx-hint")) el.textContent = "Touche une finition pour la poser sur la carte.";
+  if (window.matchMedia && matchMedia("(hover: none)").matches) for (const el of $$("#page-image p.note")) el.textContent = el.textContent.replace("Molette : sa taille. Flèches du clavier : réglage fin.", "Le curseur règle sa taille.");

@@ -10,7 +10,7 @@ ${inner}
   const fmtMM = v => (Math.round(v * 100) / 100).toString().replace(".", ",");
   function legend(x, y) {
     const row = (dy, col, dash, txt) => `<line x1="${x}" y1="${y + dy}" x2="${x + 10}" y2="${y + dy}" stroke="${col}" stroke-width="0.35"${dash ? ` stroke-dasharray="${dash}"` : ""}/><text x="${x + 12}" y="${y + dy + 1.1}" font-size="3" fill="${DL.label}">${txt}</text>`;
-    return `<g>${row(0, DL.cut, "", "Coupe : le bord de la pièce finie")}${row(5, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(10, DL.safe, "1.6 1.2", "Zone sûre : textes et éléments importants à l'intérieur")}${row(15, DL.fold, "2 1", "Pli / rainage")}</g>`;
+    return `<g>${row(0, DL.cut, "", "Coupe : le bord de la pièce finie")}${row(5, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(10, DL.safe, "1.6 1.2", "Zone de sécurité : textes et éléments importants")}${row(15, DL.fold, "2 1", "Pli / rainage")}</g>`;
   }
   function dimLabel(x1, y1, x2, y2, txt) {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const vert = Math.abs(x2 - x1) < 0.01;
@@ -28,9 +28,9 @@ ${inner}
     g += guidesSvg(g0, { r, safe, px: !!opts.screen });
     const dy = M - 12, dx = M - 12;
     g += dimLabel(ox, dy, ox + W, dy, `${fmtMM(W)} mm`) + dimLabel(dx, oy, dx, oy + H, `${fmtMM(H)} mm`);
-    g += `<text x="${M}" y="${oy + H + bleed + 36.5}" font-size="2.6" fill="${DL.label}">Fond perdu ${fmtMM(bleed)} mm · zone sûre ${fmtMM(safe)} mm · angles r = ${fmtMM(r)} mm</text>`;
+    g += `<text x="${M}" y="${oy + H + bleed + 36.5}" font-size="2.6" fill="${DL.label}">Fond perdu ${fmtMM(bleed)} mm · zone de sécurité ${fmtMM(safe)} mm · angles r = ${fmtMM(r)} mm</text>`;
     const ly = oy + H + bleed + 14, row = (i, col, dash, txt) => `<line x1="${M}" y1="${ly + i * 5}" x2="${M + 10}" y2="${ly + i * 5}" stroke="${col}" stroke-width="0.35"${dash ? ` stroke-dasharray="${dash}"` : ""}/><text x="${M + 12}" y="${ly + i * 5 + 1.1}" font-size="3" fill="${DL.label}">${txt}</text>`;
-    g += `<g>${row(0, DL.cut, "", "Coupe : le bord de la carte finie, angles arrondis")}${row(1, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(2, DL.safe, "1.6 1.2", "Zone sûre : textes et éléments importants à l'intérieur")}<path d="M${M} ${ly + 13.5}v3M${M + 1.5} ${ly + 15}h3.5" fill="none" stroke="${DL.cut}" stroke-width="0.25"/><text x="${M + 12}" y="${ly + 16.1}" font-size="3" fill="${DL.label}">Traits de coupe et repères de centrage, hors du visuel</text></g>`;
+    g += `<g>${row(0, DL.cut, "", "Coupe : le bord de la carte finie, angles arrondis")}${row(1, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(2, DL.safe, "1.6 1.2", "Zone de sécurité : textes et éléments importants")}<path d="M${M} ${ly + 13.5}v3M${M + 1.5} ${ly + 15}h3.5" fill="none" stroke="${DL.cut}" stroke-width="0.25"/><text x="${M + 12}" y="${ly + 16.1}" font-size="3" fill="${DL.label}">Traits de coupe et repères de centrage, hors du visuel</text></g>`;
     return { svg: svgDoc(wmm, hmm, g, `Plan de découpe carte ${fmtMM(W)} × ${fmtMM(H)} mm`), wmm, hmm, panels: [{ name: "recto", x: M, y: M, w: W + 2 * bleed, h: H + 2 * bleed }] };
   }
   /* --- booster: flow-wrap pouch, flat film: half back | front | half back | fin seal; crimps top and bottom --- */

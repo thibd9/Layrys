@@ -11,7 +11,7 @@ if m:
     d = m.group(1)
     head = head[:m.start()] + '@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {' + d + '}\n}\n:root[data-theme="dark"] {' + d + '}' + head[m.end():]
 body = (src / "body.html").read_text()
-js = "\n".join((src / f).read_text() for f in ["shader.js", "data.js", "assets.js", "engine.js", "pics.js", "mock3d.js", "clear3.js", "mock3t.js", "dielines.js", "pdf.js", "print.js", "app.js", "extras.js", "glare.js", "mockups.js", "thumbs.js", "label.js", "mock_ui.js", "gallery.js", "create.js", "help.js", "stack.js", "moves.js", "video.js", "studio.js", "tour.js", "home.js"])
+js = "\n".join((src / f).read_text() for f in ["shader.js", "data.js", "assets.js", "engine.js", "pics.js", "film.js", "shapes.js", "mock3d.js", "clear3.js", "mock3t.js", "dielines.js", "pdf.js", "print.js", "app.js", "extras.js", "glare.js", "mockups.js", "thumbs.js", "label.js", "mock_ui.js", "gallery.js", "create.js", "help.js", "stack.js", "moves.js", "stagefx.js", "video.js", "studio.js", "undo.js", "tour.js", "home.js"])
 # three.js (MIT, see vendor/THREE-LICENSE) is embedded as it is, in its own script, so the page still works without a network
 three = (root / "vendor" / "three.min.js").read_text()
 assert "</script" not in three

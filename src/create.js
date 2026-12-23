@@ -23,6 +23,7 @@
   function crUi() {
     const d = fmtDims(), mm = v => crNum(v / 100 * d.w) + " mm";
     $("#crBorderOpts").hidden = CR.border === "none"; $("#crGapW").hidden = CR.pos !== "in"; $("#o-cr-bw").value = mm(CR.bw); $("#o-cr-gap").value = mm(CR.gap);
+    { const sr = $("#cr-showRar"), no = !CR.rarity; sr.disabled = no; if (no) { sr.checked = false; CR.showRar = false; } sr.closest("label").title = no ? "Choisis d'abord une rareté" : ""; const n = $("#cr-effect").value.length, o = $("#crEffN"); if (o) { o.textContent = n + " / 320"; o.hidden = n < 240; } }
     $("#crFinNote").hidden = CR.finish === "i-none"; $("#crCutNote").hidden = !(CR.border !== "none" && CR.pos === "edge" && CR.bw / 100 * d.w < 2.5);
   }
   function crList() {
@@ -67,7 +68,7 @@
     txt("Artiste", CR.artist.trim() ? "Illus. " + CR.artist.trim() : "", fy, 1.7, { weight: "600", align: "left" }, 0.5 + fx);
     const parts = []; if (CR.showRar && CR_RAR[CR.rarity]) parts.push(CR_RAR[CR.rarity]); if (CR.showNum) parts.push(pad3(project.cardIndex + 1) + "/" + pad3(project.cards.length));
     txt("Rareté et numéro", parts.join(" · "), fy, 1.7, { weight: "600", align: "right" }, 0.5 - fx);
-    const c = curCard(); if (CR.name.trim() && c.name !== CR.name.trim()) { c.name = CR.name.trim(); changed = true; } if (CR.rarity && c.rarity !== CR.rarity) { c.rarity = CR.rarity; changed = true; }
+    const c = curCard(); if (CR.name.trim() && c.name !== CR.name.trim()) { c.name = CR.name.trim(); changed = true; } if ((c.rarity || "") !== (CR.rarity || "")) { c.rarity = CR.rarity || ""; changed = true; }
     if (changed) { refreshLayers(); syncInspector(); invalidateThumbs(); updateCardNav(); ui.dirty = true; if (!ui.crLive) commit(); crList(); }
     crUi(); if (loud === 2) toast("Textes replacés à leur position d'origine"); else if (moved && changed) shimmer();
   }

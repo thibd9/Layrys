@@ -57,7 +57,7 @@
     edge: "", coatKind: "gloss", coat: 60, grain: 50, grainV: 60, grainT: 0, grainTV: 0, grainFront: true, grainBack: true,
     print: { bleed: 3, safe: 3, dpi: 300, core: "black core" },
     protect: { mode: "none", sleeveFinish: "clear", sleeveTint: "transparent", grade: "10", mention: "GEM MINT", title: "2026 LAYRIS", binderColor: "#1c1f29" },
-    pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 36, cards: 10, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
+    pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 36, cards: PACK_CARDS, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
     dieline: { kind: "card", boxW: 135, boxH: 122, boxD: 74, showArt: true },
     backStyle: { style: "official", c1: "#1c2f6b", c2: "#e8b44a", text: "", v: 2, ...BACK_OPT },
     support: "booster", variants: { booster: "metal", display: "24", sleeve: "clair", onetouch: "cristal", single: "sombre", fan: "3", stack: "blanc", frame: "noir", table: "bois" },
@@ -243,7 +243,7 @@
     else if (layer.kind === "frame") setGen(layer, "frame|" + J(layer.frame), () => frameCanvas(layer.frame, ca));
     else if (layer.kind === "bg") setGen(layer, "bg|" + J(layer.bg), () => bgCanvas(layer.bg, ca));
     else if (layer.kind === "badge") setGen(layer, "badge|" + genEpoch + "|" + J(layer.badge), () => badgeCanvas(layer.badge, ca));
-    else if (layer.kind === "back") { const b = project.backStyle, off = b.style === "official"; const pg = project.grainBack !== false; setGen(layer, "back|" + (pg ? "g|" : "n|") + (off ? "official|" + (backCanvas.img ? 1 : 0) : genEpoch + "|" + J([b.style, b.c1, b.c2, b.text, b.scale, b.frame, b.emblem, b.sub])), () => { const c = backCanvas(b.style, b.c1, b.c2, b.text, ca, b); return pg ? printGrain(c) : c; }); }
+    else if (layer.kind === "back") { const b = project.backStyle, off = b.style === "official"; const pg = project.grainBack !== false; layer.toEdge = !off && b.frame === "none"; /* a pattern without a border runs on, mirrored, in the bleed; a ground is simply continued */ setGen(layer, "back|" + (pg ? "g|" : "n|") + (off ? "official|" + (backCanvas.img ? 1 : 0) : genEpoch + "|" + J([b.style, b.c1, b.c2, b.text, b.scale, b.frame, b.emblem, b.sub])), () => { const c = backCanvas(b.style, b.c1, b.c2, b.text, ca, b); return pg ? printGrain(c) : c; }); }
     else if (layer.kind === "image" && layer.src) { const a = analysisFor(layer.src, layer.fx.blur, layer.lite); if (a !== layer.analysis) { layer.analysis = a; layer.version++; } }
   }
   let regenTimer = null;
@@ -287,11 +287,13 @@
   function picPrune() { if (PIC.size < 14) return; const used = new Set(); for (const s of history.stack) for (const m of s.matchAll(/"pic":(\d+)/g)) used.add(+m[1]); for (const k of [...PIC.keys()]) if (!used.has(k)) PIC.delete(k); }
   function snapshot() {
     const L = l => { SRC.set(l.id, { src: l.src, maskImg: l.maskImg, depthImg: l.depthImg, reliefImg: l.reliefImg, w: l.w, h: l.h }); return { id: l.id, kind: l.kind, name: l.name, x: l.x, y: l.y, scale: l.scale, rot: l.rot, opacity: l.opacity, blend: l.blend, visible: l.visible, adj: { ...l.adj }, fx: { ...l.fx }, picks: l.picks.map(p => [...p]), pickTol: l.pickTol, win: [...l.win], presetId: l.presetId, text: { ...l.text }, frame: { ...l.frame }, bg: { ...l.bg }, badge: { ...l.badge }, maskVersion: l.maskVersion, blur: l.fx.blur, pic: picKey(l) }; };
-    return JSON.stringify({ formatId: project.formatId, custom: { ...project.custom }, edge: project.edge, coatKind: project.coatKind, coat: project.coat, grain: project.grain, grainV: project.grainV, grainT: project.grainT, grainTV: project.grainTV, grainFront: project.grainFront !== false, grainBack: project.grainBack !== false, glare: { ...project.glare }, print: { ...project.print }, backStyle: { ...project.backStyle }, front: { stock: project.front.stock, fill: project.front.fill || "", layers: project.front.layers.map(L) }, back: { stock: project.back.stock, fill: project.back.fill || "", layers: project.back.layers.map(L) } });
+    return JSON.stringify({ formatId: project.formatId, custom: { ...project.custom }, edge: project.edge, coatKind: project.coatKind, coat: project.coat, grain: project.grain, grainV: project.grainV, grainT: project.grainT, grainTV: project.grainTV, grainFront: project.grainFront !== false, grainBack: project.grainBack !== false, glare: { ...project.glare }, core: project.print.core, packs: project.pack.packs, geo: project.cards.filter(c => c !== curCard()).flatMap(c => [c.front, c.back]).flatMap(q => q.layers).filter(l => l.kind === "image").map(l => [l.id, l.x, l.y, l.scale]), backStyle: { ...project.backStyle }, front: { stock: project.front.stock, fill: project.front.fill || "", layers: project.front.layers.map(L) }, back: { stock: project.back.stock, fill: project.back.fill || "", layers: project.back.layers.map(L) } });
   }
   function restore(json) {
-    const d = JSON.parse(json); history.muted = true;
-    project.formatId = d.formatId; Object.assign(project.custom, d.custom); project.edge = d.edge; project.coatKind = d.coatKind; project.coat = d.coat; project.grain = d.grain == null ? 50 : d.grain; grainSet(d); project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; glareSet(d.glare); Object.assign(project.print, d.print); Object.assign(project.backStyle, BACK_OPT, d.backStyle);
+    const d = JSON.parse(json); history.muted = true; const resized = d.formatId !== project.formatId || JSON.stringify(d.custom) !== JSON.stringify(project.custom);
+    try {
+    project.formatId = d.formatId; Object.assign(project.custom, d.custom); project.edge = d.edge; project.coatKind = d.coatKind; project.coat = d.coat; project.grain = d.grain == null ? 50 : d.grain; grainSet(d); project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; glareSet(d.glare); project.print.core = d.core; Object.assign(project.backStyle, BACK_OPT, d.backStyle); if (resized) { project.pack.packs = d.packs; packSync(); }
+    { const at = new Map(d.geo.map(g => [g[0], g])); for (const c of project.cards) { if (c === curCard()) continue; for (const q of [c.front, c.back]) for (const l of q.layers) { const g = at.get(l.id); if (g && (l.x !== g[1] || l.y !== g[2] || l.scale !== g[3])) { [, l.x, l.y, l.scale] = g; stale(c); } } } }
     for (const id of ["front", "back"]) {
       const old = new Map(project[id].layers.map(l => [l.id, l])); project[id].stock = d[id].stock; project[id].fill = d[id].fill || "";
       project[id].layers = d[id].layers.map(s => { const l = old.get(s.id) || Object.assign(newLayer(s.kind, s.name), { id: s.id }); const keep = SRC.get(s.id); Object.assign(l, { kind: s.kind, name: s.name, x: s.x, y: s.y, scale: s.scale, rot: s.rot, opacity: s.opacity, blend: s.blend, visible: s.visible, adj: { ...l.adj, ...s.adj }, fx: { ...base, ...s.fx }, picks: s.picks, pickTol: s.pickTol, win: s.win, presetId: s.presetId, text: s.text, frame: s.frame, bg: s.bg, badge: s.badge });
@@ -301,14 +303,40 @@
         if (keep && keep.maskImg && l.maskImg !== keep.maskImg) { l.maskImg = keep.maskImg; l.maskVersion++; } if (keep && keep.reliefImg && l.reliefImg !== keep.reliefImg) { l.reliefImg = keep.reliefImg; l.reliefVersion = (l.reliefVersion || 0) + 1; }
         if (l.kind !== "image" && !l.src) regen(l); return l; });
     }
-    history.muted = false; syncGlobalsToUI(); applyFormat(); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; if (ui.page === "creation") crSync(); if (ui.page === "image") imgSync();
+    syncGlobalsToUI(); applyFormat(); if (resized) { renderFormats(); for (const c of project.cards) stale(c); mockInvalidate(true); }
+    } finally { history.muted = false; }
+    refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; if (ui.page === "creation") crSync(); if (ui.page === "image") imgSync();
   }
   function commit() { if (history.muted) return; const s = snapshot(); if (history.stack[history.idx] === s) return; history.stack.length = history.idx + 1; history.stack.push(s); if (history.stack.length > 60) history.stack.shift(); history.idx = history.stack.length - 1; picPrune(); updateUndo(); autosave(); onCommit(); }
-  function undo() { if (history.idx <= 0) return; history.idx--; restore(history.stack[history.idx]); updateUndo(); toast("Annulé"); }
-  function redo() { if (history.idx >= history.stack.length - 1) return; history.idx++; restore(history.stack[history.idx]); updateUndo(); toast("Rétabli"); }
-  function updateUndo() { $("#undo").disabled = history.idx <= 0; $("#redo").disabled = history.idx >= history.stack.length - 1; }
+  /* "Annuler" takes back what was done on the page one is looking at: the card on its four pages; on the series, printing, mock-up and studio pages, what these pages change (UNDO, filled in undo.js).
+     So it never changes something out of sight, and the message says what came back */
+  const UNDO = {}, CARD_PAGES = new Set(["format", "image", "atelier", "creation"]);
+  const undoHere = () => CARD_PAGES.has(ui.page) ? history : UNDO[ui.page] || null;
+  function cardChange(a, b) {
+    const A = JSON.parse(a), B = JSON.parse(b), J = JSON.stringify, ne = k => J(A[k]) !== J(B[k]); if (ne("formatId") || ne("custom")) return "format";
+    for (const f of ["front", "back"]) {
+      const P = A[f].layers, Q = B[f].layers, side = f === "back" ? " du verso" : ""; if (P.length !== Q.length) return (P.length < Q.length ? "calque ajouté" : "calque supprimé") + (side && " au verso"); if (P.some((l, i) => l.id !== Q[i].id)) return "ordre des calques" + side;
+      for (let i = 0; i < P.length; i++) { const x = P[i], y = Q[i], d = (...ks) => ks.some(k => J(x[k]) !== J(y[k])); if (d("pic")) return "illustration" + side; if (d("presetId")) return "finition" + side; if (d("x", "y", "scale", "rot")) return (x.kind === "image" ? "cadrage" : "place de l'élément") + side; if (d("text")) return "texte" + side; if (d("frame")) return "cadre" + side; if (d("bg")) return "fond" + side; if (d("adj")) return "réglages de l'image"; if (d("visible")) return "affichage du calque"; if (d("name")) return "nom du calque"; if (d("fx", "picks", "pickTol", "win", "maskVersion")) return "réglages de la finition"; if (d("opacity", "blend", "badge", "blur")) return "réglages du calque"; }
+      if (A[f].stock !== B[f].stock || A[f].fill !== B[f].fill) return "fond de la carte"; }
+    return ne("backStyle") ? "dos de la carte" : ne("glare") ? "reflets blancs" : ne("edge") || ne("coatKind") || ne("coat") || ne("core") ? "carton et vernis" : ne("grain") || ne("grainV") || ne("grainT") || ne("grainTV") || ne("grainFront") || ne("grainBack") ? "texture du carton" : "";
+  }
+  function undoStep(dir) {
+    const h = undoHere(); if (!h) return; if (h !== history) undoMark(); const to = h.idx + dir; if (to < 0 || to >= h.stack.length) return; const a = h.stack[h.idx], b = h.stack[to]; h.idx = to; let what = "";
+    if (h === history) { what = cardChange(dir < 0 ? b : a, dir < 0 ? a : b); restore(b); } else { what = h.name(a, b); h.put(b); h.stack[to] = h.read(); }
+    updateUndo(); autosave(); toast((dir < 0 ? "Annulé" : "Rétabli") + (what ? " : " + what : ""));
+  }
+  const undo = () => undoStep(-1), redo = () => undoStep(1);
+  function updateUndo() { const h = undoHere(); $("#undo").disabled = !h || h.idx <= 0; $("#redo").disabled = !h || h.idx >= h.stack.length - 1; }
+  /* the present state of a page other than the card, kept when it differs from the last one kept */
+  function undoMark(page = ui.page) { clearTimeout(undoMark.t); const h = UNDO[page]; if (!h) return; const s = h.read(), top = h.stack[h.idx]; if (top && h.key(top) === h.key(s)) return; h.stack.length = h.idx + 1; h.stack.push(s); if (h.stack.length > 40) h.stack.shift(); h.idx = h.stack.length - 1; if (page === ui.page) updateUndo(); }
+  /* arriving on a page: its steps are kept as long as nothing changed them from elsewhere */
+  function undoOpen(page, was) { const h = UNDO[page]; if (h) { const s = h.read(); if (!h.stack.length || h.key(h.stack[h.idx]) !== h.key(s)) { h.stack = [s]; h.idx = 0; } } else if (CARD_PAGES.has(page) && !CARD_PAGES.has(was) && history.idx >= 0 && !history.muted) history.stack[history.idx] = snapshot(); updateUndo(); }
+  for (const ev of ["input", "change", "click", "keyup", "pointerup"]) document.addEventListener(ev, () => { if (!UNDO[ui.page]) return; clearTimeout(undoMark.t); undoMark.t = setTimeout(undoMark, 450, ui.page); });
   $("#undo").addEventListener("click", undo); $("#redo").addEventListener("click", redo);
-  document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && $("#maskEditor").hidden && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { if (e.key === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if (e.key === "y" || (e.key === "z" && e.shiftKey)) { e.preventDefault(); redo(); } } });
+  /* where one writes, the keys belong to the text; on a slider, a list or a box they are free */
+  const typing = (el = document.activeElement) => !!el && (el.isContentEditable || el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button|color|file|submit)$/.test(el.type)));
+  const dialogOpen = () => !$("#maskEditor").hidden || !$("#gallery").hidden;
+  document.addEventListener("keydown", e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || dialogOpen() || typing()) return; const k = e.key.toLowerCase(); if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); } });
 
   /* ---- layers list, menu, illustration strip ---- */
   function refreshLayers() {
@@ -346,10 +374,10 @@
       b.append(sh, t, d); b.addEventListener("click", () => selectFormat(f.id)); list.append(b);
     }
     const cu = $("#fmtCustom"); cu.hidden = project.formatId !== "custom"; cu.innerHTML = "";
-    if (project.formatId === "custom") for (const [k, label] of [["w", "Largeur (mm)"], ["h", "Hauteur (mm)"], ["r", "Rayon (mm)"]]) { const lab = document.createElement("label"); lab.className = "field"; lab.textContent = label; const inp = document.createElement("input"); inp.type = "number"; inp.step = "0.5"; inp.min = "5"; inp.max = "400"; inp.value = project.custom[k]; inp.addEventListener("change", () => { project.custom[k] = Math.max(2, +inp.value || 2); applyFormat(); commit(); }); lab.append(inp); cu.append(lab); }
+    if (project.formatId === "custom") for (const [k, label] of [["w", "Largeur (mm)"], ["h", "Hauteur (mm)"], ["r", "Rayon (mm)"]]) { const lab = document.createElement("label"); lab.className = "field"; lab.textContent = label; const inp = document.createElement("input"); inp.type = "number"; inp.step = "0.5"; inp.min = "5"; inp.max = "400"; inp.value = project.custom[k]; inp.addEventListener("change", () => { { const v = +inp.value; project.custom[k] = inp.value = clamp(isFinite(v) && inp.value !== "" ? v : project.custom[k], k === "r" ? 0 : 20, k === "r" ? 20 : 400); } applyFormat(); commit(); }); lab.append(inp); cu.append(lab); }
     const f = fmt(); $("#fmtNote").textContent = `${f.game} · ${f.pack.note || ""}`;
   }
-  function selectFormat(id) { project.formatId = id; const f = fmt(); project.pack.packs = f.pack.packs; project.pack.cards = f.pack.cards; $("#packsPerBox").value = f.pack.packs; $("#cardsPerPack").value = f.pack.cards; applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
+  function selectFormat(id) { project.formatId = id; const f = fmt(); project.pack.packs = f.pack.packs; project.pack.cards = f.pack.cards; packSync(); applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
   function applyCardWidth() {
     const d = fmtDims(); const a = d.w / d.h; const bw = bench.clientWidth || 640; const bh = Math.max(170, (bench.clientHeight || 620) - (bw < 620 ? 128 : 96)); /* on a phone the buttons of the stage sit above the card */
     let w = Math.min(bw - (ui.page === "image" ? 128 : 70), bench.classList.contains("is-fs") ? 1600 : (a >= 1 ? 620 : 520), bh * a);
@@ -357,7 +385,11 @@
     const px = Math.max(120, Math.round(w)); card.style.setProperty("--card-w", px + "px"); protect.style.setProperty("--card-w", px + "px");
     const ppm = px / d.w; card.style.setProperty("--thick", Math.max(1.5, 0.33 * ppm).toFixed(2) + "px"); card.style.setProperty("--bleed-px", (project.print.bleed * ppm).toFixed(2) + "px"); drawMarks(ppm);
   }
+  /* after a change of size or of bleed, a picture that covered the card goes on covering it, on every card; the ones placed otherwise stay as they are */
+  let coverGeo = null;
+  function coverKeep() { const d = fmtDims(), was = coverGeo, now = { w: d.w, h: d.h, b: project.print.bleed }; coverGeo = now; if (!was || history.muted || !ui.imgLock || (was.w === now.w && was.h === now.h && was.b === now.b)) return; for (const c of project.cards) for (const q of [c.front, c.back]) for (const l of q.layers) if (l.kind === "image" && l.src && l.h && imgCovers(l, was) && !imgCovers(l)) { imgClamp(l); stale(c); } }
   function applyFormat() {
+    coverKeep();
     const d = fmtDims(); const a = d.w / d.h; const rad = d.r / d.w * 100;
     for (const el of [card, document.documentElement]) el.style.setProperty("--card-aspect", round(a, 4));
     card.style.setProperty("--card-radius", `${round(rad, 2)}% / ${round(rad * a, 2)}%`);
@@ -389,26 +421,42 @@
 
   /* ---- popovers and menus ---- */
   const POPS = [["#helpBtn", "#helpPop"], ["#exportBtn", "#exportMenu"], ["#layerBtn", "#layerMenu"], ["#lookBtn", "#lookPop"], ["#viewsBtn", "#viewsPop"]];
-  function closeMenus(except) { for (const [, p] of POPS) if (p !== except) $(p).hidden = true; }
-  for (const [b, p] of POPS) $(b).addEventListener("click", e => { e.stopPropagation(); const el = $(p); const open = el.hidden; closeMenus(p); el.hidden = !open; if (!el.hidden && p === "#formatPop") $("#fmtFilter").focus(); if (!el.hidden && p === "#lookPop") perfPanel(); });
+  function closeMenus(except) { for (const [b, p] of POPS) if (p !== except) { $(p).hidden = true; $(b).setAttribute("aria-expanded", "false"); } }
+  for (const [b, p] of POPS) { const el = $(b); el.setAttribute("aria-haspopup", "true"); el.setAttribute("aria-controls", p.slice(1)); el.setAttribute("aria-expanded", "false"); }
+  for (const [b, p] of POPS) $(b).addEventListener("click", e => { e.stopPropagation(); const el = $(p); const open = el.hidden; closeMenus(p); el.hidden = !open; $(b).setAttribute("aria-expanded", String(open)); if (!el.hidden && p === "#formatPop") $("#fmtFilter").focus(); if (!el.hidden && p === "#lookPop") perfPanel(); });
   for (const [, p] of POPS) $(p).addEventListener("click", e => e.stopPropagation());
-  document.addEventListener("click", () => closeMenus()); document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenus(); setPicking(0); setBrush(false); $("#captureBox").hidden = true; } });
+  document.addEventListener("click", () => closeMenus()); document.addEventListener("keydown", e => { if (e.key === "Escape") { const o = POPS.find(([, p]) => !$(p).hidden), a = document.activeElement; if (o && (!a || a === document.body || $(o[1]).contains(a))) $(o[0]).focus(); closeMenus(); setPicking(0); setBrush(false); $("#captureBox").hidden = true; } });
   /* an action that creates something answers once to a double click */
   const fastAt = {}; function tooFast(k) { const n = performance.now(); if (n - (fastAt[k] || -1e9) < 450) return true; fastAt[k] = n; return false; }
 
   /* ---- import ---- */
-  function loadFile(file, cb) { if (!file || !file.type.startsWith("image/")) return; pictureOf(file).then(im => cb(im, file.name || "image.png"), () => toast("Cette image n'a pas pu être lue : " + (file.name || ""))); }
+  const isPic = f => !!f && /^image\//.test(f.type || ""), NOT_PIC = "Ce fichier n'est pas une image. Formats acceptés : PNG, JPEG, WebP et SVG.";
+  function loadFile(file, cb, fail) { if (!file) return; if (!isPic(file)) { toast(NOT_PIC); if (fail) fail(); return; } pictureOf(file).then(im => cb(im, file.name || "image.png"), () => { toast("Cette image n'a pas pu être lue : " + (file.name || "")); if (fail) fail(); }); }
   /* an imported image: on Illustration and Cadre it becomes the illustration of the face (the first file; the others wait in the library);
      elsewhere it is added as one more illustration. It never arrives with a finish */
-  function importImages(files) { const doc = curDoc(); const list = [...files].filter(f => f && f.type && f.type.startsWith("image/")); if (!list.length) { if ([...files].length) toast("Ce fichier n'est pas une image. Formats acceptés : PNG, JPEG, WebP."); return; } const replace = ui.page === "image" || ui.page === "creation";
-    list.forEach((f, i) => loadFile(f, (im, name) => { const nm = name.replace(/\.[^.]+$/, "").slice(0, 24); const it = { src: im, name: nm }; ui.imports.unshift(it);
-      if (replace && i > 0) { if (typeof renderLibrary === "function") renderLibrary(); toast("Ajoutée à ta bibliothèque : " + name); return; }
-      if (replace && typeof useImage === "function") useImage(it); else { addImageLayer(doc, im, nm, "i-none"); toast("Illustration ajoutée : " + name); }
-      const d = fmtDims(), dpi = Math.round((im.naturalWidth || im.width) / ((d.w + 2 * project.print.bleed) / 25.4)); if (dpi < 200) toast("Image petite : " + dpi + " dpi à l'impression, elle risque d'être floue. Vise 300 dpi."); })); }
+  async function importImages(files) {
+    const doc = curDoc(), all = [...files].filter(Boolean), list = all.filter(isPic), bad = all.filter(f => !isPic(f)).map(f => f.name || "fichier");
+    if (!list.length) { if (all.length) toast(NOT_PIC); return; }
+    const replace = ui.page === "image" || ui.page === "creation"; let first = "", more = 0, low = 0;
+    for (const f of list) {
+      let im; try { im = await pictureOf(f); } catch (e) { bad.push(f.name || "image"); continue; }
+      const nm = (f.name || "image.png").replace(/\.[^.]+$/, "").slice(0, 24), it = { src: im, name: nm }; ui.imports.unshift(it);
+      if (replace && first) { more++; continue; }
+      if (replace) useImage(it); else addImageLayer(doc, im, nm, "i-none");
+      if (first) more++; else first = nm;
+      const d = fmtDims(), dpi = Math.round((im.naturalWidth || im.width) / ((d.w + 2 * project.print.bleed) / 25.4)); if (dpi < 200) low = low ? Math.min(low, dpi) : dpi;
+    }
+    if (more && replace) renderLib();
+    /* one message for the whole drop: what arrived, what is too small, what could not be read */
+    const say = []; if (more) say.push(replace ? `« ${first} » est l'illustration, ${more > 1 ? `les ${more} autres sont` : "l'autre est"} dans ta bibliothèque.` : `${more + 1} illustrations ajoutées.`); else if (first && (!replace || bad.length) && !low) say.push(`Illustration ajoutée : ${first}.`);
+    if (low) say.push(`Image petite : ${low} dpi à l'impression, elle risque d'être floue. Vise 300 dpi.`);
+    if (bad.length) say.push(`${bad.length > 1 ? "Ces fichiers n'ont pas pu être lus" : "Cette image n'a pas pu être lue"} : ${bad.slice(0, 3).join(", ")}${bad.length > 3 ? ` et ${bad.length - 3} de plus` : ""}.`);
+    if (say.length) toast(say.join(" "));
+  }
   $("#file").addEventListener("change", e => { importImages(e.target.files); e.target.value = ""; });
-  $("#maskfile").addEventListener("change", e => loadFile(e.target.files[0], im => { const l = sel(); if (!l) return; l.maskImg = im; l.maskVersion++; l.fx.mask = 4; l.fx.zoneUser = 1; syncInspector(); refreshLayers(); commit(); }));
-  $("#depthfile").addEventListener("change", e => loadFile(e.target.files[0], im => { const l = sel(); if (!l) return; l.depthImg = im; l.depthVersion++; l.fx.depthSrc = 4; syncInspector(); }));
-  $("#backfile").addEventListener("change", e => loadFile(e.target.files[0], im => { addImageLayer(project.back, im, "Dos importé", "i-none"); if (ui.face !== "back") setFace("back"); }));
+  $("#maskfile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; loadFile(f, im => { const l = sel(); if (!l) return; l.maskImg = im; l.maskVersion++; l.fx.mask = 4; l.fx.zoneUser = 1; syncInspector(); refreshLayers(); commit(); }); });
+  $("#depthfile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; loadFile(f, im => { const l = sel(); if (!l) return; l.depthImg = im; l.depthVersion++; l.fx.depthSrc = 4; ui.dirty = true; syncInspector(); commit(); }); });
+  $("#backfile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; loadFile(f, im => { addImageLayer(project.back, im, "Dos importé", "i-none"); if (ui.face !== "back") setFace("back"); }); });
   document.addEventListener("paste", e => { if (ui.page !== "atelier" || /input|textarea/i.test(document.activeElement?.tagName || "")) return; const items = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith("image/")); if (items.length) importImages(items.map(i => i.getAsFile())); });
   /* only files that come from outside the page are imported: an image of the interface (mockup, finish thumbnail, contact sheet) must never become a layer */
   let pageDrag = false;
@@ -417,7 +465,10 @@
   const hasFiles = e => !!e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
   bench.addEventListener("dragover", e => { if (pageDrag || !hasFiles(e)) return; e.preventDefault(); bench.classList.add("dropping"); });
   bench.addEventListener("dragleave", () => bench.classList.remove("dropping"));
-  bench.addEventListener("drop", e => { e.preventDefault(); bench.classList.remove("dropping"); const own = pageDrag; pageDrag = false; if (own) return; importImages([...e.dataTransfer.files].filter(f => f.type.startsWith("image/"))); });
+  bench.addEventListener("drop", e => { e.preventDefault(); bench.classList.remove("dropping"); const own = pageDrag; pageDrag = false; e.stopPropagation(); if (own) return; importImages(e.dataTransfer.files); });
+  /* a file dropped beside the card is never opened by the browser in place of the app: it is imported where the page has a use for it */
+  document.addEventListener("dragover", e => { if (!pageDrag && hasFiles(e)) e.preventDefault(); });
+  document.addEventListener("drop", e => { if (pageDrag || !hasFiles(e) || e.defaultPrevented) { pageDrag = false; return; } e.preventDefault(); const fs = e.dataTransfer.files; if (!fs.length) return; if (ui.page === "serie") cardsFromFiles(fs); else if (ui.page === "image" || ui.page === "atelier" || ui.page === "creation" || !$("#gallery").hidden) importImages(fs); else toast([...fs].some(isPic) ? "Pour importer une image, ouvre Illustration ou Série, puis dépose-la." : NOT_PIC); });
   /* a finish layer: a copy of the illustration that shows only its zone, so several processes can be stacked on the same image */
   function addFinishLayer() {
     const doc = selDoc(); const cur = sel(); const base = (cur && cur.kind === "image" && cur.src) ? cur : [...doc.layers].reverse().find(l => l.kind === "image" && l.src && l.visible); if (!base) { toast("Ajoute d'abord une illustration"); return; }
@@ -466,8 +517,8 @@
   }
 
   /* ---- inspector ---- */
-  const PCT = v => Math.round(v * 100) + "%";
-  const NUM = { imgRelief: [100, PCT], blur: [1, v => v + " px"], detail: [100, PCT], cavity: [100, PCT], bump: [100, PCT], angle: [1, v => Math.round(v) + "°"], depth: [100, PCT], relief: [100, PCT], foil: [100, PCT], sat: [100, PCT], bands: [100, v => v.toFixed(2)], sparkle: [100, PCT], edgeFoil: [100, PCT], ink: [100, PCT], glare: [100, PCT], specPow: [1, v => String(Math.round(v))], lightZ: [100, v => v.toFixed(2)], warm: [100, v => (v > 0 ? "chaud " : v < 0 ? "froid " : "neutre ") + Math.abs(Math.round(v * 100)) + "%"], maskThr: [100, PCT], maskSoft: [100, PCT], maskEdge: [100, PCT], maskShift: [100, v => (v > 0 ? "+" : "") + Math.round(v * 100) + "%"], maskGrow: [100, v => (v > 0 ? "+" : "") + Math.round(v * 100) + "%"], accentAmt: [100, PCT], accentRelief: [100, PCT] };
+  const PCT = v => Math.round(v * 100) + " %";
+  const NUM = { imgRelief: [100, PCT], blur: [1, v => v + " px"], detail: [100, PCT], cavity: [100, PCT], bump: [100, PCT], angle: [1, v => Math.round(v) + "°"], depth: [100, PCT], relief: [100, PCT], foil: [100, PCT], sat: [100, PCT], bands: [100, v => v.toFixed(2).replace(".", ",")], sparkle: [100, PCT], edgeFoil: [100, PCT], ink: [100, PCT], glare: [100, PCT], specPow: [1, v => String(Math.round(v))], lightZ: [100, v => v.toFixed(2).replace(".", ",")], warm: [100, v => (v > 0 ? "chaud " : v < 0 ? "froid " : "neutre ") + Math.abs(Math.round(v * 100)) + " %"], maskThr: [100, PCT], maskSoft: [100, PCT], maskEdge: [100, PCT], maskShift: [100, v => (v > 0 ? "+" : "") + Math.round(v * 100) + " %"], maskGrow: [100, v => (v > 0 ? "+" : "") + Math.round(v * 100) + " %"], accentAmt: [100, PCT], accentRelief: [100, PCT] };
   const SELS = [["reliefSrc", "reliefSrc"], ["pattern", "pattern"], ["depthSrc", "depthSrc"], ["blend", "blend"], ["palette", "palette"], ["accentType", "accentType"]];
   function syncInspector() {
     { const rz = $("#reliefZone"), L0 = sel(); if (rz && L0) rz.value = String(L0.fx.reliefZone || 0); }
@@ -479,22 +530,22 @@
     const p = PRESET_BY_ID[l.presetId]; $("#fxTitle").textContent = p ? p.label : "—"; $("#fxSub").textContent = p ? (CAT_LABEL[p.cat] + (p.sub ? " · " + p.sub : "")) : ""; $("#fxNote").textContent = p ? p.note || "" : ""; $("#fxDot").className = "proc-dot " + (p && p.id !== "i-none" ? p.cat : "");
     $("#layerName").value = l.name; $("#layerKind").textContent = KIND_LABEL[l.kind]; $("#layerVisible").checked = l.visible; $("#layerBlend").value = l.blend;
     $("#layerOpacity").value = Math.round(l.opacity * 100); $("#o-layerOpacity").value = PCT(l.opacity);
-    $("#layerX").value = Math.round(l.x * 100); $("#o-layerX").value = Math.round(l.x * 100) + "%"; $("#layerY").value = Math.round(l.y * 100); $("#o-layerY").value = Math.round(l.y * 100) + "%";
-    $("#layerScale").value = Math.round(l.scale * 100); $("#o-layerScale").value = Math.round(l.scale * 100) + "%"; $("#layerRot").value = Math.round(l.rot); $("#o-layerRot").value = Math.round(l.rot) + "°";
-    if (l.kind === "text") { $("#edText").hidden = false; const t = l.text; $("#txtText").value = t.text; $("#txtFont").value = t.font; $("#txtWeight").value = t.weight; $("#txtSize").value = t.size; $("#o-txtSize").value = t.size + "%"; $("#txtSpacing").value = t.spacing; $("#o-txtSpacing").value = t.spacing; $("#txtColor").value = t.color; $("#txtStroke").value = t.stroke; $("#txtStrokeW").value = t.strokeW; $("#o-txtStrokeW").value = t.strokeW; $("#txtAlign").value = t.align; $("#txtUpper").checked = t.upper; $("#txtShadow").checked = t.shadow; }
-    if (l.kind === "frame") { $("#edFrame").hidden = false; const f = l.frame; $("#frStyle").value = f.style; $("#frColor").value = f.color; $("#frPanel").value = f.panel; $("#frWidth").value = f.width; $("#o-frWidth").value = f.width + "%"; $("#frPanelA").value = Math.round(f.panelA * 100); $("#o-frPanelA").value = PCT(f.panelA); }
+    $("#layerX").value = Math.round(l.x * 100); $("#o-layerX").value = Math.round(l.x * 100) + " %"; $("#layerY").value = Math.round(l.y * 100); $("#o-layerY").value = Math.round(l.y * 100) + " %";
+    $("#layerScale").value = Math.round(l.scale * 100); $("#o-layerScale").value = Math.round(l.scale * 100) + " %"; $("#layerRot").value = Math.round(l.rot); $("#o-layerRot").value = Math.round(l.rot) + "°";
+    if (l.kind === "text") { $("#edText").hidden = false; const t = l.text; $("#txtText").value = t.text; $("#txtFont").value = t.font; $("#txtWeight").value = t.weight; $("#txtSize").value = t.size; $("#o-txtSize").value = t.size + " %"; $("#txtSpacing").value = t.spacing; $("#o-txtSpacing").value = t.spacing; $("#txtColor").value = t.color; $("#txtStroke").value = t.stroke; $("#txtStrokeW").value = t.strokeW; $("#o-txtStrokeW").value = t.strokeW; $("#txtAlign").value = t.align; $("#txtUpper").checked = t.upper; $("#txtShadow").checked = t.shadow; }
+    if (l.kind === "frame") { $("#edFrame").hidden = false; const f = l.frame; $("#frStyle").value = f.style; $("#frColor").value = f.color; $("#frPanel").value = f.panel; $("#frWidth").value = f.width; $("#o-frWidth").value = f.width + " %"; $("#frPanelA").value = Math.round(f.panelA * 100); $("#o-frPanelA").value = PCT(f.panelA); }
     if (l.kind === "bg") { $("#edBg").hidden = false; const b = l.bg; $("#bgType").value = b.type; $("#bgC1").value = b.c1; $("#bgC2").value = b.c2; $("#bgAngle").value = b.angle; $("#o-bgAngle").value = b.angle + "°"; }
     if (l.kind === "badge") { $("#edBadge").hidden = false; const b = l.badge; $("#bdShape").value = b.shape; $("#bdText").value = b.text; $("#bdColor").value = b.color; $("#bdTextColor").value = b.textColor; }
     const m = l.fx;
     for (const [k, [mul, f]] of Object.entries(NUM)) { $("#" + k).value = m[k] * mul; $("#o-" + k).value = f(m[k]); }
     mainSync(l);
-    const bs = ui.baseScale || m.scale || 1; $("#scale").value = Math.round(100 * m.scale / bs); $("#o-scale").value = "×" + (m.scale / bs).toFixed(2);
+    const bs = ui.baseScale || m.scale || 1; $("#scale").value = Math.round(100 * m.scale / bs); $("#o-scale").value = "× " + (m.scale / bs).toFixed(2).replace(".", ",");
     for (const [id, key] of SELS) $("#" + id).value = m[key]; $("#tint").value = m.tint;
     $("#flatOnly").checked = !!m.flatOnly; $("#accent").checked = !!m.accent; $("#accentInvert").checked = !!m.accentInvert; $("#accentWithin").checked = !!m.accentWithin;
     $("#depthRow").hidden = m.depthSrc !== 4;
     $("#winRow").hidden = !(m.mask === 1 || m.mask === 2); $("#thrRow").hidden = ![5, 6, 7, 9, 10, 11, 12, 13].includes(m.mask); $("#pickRow").hidden = !(m.mask === 8 || (m.accent && m.accentMask === 8)); $("#brushRow").hidden = m.mask !== 4; maskBarSync();
     for (const [i, id] of ["wt", "wr", "wb", "wl"].entries()) { $("#" + id).value = l.win[i] * 100; $("#o-" + id).value = Math.round(l.win[i] * 100) + "%"; }
-    $("#pickTol").value = Math.round(l.pickTol * 100); $("#o-pickTol").value = Math.round(l.pickTol * 100) + "%"; renderSwatches();
+    $("#pickTol").value = Math.round(l.pickTol * 100); $("#o-pickTol").value = Math.round(l.pickTol * 100) + " %"; renderSwatches();
     for (const b of $$("#zones [data-mask]")) b.setAttribute("aria-pressed", String(+b.dataset.mask === m.mask)); $("#brushBtn").setAttribute("aria-pressed", String(m.mask === 4)); $("#invertChip").setAttribute("aria-pressed", String(!!m.maskInvert));
     for (const b of $$("#accentZones [data-amask]")) b.setAttribute("aria-pressed", String(+b.dataset.amask === m.accentMask));
     renderAccentQuick(); renderEffects();
@@ -507,15 +558,15 @@
   for (const k of Object.keys(NUM)) { const el = $("#" + k); el.addEventListener("input", e => { const l = sel(); if (!l) return; const [mul, f] = NUM[k];
       if (k === "foil") { const mk = mainKey(l); if (!mk) return; l.fx[mk] = +e.target.value / 100; $("#o-foil").value = PCT(l.fx[mk]); if (mk !== "foil") { $("#" + mk).value = l.fx[mk] * 100; $("#o-" + mk).value = PCT(l.fx[mk]); } return; }
       l.fx[k] = +e.target.value / mul; $("#o-" + k).value = f(l.fx[k]); if (k === mainKey(l)) mainSync(l); if (k === "blur") { clearTimeout(regenTimer); regenTimer = setTimeout(() => { if (l.src) { l.analysis = analysisFor(l.src, l.fx.blur); l.version++; ui.dirty = true; } }, 80); } }); el.addEventListener("change", commit); }
-  $("#scale").addEventListener("input", e => { const l = sel(); if (!l) return; l.fx.scale = (ui.baseScale || 1) * e.target.value / 100; $("#o-scale").value = "×" + (e.target.value / 100).toFixed(2); }); $("#scale").addEventListener("change", commit);
+  $("#scale").addEventListener("input", e => { const l = sel(); if (!l) return; l.fx.scale = (ui.baseScale || 1) * e.target.value / 100; $("#o-scale").value = "× " + (e.target.value / 100).toFixed(2).replace(".", ","); }); $("#scale").addEventListener("change", commit);
   for (const [id, key] of SELS) $("#" + id).addEventListener("change", e => { const l = sel(); if (!l) return; l.fx[key] = +e.target.value; if (key === "accentType") l.fx.accentColor = ""; syncInspector(); commit(); });
   $("#tint").addEventListener("change", e => { const l = sel(); if (l) { l.fx.tint = e.target.value; commit(); } });
   for (const id of ["flatOnly", "accent", "accentInvert", "accentWithin"]) $("#" + id).addEventListener("change", e => { const l = sel(); if (l) { l.fx[id] = e.target.checked ? 1 : 0; syncInspector(); commit(); } });
   for (const b of $$("#zones [data-mask]")) b.addEventListener("click", () => { const l = sel(); if (!l) { toast("Importe d'abord une illustration"); return; } setBrush(false); l.fx.mask = +b.dataset.mask; l.fx.zoneUser = 1; if (l.fx.mask === 8 && !l.picks.length) setPicking(1); syncInspector(); refreshLayers(); commit(); });
   $("#invertChip").addEventListener("click", () => { const l = sel(); if (l) { l.fx.maskInvert = l.fx.maskInvert ? 0 : 1; syncInspector(); commit(); } });
   for (const b of $$("#accentZones [data-amask]")) b.addEventListener("click", () => { const l = sel(); if (!l) return; l.fx.accentMask = +b.dataset.amask; l.fx.accent = 1; if (l.fx.accentMask === 8 && !l.picks.length) setPicking(2); syncInspector(); commit(); });
-  for (const [i, id] of ["wt", "wr", "wb", "wl"].entries()) { $("#" + id).addEventListener("input", e => { const l = sel(); if (l) { l.win[i] = +e.target.value / 100; $("#o-" + id).value = e.target.value + "%"; } }); $("#" + id).addEventListener("change", commit); }
-  $("#pickTol").addEventListener("input", e => { const l = sel(); if (l) { l.pickTol = e.target.value / 100; $("#o-pickTol").value = e.target.value + "%"; } });
+  for (const [i, id] of ["wt", "wr", "wb", "wl"].entries()) { $("#" + id).addEventListener("input", e => { const l = sel(); if (l) { l.win[i] = +e.target.value / 100; $("#o-" + id).value = e.target.value + " %"; } }); $("#" + id).addEventListener("change", commit); }
+  $("#pickTol").addEventListener("input", e => { const l = sel(); if (l) { l.pickTol = e.target.value / 100; $("#o-pickTol").value = e.target.value + " %"; } });
   $("#pickbtn").addEventListener("click", () => setPicking(ui.picking ? 0 : 1));
   $("#pickclear").addEventListener("click", () => { const l = sel(); if (l) { l.picks = []; renderSwatches(); commit(); } });
   $("#noteBtn").addEventListener("click", () => { $("#fxNote").hidden = !$("#fxNote").hidden; });
@@ -530,7 +581,8 @@
   for (const b of $$("#inspTabs [data-tab]")) b.addEventListener("click", () => setTab(b.dataset.tab));
   $("#inspTabs").addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const t = [...$("#inspTabs").children], i = t.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); const n = t[(i + (e.key === "ArrowRight" ? 1 : t.length - 1)) % t.length]; n.focus(); n.click(); });
   $("#fitBtn").addEventListener("click", () => { const r = $("#fitRow"); r.hidden = !r.hidden; });
-  const HINT = "Glisser pour incliner · Molette pour zoomer";
+  const NOWHEEL = !!(window.matchMedia && matchMedia("(hover: none)").matches), noWheel = t => NOWHEEL ? t.split(" · ").filter(p => !/^Molette/.test(p)).join(" · ") : t; /* a touch screen has no wheel */
+  const HINT = noWheel("Glisser pour incliner · Molette pour zoomer");
   function setPicking(on) { ui.picking = on; if (on) setBrush(false); bench.classList.toggle("picking", !!on); $("#pickbtn").setAttribute("aria-pressed", String(!!on)); $("#hint").textContent = on ? "Clique sur la carte pour choisir une couleur (Maj + clic pour en ajouter)" : HINT; }
   function renderSwatches() { const el = $("#pickswatches"); el.innerHTML = ""; const l = sel(); if (!l) return; for (const c of l.picks) { const s = document.createElement("span"); s.className = "swatch"; s.style.background = `rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`; el.append(s); } }
   function layerUV(l, e) { const rect = card.getBoundingClientRect(); const u = (e.clientX - rect.left) / rect.width, v = (e.clientY - rect.top) / rect.height; const ca = aspect(), la = l.w / l.h; const hw = l.scale * ca / 2, hh = hw / la; const px = (u - l.x) * ca, py = (v - l.y); const r = -l.rot * Math.PI / 180; const A = l.adj || {}, rx = (px * Math.cos(r) - py * Math.sin(r)) * (A.fx === -1 ? -1 : 1), ry = (px * Math.sin(r) + py * Math.cos(r)) * (A.fy === -1 ? -1 : 1); return [rx / (2 * hw) + 0.5, ry / (2 * hh) + 0.5]; }
@@ -557,8 +609,8 @@
   $("#brushBtn").addEventListener("click", () => { const l = sel(); if (!l) { toast("Importe d'abord une illustration"); return; } l.fx.mask = 4; l.fx.zoneUser = 1; brushCanvas(l); l.maskVersion++; setBrush(true); syncInspector(); refreshLayers(); });
   $("#brushErase").addEventListener("click", () => { ui.brushErase = !ui.brushErase; $("#brushErase").setAttribute("aria-pressed", String(ui.brushErase)); });
   $("#brushClear").addEventListener("click", () => { const l = sel(); if (!l) return; l.maskImg = null; brushCanvas(l); l.maskVersion++; ui.dirty = true; });
-  $("#brushSize").addEventListener("input", e => { ui.brushSize = +e.target.value; $("#o-brushSize").value = e.target.value + "%"; });
-  $("#brushHard").addEventListener("input", e => { ui.brushHard = +e.target.value / 100; $("#o-brushHard").value = e.target.value + "%"; });
+  $("#brushSize").addEventListener("input", e => { ui.brushSize = +e.target.value; $("#o-brushSize").value = e.target.value + " %"; });
+  $("#brushHard").addEventListener("input", e => { ui.brushHard = +e.target.value / 100; $("#o-brushHard").value = e.target.value + " %"; });
   $("#brushUndo").addEventListener("click", () => { if (brushBack()) toast("Trait annulé"); });
   document.addEventListener("keydown", e => { if (ui.brush && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && brushUndo.length) { e.preventDefault(); e.stopImmediatePropagation(); brushBack(); } }, true);
   $("#fxNone").addEventListener("click", () => { const l = sel(); if (!l) return; applyPreset(l, "i-none"); syncInspector(); refreshLayers(); commit(); toast("Finition retirée de « " + l.name + " »"); });
@@ -566,22 +618,22 @@
   $("#layerName").addEventListener("input", e => { const l = sel(); if (l) { l.name = e.target.value; refreshLayers(); } }); $("#layerName").addEventListener("change", commit);
   $("#layerVisible").addEventListener("change", e => { const l = sel(); if (l) { l.visible = e.target.checked; refreshLayers(); commit(); } });
   $("#layerBlend").addEventListener("change", e => { const l = sel(); if (l) { l.blend = e.target.value; commit(); } });
-  $("#layerOpacity").addEventListener("input", e => { const l = sel(); if (l) { l.opacity = e.target.value / 100; $("#o-layerOpacity").value = e.target.value + "%"; } });
-  $("#layerX").addEventListener("input", e => { const l = sel(); if (l) { l.x = e.target.value / 100; $("#o-layerX").value = e.target.value + "%"; } });
-  $("#layerY").addEventListener("input", e => { const l = sel(); if (l) { l.y = e.target.value / 100; $("#o-layerY").value = e.target.value + "%"; } });
-  $("#layerScale").addEventListener("input", e => { const l = sel(); if (l) { l.scale = e.target.value / 100; $("#o-layerScale").value = e.target.value + "%"; } });
+  $("#layerOpacity").addEventListener("input", e => { const l = sel(); if (l) { l.opacity = e.target.value / 100; $("#o-layerOpacity").value = e.target.value + " %"; } });
+  $("#layerX").addEventListener("input", e => { const l = sel(); if (l) { l.x = e.target.value / 100; $("#o-layerX").value = e.target.value + " %"; } });
+  $("#layerY").addEventListener("input", e => { const l = sel(); if (l) { l.y = e.target.value / 100; $("#o-layerY").value = e.target.value + " %"; } });
+  $("#layerScale").addEventListener("input", e => { const l = sel(); if (l) { l.scale = e.target.value / 100; $("#o-layerScale").value = e.target.value + " %"; } });
   $("#layerRot").addEventListener("input", e => { const l = sel(); if (l) { l.rot = +e.target.value; $("#o-layerRot").value = e.target.value + "°"; } });
   for (const id of ["layerOpacity", "layerX", "layerY", "layerScale", "layerRot"]) $("#" + id).addEventListener("change", commit);
   for (const b of $$("[data-fit]")) b.addEventListener("click", () => { const l = sel(); if (l) { fitLayer(l, b.dataset.fit); syncInspector(); commit(); } });
   $("#layerDup").addEventListener("click", () => { const l = sel(); if (l) duplicateLayer(selDoc(), l.id); });
   $("#layerDel").addEventListener("click", () => { const l = sel(); if (l) removeLayer(selDoc(), l.id); });
   const bindKind = (id, kind, key, parse, after) => $("#" + id).addEventListener("input", e => { const l = sel(); if (!l || l.kind !== kind) return; l[kind][key] = parse ? parse(e.target.value, e.target) : e.target.value; if (after) after(l); regenSoon(l); });
-  bindKind("txtText", "text", "text"); bindKind("txtFont", "text", "font"); bindKind("txtWeight", "text", "weight"); bindKind("txtSize", "text", "size", v => +v, () => { $("#o-txtSize").value = $("#txtSize").value + "%"; }); bindKind("txtSpacing", "text", "spacing", v => +v, () => { $("#o-txtSpacing").value = $("#txtSpacing").value; });
+  bindKind("txtText", "text", "text"); bindKind("txtFont", "text", "font"); bindKind("txtWeight", "text", "weight"); bindKind("txtSize", "text", "size", v => +v, () => { $("#o-txtSize").value = $("#txtSize").value + " %"; }); bindKind("txtSpacing", "text", "spacing", v => +v, () => { $("#o-txtSpacing").value = $("#txtSpacing").value; });
   bindKind("txtColor", "text", "color"); bindKind("txtStroke", "text", "stroke"); bindKind("txtStrokeW", "text", "strokeW", v => +v, () => { $("#o-txtStrokeW").value = $("#txtStrokeW").value; }); bindKind("txtAlign", "text", "align"); bindKind("txtUpper", "text", "upper", (v, t) => t.checked); bindKind("txtShadow", "text", "shadow", (v, t) => t.checked);
-  bindKind("frStyle", "frame", "style"); bindKind("frColor", "frame", "color"); bindKind("frPanel", "frame", "panel"); bindKind("frWidth", "frame", "width", v => +v, () => { $("#o-frWidth").value = $("#frWidth").value + "%"; }); bindKind("frPanelA", "frame", "panelA", v => v / 100, () => { $("#o-frPanelA").value = $("#frPanelA").value + "%"; });
+  bindKind("frStyle", "frame", "style"); bindKind("frColor", "frame", "color"); bindKind("frPanel", "frame", "panel"); bindKind("frWidth", "frame", "width", v => +v, () => { $("#o-frWidth").value = $("#frWidth").value + " %"; }); bindKind("frPanelA", "frame", "panelA", v => v / 100, () => { $("#o-frPanelA").value = $("#frPanelA").value + " %"; });
   bindKind("bgType", "bg", "type"); bindKind("bgC1", "bg", "c1"); bindKind("bgC2", "bg", "c2"); bindKind("bgAngle", "bg", "angle", v => +v, () => { $("#o-bgAngle").value = $("#bgAngle").value + "°"; });
   bindKind("bdShape", "badge", "shape"); bindKind("bdText", "badge", "text"); bindKind("bdColor", "badge", "color"); bindKind("bdTextColor", "badge", "textColor");
-  $("#intensity").addEventListener("input", e => { ui.intensity = e.target.value / 100; $("#o-intensity").value = e.target.value + "%"; });
+  $("#intensity").addEventListener("input", e => { ui.intensity = e.target.value / 100; $("#o-intensity").value = e.target.value + " %"; });
   $("#tilt").addEventListener("input", e => { ui.tilt = +e.target.value; $("#o-tilt").value = e.target.value + "°"; });
   /* ---- fluidity ----
      One regulator for every page. Whatever moves (the card that leans, the example of the home, a product that turns, an animation that plays) tells it how long each
@@ -640,14 +692,14 @@
   function applyEdge() { card.classList.remove("edge-gold", "edge-silver", "edge-black", "edge-red"); if (project.edge) card.classList.add("edge-" + project.edge); }
   $("#edge").addEventListener("change", e => { project.edge = e.target.value; applyEdge(); commit(); });
   $("#coatKind").addEventListener("change", e => { project.coatKind = e.target.value; applyCoat(); commit(); });
-  $("#coat").addEventListener("input", e => { project.coat = +e.target.value; $("#o-coat").value = e.target.value + "%"; applyCoat(); }); $("#coat").addEventListener("change", commit);
+  $("#coat").addEventListener("input", e => { project.coat = +e.target.value; $("#o-coat").value = e.target.value + " %"; applyCoat(); }); $("#coat").addEventListener("change", commit);
   /* the texture of the card stock: its strength and its kind, for each face. A save from before the two faces had their own settings gets the light one of the back */
   function grainSet(d) { project.grainV = d.grainV == null ? 60 : clamp(+d.grainV || 0, 0, 100); project.grainT = clamp(Math.round(+d.grainT || 0), 0, 3); project.grainTV = clamp(Math.round(+d.grainTV || 0), 0, 3); }
-  for (const k of ["grain", "grainV"]) { $("#" + k).addEventListener("input", e => { project[k] = +e.target.value; $("#o-" + k).value = e.target.value + "%"; applyCoat(); for (const c of project.cards) stale(c); ui.dirty = true; }); $("#" + k).addEventListener("change", commit); }
+  for (const k of ["grain", "grainV"]) { $("#" + k).addEventListener("input", e => { project[k] = +e.target.value; $("#o-" + k).value = e.target.value + " %"; applyCoat(); for (const c of project.cards) stale(c); ui.dirty = true; }); $("#" + k).addEventListener("change", commit); }
   for (const k of ["grainT", "grainTV"]) $("#" + k).addEventListener("change", e => { project[k] = +e.target.value; applyCoat(); grainTouch(); commit(); });
   /* the card stock texture, face by face. A face switched off shows none, on the stage and in every picture made from the card */
   function grainTouch() { for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back") regen(l); for (const c of project.cards) stale(c); grainUi(); try { mockInvalidate(false); } catch (e) {} invalidateThumbs(); ui.dirty = true; }
-  function grainUi() { for (const [on, id, t] of [["grainFront", "grain", "grainT"], ["grainBack", "grainV", "grainTV"]]) { const v = project[on] !== false; $("#" + on).checked = v; $("#" + id).disabled = $("#" + t).disabled = !v; $("#" + id).value = project[id] ?? (id === "grain" ? 50 : 60); $("#o-" + id).value = $("#" + id).value + "%"; $("#" + t).value = String(project[t] || 0); } }
+  function grainUi() { for (const [on, id, t] of [["grainFront", "grain", "grainT"], ["grainBack", "grainV", "grainTV"]]) { const v = project[on] !== false; $("#" + on).checked = v; $("#" + id).disabled = $("#" + t).disabled = !v; $("#" + id).value = project[id] ?? (id === "grain" ? 50 : 60); $("#o-" + id).value = $("#" + id).value + " %"; $("#" + t).value = String(project[t] || 0); } }
   for (const k of ["grainFront", "grainBack"]) $("#" + k).addEventListener("change", e => { project[k] = e.target.checked; applyCoat(); grainTouch(); commit(); });
   function applyCoat() { const k = project.coatKind; const v = project.coat / 100; /* a film smooths the paper: the grain shows most on a bare or matte card */ PAPER[0] = project.grainFront === false ? 0 : clamp((project.grain ?? 50) / 100, 0, 1) * (k === "gloss" ? 0.6 : k === "satin" ? 0.8 : k === "matte" ? 1 : 1.15); PAPER[1] = project.grainBack === false ? 0 : clamp((project.grainV ?? 60) / 100, 0, 1) * 1.25; /* the back is never laminated with a gloss film: its grain shows whatever the front */ PAPER_KIND[0] = project.grainT || 0; PAPER_KIND[1] = project.grainTV || 0; const f = k === "none" ? 0 : k === "matte" ? 0.15 : k === "satin" ? 0.5 : 1; for (const doc of allDocs()) doc.coat = v * (doc.id === "back" ? Math.min(f, 0.12) : f); /* the back of a card is matte whatever the front */ $("#stockBtn").innerHTML = `Carton <small>0,33 mm · ${({ gloss: "brillant", satin: "satiné", matte: "mat", none: "sans vernis" })[k]}</small>`; }
   $("#marks").addEventListener("change", e => { ui.marks = e.target.checked; card.classList.toggle("show-marks", ui.marks); resize(); });
@@ -655,7 +707,7 @@
     ui.hoverTilt = get("layrys-tilt", true); ui.autoRot = get("layrys-auto", false); $("#hoverTilt").checked = ui.hoverTilt; $("#autoRot").checked = ui.autoRot;
     $("#hoverTilt").addEventListener("change", e => { ui.hoverTilt = e.target.checked; put("layrys-tilt", ui.hoverTilt); if (!ui.hoverTilt) interactEnd(true); });
     $("#autoRot").addEventListener("change", e => { ui.autoRot = e.target.checked; put("layrys-auto", ui.autoRot); if (!ui.autoRot) interactEnd(true); ui.dirty = true; }); }
-  function syncGlobalsToUI() { glareSync(); $("#stock").value = project.front.stock; $("#edge").value = project.edge; $("#coatKind").value = project.coatKind; $("#core").value = project.print.core; $("#coat").value = project.coat; $("#o-coat").value = project.coat + "%"; grainUi(); for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back" && l.src) regen(l); $("#bleed").value = project.print.bleed; $("#safe").value = project.print.safe; $("#dpi").value = project.print.dpi; $("#backC1").value = project.backStyle.c1; $("#backC2").value = project.backStyle.c2; $("#backText").value = project.backStyle.text || ""; applyCoat(); applyCore(); applyEdge(); renderBacks(); }
+  function syncGlobalsToUI() { glareSync(); $("#stock").value = project.front.stock; $("#edge").value = project.edge; $("#coatKind").value = project.coatKind; $("#core").value = project.print.core; $("#coat").value = project.coat; $("#o-coat").value = project.coat + " %"; grainUi(); for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back" && l.src) regen(l); $("#bleed").value = project.print.bleed; $("#safe").value = project.print.safe; $("#dpi").value = project.print.dpi; $("#backC1").value = project.backStyle.c1; $("#backC2").value = project.backStyle.c2; $("#backText").value = project.backStyle.text || ""; applyCoat(); applyCore(); applyEdge(); renderBacks(); }
 
   /* ---- back of card ---- */
   function ensureBackLayer() { let l = project.back.layers.find(x => x.kind === "back"); if (!l) { l = newLayer("back", "Motif du dos"); applyPreset(l, project.backStyle.style === "official" ? "i-none" : "h-rainbow"); regen(l); project.back.layers.unshift(l); } return l; }
@@ -683,7 +735,7 @@
   $("#flipBtn").addEventListener("click", () => setFace(ui.face === "back" ? "front" : "back"));
 
   /* ---- pages ---- */
-  const PAGE_TEXT = { accueil: ["Accueil", "Reprends ta carte, ouvre une autre page ou suis le tutoriel."], format: ["Format", "Choisis la taille de la carte et son carton. Tout le reste s'y adapte."], image: ["Illustration", "Choisis l'image de la carte, puis cadre-la."], studio: ["Studio", "Filme ta carte : un mouvement, un décor, des effets, puis la vidéo."], creation: ["Cadre et texte", "Option : ajoute un cadre, un nom ou des textes si ton illustration n'en a pas déjà."], guide: ["Guide", "Le tutoriel complet, puis les repères d'une carte réussie."], atelier: ["Finitions", "Choisis une finition et sa zone. Incline la carte pour examiner le reflet."], serie: ["Série", "La liste des cartes de ton jeu : noms, raretés et exemplaires à imprimer."], plans: ["Impression", "Plans de découpe à l'échelle, marges et contrôle avant impression."], maquettes: ["Maquettes", "Manipule tes cartes en volume : blocs acryliques, cadres, slab, boosters."] };
+  const PAGE_TEXT = { accueil: ["Accueil", "Reprends ta carte, ouvre une autre page ou suis le tutoriel."], format: ["Format", "Choisis la taille de la carte et son carton. Tout le reste s'y adapte."], image: ["Illustration", "Choisis l'image de la carte, puis cadre-la."], studio: ["Studio", "Filme ta carte : un mouvement, un décor, des effets, puis la vidéo."], creation: ["Cadre et texte", "Option : un cadre, un nom, des textes, si ton illustration n'en a pas."], guide: ["Guide", "Le tutoriel complet, puis les repères d'une carte réussie."], atelier: ["Finitions", "Choisis une finition et sa zone. Incline la carte pour examiner le reflet."], serie: ["Série", "La liste des cartes de ton jeu : noms, raretés et exemplaires à imprimer."], plans: ["Impression", "Plans de découpe à l'échelle, marges et contrôle avant impression."], maquettes: ["Maquettes", "Manipule tes cartes en volume : blocs acryliques, cadres, slab, boosters."] };
   const STEPS = ["format", "image", "atelier", "serie", "plans"];
   /* the sidebar lists every page, by group; on a phone the bar holds four spaces and the pages of a space are tabs in the header */
   const SPACES = { carte: ["format", "image", "atelier", "creation"], serie: ["serie"], plans: ["plans"], presenter: ["maquettes", "studio"] };
@@ -691,7 +743,7 @@
   const spaceOf = p => { for (const k in SPACES) if (SPACES[k].includes(p)) return k; return ""; };
   function spaceTab(k) { let t = ""; try { t = localStorage.getItem("layrys-tab-" + k) || ""; } catch (e) {} return SPACES[k].includes(t) ? t : SPACES[k][0]; }
   function setPage(p) {
-    const was = ui.page; ui.page = p; ui.opened = true; const sp = spaceOf(p); try { if (STEPS.includes(p)) localStorage.setItem("layrys-step", p); if (sp) localStorage.setItem("layrys-tab-" + sp, p); } catch (e) {} for (const b of $$("[data-page]")) { const on = b.dataset.page === p; b.setAttribute("aria-pressed", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    const was = ui.page; if (was !== p) undoMark(was); ui.page = p; ui.opened = true; const sp = spaceOf(p); try { if (STEPS.includes(p)) localStorage.setItem("layrys-step", p); if (sp) localStorage.setItem("layrys-tab-" + sp, p); } catch (e) {} for (const b of $$("[data-page]")) { const on = b.dataset.page === p; b.setAttribute("aria-pressed", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     for (const b of $$(".brand")) { if (p === "accueil") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     for (const b of $$("[data-space]")) { const on = b.dataset.space === sp; b.setAttribute("aria-pressed", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     { const tabs = $("#pageTabs"), many = !!sp && SPACES[sp].length > 1; tabs.hidden = !many; $(".top").dataset.tabs = many ? "1" : "0"; for (const b of tabs.children) b.hidden = b.dataset.sp !== sp; }
@@ -709,7 +761,7 @@
     if (p === "atelier") { renderEffects(); renderCardList(); renderSheet(); }
     if (p === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); }
     if (p === "serie") renderSeries(true);
-    railSync(); resize(); ui.dirty = true; window.scrollTo(0, 0);
+    railSync(); resize(); ui.dirty = true; window.scrollTo(0, 0); undoOpen(p, was);
   }
   for (const b of $$("[data-page]")) b.addEventListener("click", () => setPage(b.dataset.page));
   for (const b of $$("[data-space], [data-open-space]")) b.addEventListener("click", () => { setPage(spaceTab(b.dataset.space || b.dataset.openSpace)); const m = $(".main .page:not([hidden])"); if (m) m.scrollTop = 0; });
@@ -744,10 +796,10 @@
   }
   /* closed display boxes as published: 36 packs 133 x 121 x 75 (retail listing), 30 packs 208 x 127 x 74 (maker), 24 packs 145 x 116 x 64 (retail listing). Smaller counts have no published size */
   function boxDims(packs) { if (packs >= 36) return [133, 121, 75]; if (packs >= 30) return [208, 127, 74]; if (packs >= 24) return [145, 116, 64]; if (packs >= 16) return [95, 110, 62]; return [85, 105, 75]; }
-  for (const [id, key, num] of [["packTitle", "title", 0], ["packSub", "sub", 0], ["packsPerBox", "packs", 1], ["cardsPerPack", "cards", 1], ["boxColor", "boxColor", 0], ["packFinish", "finish", 0]]) $("#" + id).addEventListener("change", e => { project.pack[key] = num ? Math.max(1, +e.target.value || 1) : e.target.value; if (ui.page === "plans") { renderDieline(); renderPreflight(); } });
+  for (const [id, key, num] of [["packTitle", "title", 0], ["packSub", "sub", 0], ["packsPerBox", "packs", 1], ["boxColor", "boxColor", 0], ["packFinish", "finish", 0]]) $("#" + id).addEventListener("change", e => { project.pack[key] = num ? Math.max(1, +e.target.value || 1) : e.target.value; autosave(); if (ui.page === "plans") { renderDieline(); renderPreflight(); } });
 
   /* ---- dielines ---- */
-  const DIELINE_OPTS = [["card", "Carte"], ["booster", "Booster"], ["display", "Présentoir"], ["etb", "Coffret"], ["deckbox", "Deck box"]];
+  const DIELINE_OPTS = [["card", "Carte"], ["booster", "Booster"], ["display", "Display"], ["etb", "Coffret"], ["deckbox", "Deck box"]];
   const boxOf = k => k === "display" ? [project.dieline.boxW, project.dieline.boxH, project.dieline.boxD] : k === "etb" ? [191, 165, 89] : [72, 95, 45];
   function snapshotArtwork(doc, px, bleed) { if (!T) return null; const d = fmtDims(); const c = renderDocMM(doc, d.w, d.h, bleed, px / ((d.w + 2 * bleed) / 25.4), { view: 0 }); return c ? c.toDataURL("image/jpeg", 0.85) : null; }
   function currentDieline(withArt) {
@@ -761,7 +813,7 @@
   function renderDieline() {
     const view = $("#dielineView"), art = !!project.dieline.showArt, rd = !art || plansReady(); if (!rd) plansSoon(); currentDieline.said = ""; currentDieline.screen = true; let r; try { r = currentDieline(art && rd ? "sheet" : false); } finally { currentDieline.screen = false; } view.innerHTML = r.svg; const svg = view.querySelector("svg"); if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; }
     const k = project.dieline.kind; const d = fmtDims(); const p = project.pack; const dims = boxOf(k);
-    $("#dlTitle").textContent = { card: "Carte", booster: "Booster déplié", display: "Présentoir déplié", etb: "Coffret déplié", deckbox: "Deck box dépliée" }[k];
+    $("#dlTitle").textContent = { card: "Carte", booster: "Booster déplié", display: "Display déplié", etb: "Coffret déplié", deckbox: "Deck box dépliée" }[k];
     $("#dlFoot").textContent = `Feuille ${r.wmm.toFixed(0)} × ${r.hmm.toFixed(0)} mm · fond perdu ${project.print.bleed} mm · sécurité ${project.print.safe} mm · SVG ≈ ${(r.svg.length / 1024).toFixed(0)} Ko`;
     $("#dlDims").textContent = k === "card" ? `${d.w} × ${d.h} mm` : k === "booster" ? `${p.boosterW} × ${p.boosterH} mm` : `${dims[0]} × ${dims[1]} × ${dims[2]} mm`;
     $("#dlDimsNote").textContent = k === "card" ? `Format fini, angles r ${d.r} mm, épaisseur 0,33 mm. Fichier avec fond perdu : ${d.w + 2 * project.print.bleed} × ${d.h + 2 * project.print.bleed} mm.` : k === "booster" ? `Dimensions du sachet mesuré à plat. Film ${2 * p.boosterW + p.fin} × ${p.boosterH} mm.` : "Boîte à rabats (straight tuck end), dimensions intérieures.";
@@ -772,13 +824,17 @@
     { const f = plFind(ui.plSel); $("#plMode").hidden = !(k === "card" && project.dieline.showArt && f && f.pl && f.pl.kind !== "visuel"); view.classList.toggle("is-alone", !$("#plMode").hidden && ui.plMode === "alone"); }
     for (const b of $$("#dlArtSeg [data-art]")) b.setAttribute("aria-pressed", String((b.dataset.art === "1") === !!project.dieline.showArt));
   }
-  function renderDielineOpts() { const el = $("#dielineOpts"); el.innerHTML = ""; for (const [id, name] of DIELINE_OPTS) { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", String(project.dieline.kind === id)); b.addEventListener("click", () => { project.dieline.kind = id; renderDielineOpts(); renderDieline(); }); el.append(b); } }
-  for (const [id, obj, key] of [["bleed", "print", "bleed"], ["safe", "print", "safe"], ["dpi", "print", "dpi"], ["boosterW", "pack", "boosterW"], ["boosterH", "pack", "boosterH"], ["crimp", "pack", "crimp"], ["fin", "pack", "fin"], ["boxW", "dieline", "boxW"], ["boxH", "dieline", "boxH"], ["boxD", "dieline", "boxD"]]) $("#" + id).addEventListener("change", e => { const v = +e.target.value; if (!isFinite(v)) return; project[obj][key] = v; if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } resize(); });
-  for (const b of $$("#dlArtSeg [data-art]")) b.addEventListener("click", () => { project.dieline.showArt = b.dataset.art === "1"; renderDieline(); });
-  $("#boxAuto").addEventListener("click", () => { const [w, h, d] = boxDims(project.pack.packs); project.dieline.boxW = w; project.dieline.boxH = h; project.dieline.boxD = d; $("#boxW").value = w; $("#boxH").value = h; $("#boxD").value = d; renderDieline(); });
+  /* the fields of the booster and of its box, and the kind of plan the menu will export */
+  function packSync() { const p = project.pack, k = project.dieline; $("#packTitle").value = p.title; $("#packSub").value = p.sub; $("#packsPerBox").value = p.packs; $("#cardsPerPack").value = p.cards; $("#boxColor").value = p.boxColor; $("#packFinish").value = PRESET_BY_ID[p.finish] ? p.finish : "h-oil"; for (const f of ["boosterW", "boosterH", "crimp", "fin"]) $("#" + f).value = p[f]; for (const f of ["boxW", "boxH", "boxD"]) $("#" + f).value = k[f]; planKind(); }
+  const planSlug = k => slugify((DIELINE_OPTS.find(o => o[0] === k) || DIELINE_OPTS[0])[1]); /* the name read on the button is the name of the file */
+  function planKind() { const n = (DIELINE_OPTS.find(o => o[0] === project.dieline.kind) || DIELINE_OPTS[0])[1].toLowerCase(); for (const el of $$("[data-plankind]")) el.textContent = n; }
+  function renderDielineOpts() { const el = $("#dielineOpts"); el.innerHTML = ""; for (const [id, name] of DIELINE_OPTS) { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", String(project.dieline.kind === id)); b.addEventListener("click", () => { project.dieline.kind = id; renderDielineOpts(); renderDieline(); planKind(); autosave(); }); el.append(b); } }
+  for (const [id, obj, key] of [["bleed", "print", "bleed"], ["safe", "print", "safe"], ["dpi", "print", "dpi"], ["boosterW", "pack", "boosterW"], ["boosterH", "pack", "boosterH"], ["crimp", "pack", "crimp"], ["fin", "pack", "fin"], ["boxW", "dieline", "boxW"], ["boxH", "dieline", "boxH"], ["boxD", "dieline", "boxD"]]) $("#" + id).addEventListener("change", e => { const v = +e.target.value; if (!isFinite(v) || e.target.value === "" || v < 0) { e.target.value = project[obj][key]; return; } project[obj][key] = v; autosave(); if (key === "bleed") { coverKeep(); invalidateThumbs(); ui.dirty = true; } if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } resize(); });
+  for (const b of $$("#dlArtSeg [data-art]")) b.addEventListener("click", () => { project.dieline.showArt = b.dataset.art === "1"; renderDieline(); autosave(); });
+  $("#boxAuto").addEventListener("click", () => { const [w, h, d] = boxDims(project.pack.packs); project.dieline.boxW = w; project.dieline.boxH = h; project.dieline.boxD = d; packSync(); renderDieline(); autosave(); });
   for (const b of $$("#plMode [data-plmode]")) b.addEventListener("click", () => { ui.plMode = b.dataset.plmode; renderDieline(); renderPrintPanel(); });
   $("#dlExportSvg").addEventListener("click", () => exportSvg());
-  function exportSvg() { const r = currentDieline(false); saveFile(`plan-de-decoupe_${project.dieline.kind}.svg`, new Blob([r.svg], { type: "image/svg+xml" })); }
+  function exportSvg() { const r = currentDieline(false); saveFile(`plan-de-decoupe_${planSlug(project.dieline.kind)}.svg`, new Blob([r.svg], { type: "image/svg+xml" })); }
   $("#dlPrint").addEventListener("click", () => {
     const r = currentDieline(project.dieline.showArt); const html = `<!doctype html><html><head><meta charset="utf-8"><title>Plan de découpe</title><style>@page{size:${r.wmm > r.hmm ? "landscape" : "portrait"};margin:8mm}body{margin:0}svg{width:${r.wmm}mm;height:${r.hmm}mm;display:block}</style></head><body>${r.svg}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank"); if (!w) { toast("Fenêtre bloquée : télécharge le SVG et imprime-le à 100 %"); return; } w.document.write(html); w.document.close();
@@ -788,7 +844,7 @@
     if (k === "card") c = artworkCanvas(project.front, d.w, d.h, pr.bleed, pr.dpi);
     else { const front = artworkCanvas(project.front, d.w, d.h, 0, 150); const back = project.back.layers.some(l => l.visible && l.src) ? artworkCanvas(project.back, d.w, d.h, 0, 150) : null;
       if (k === "booster") c = flatBoosterCanvas(front, back, p.boosterW, p.boosterH, p.crimp, p.fin, pr.bleed, 150, p.boxColor); else { const dims = boxOf(k); c = flatBoxCanvas(front, dims[0], dims[1], dims[2], pr.bleed, 150, p.boxColor, p.title); } }
-    if (c) saveFile(`maquette-a-plat_${k}.png`, await toBlob(c));
+    if (c) saveFile(`visuel-a-plat_${planSlug(k)}.png`, await toBlob(c));
   }
   $("#dlExportPng").addEventListener("click", exportFlat);
   function renderPreflight() {
@@ -916,7 +972,8 @@
   /* the card as it is drawn once everything it needs is there and it has stopped moving */
   async function restFrame() { for (let i = 0; i < 90; i++) { ui.dirty = true; await new Promise(r => requestAnimationFrame(r)); if (!ui.dirty && !ui.lowDrawn) return; } }
   $("#captureClose").addEventListener("click", () => { $("#captureBox").hidden = true; });
-  for (const b of $$("[data-export]")) b.addEventListener("click", () => { closeMenus(); const k = b.dataset.export; if (k === "png") capturePng(); else if (k === "svg") exportSvg(); else if (k === "flat") exportFlat(); else if (k === "pdf") exportPdf().catch(err => { console.error(err); toast("Export PDF impossible : " + (err && err.message || err)); }); else if (k === "save") saveProject(); else if (k === "video") exportVideo().catch(err => { console.error(err); ui.busy = false; toast("Vidéo impossible : " + (err && err.message || err)); }); else if (k === "impose") exportImposition().catch(err => { console.error(err); toast("Planche impossible : " + (err && err.message || err)); }); else if (k === "print") exportPrintFiles().catch(err => { console.error(err); toast("Export impossible : " + (err && err.message || err)); }); });
+  const failed = label => err => { ui.busy = false; if (!err || !err.said) console.error(err); toast(label + " impossible : " + (err && err.message || err)); };
+  for (const b of $$("[data-export]")) b.addEventListener("click", () => { closeMenus(); const k = b.dataset.export; if (k === "png") capturePng(); else if (k === "svg") exportSvg(); else if (k === "flat") exportFlat().catch(failed("Visuel à plat")); else if (k === "pdf") exportPdf().catch(failed("Export PDF")); else if (k === "save") saveProject().catch(failed("Enregistrement")); else if (k === "video") exportVideo().catch(failed("Vidéo")); else if (k === "impose") exportImposition().catch(failed("Planche")); else if (k === "print") exportPrintFiles().catch(failed("Export")); });
   const encCache = new WeakMap();
   function encodeSrc(l, maxPx, q) { const key = maxPx + ":" + q; let m = encCache.get(l.src); if (!m) { m = {}; encCache.set(l.src, m); } if (!m[key]) { const w = Math.min(maxPx, l.w); const [c, x] = cv(w, Math.max(1, Math.round(w * l.h / l.w))); x.drawImage(l.src, 0, 0, c.width, c.height); const alpha = l.analysis && l.analysis.hasAlpha; m[key] = (q < 1 && !alpha) ? c.toDataURL("image/jpeg", q) : c.toDataURL("image/png"); } return m[key]; }
   /* what has to be encoded before a save (painted zones, pictures without a file of their own), by the asynchronous encoder of the browser: the page is not held */
@@ -947,7 +1004,11 @@
   }
   /* the project as one file: the pictures go in as they were imported */
   async function saveProject() { toast("Préparation du projet…"); await encodeWarm(2400, 1); const urls = new Map(); for (const d of allDocs()) for (const l of d.layers) if (l.kind === "image" && l.src && !l.assetId && !urls.has(l.src)) { const b = blobOf(l.src); if (b && b.size < 24e6) urls.set(l.src, await blobUrl(b)); } await saveFile(`layris-${slugify(project.title)}.json`, new Blob([JSON.stringify(projectData(2400, 1, s => urls.get(s)))], { type: "application/json" })); }
-  $("#loadProject").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { loadProjectData(JSON.parse(rd.result)); toast("Projet ouvert"); } catch (err) { console.error(err); toast("Fichier de projet illisible"); } }; rd.readAsText(f); e.target.value = ""; });
+  const NOT_PROJECT = "Ce fichier n'est pas un projet LAYRIS. Ton travail n'a pas changé.";
+  $("#loadProject").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const rd = new FileReader(); rd.onerror = () => toast("Ce fichier n'a pas pu être lu."); rd.onload = () => {
+    let d = null; try { d = projectCheck(JSON.parse(rd.result)); } catch (err) { d = null; } if (!d) { toast(NOT_PROJECT); return; }
+    const held = holdProject(); try { loadProjectData(d); } catch (err) { console.error(err); putBackProject(held); toast("Ce projet n'a pas pu être ouvert. Ton travail n'a pas changé."); return; }
+    toastUndo(`Projet « ${project.title} » ouvert.`, () => { putBackProject(held); toast("Projet précédent rétabli"); }); }; rd.readAsText(f); });
   /* local persistence: IndexedDB (large projects), localStorage as fallback */
   function idb() { return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("no idb")); const req = indexedDB.open("prisme-studio", 1); req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("projects")) req.result.createObjectStore("projects"); }; req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
   const idbDo = (mode, fn) => idb().then(db => new Promise((res, rej) => { const tx = db.transaction("projects", mode), r = fn(tx.objectStore("projects")); tx.oncomplete = () => { db.close(); res(r ? r.result : undefined); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error("stockage")); }; }));
@@ -971,17 +1032,40 @@
   }
   /* a picture of a saved project: a key of the storage of this browser, or the address written in a project file */
   function savedPicture(v) { if (v && v.pic) return idbGet(v.pic).then(b => { if (!b) throw new Error("image absente"); return pictureOf(b); }).then(im => { picKeyOf.set(im, v.pic); return im; }); return new Promise(res => setTimeout(res, 0)).then(() => pictureOf(dataBlob(v))); }
+  /* a project file is read whole before anything changes. null: it is not one. A value that is missing or absurd is left out, and takes its default */
+  function projectCheck(d) {
+    const obj = v => !!v && typeof v === "object" && !Array.isArray(v), arr = v => Array.isArray(v) ? v : [], KINDS = new Set(["image", "text", "frame", "bg", "badge", "back"]);
+    const like = (def, v) => { const o = {}; if (obj(v)) for (const k of Object.keys(v)) { const x = v[k], t = typeof def[k]; if (x === null || x === undefined || (typeof x === "number" && !isFinite(x))) continue; if (t === "number" && typeof x !== "number") { if (x === "" || typeof x === "object" || !isFinite(+x)) continue; o[k] = +x; } else if (t === "boolean") o[k] = !!x; else if ((t === "string" || t === "object") && typeof x !== t) continue; else o[k] = x; } return o; };
+    const num = (v, def) => typeof v === "number" && isFinite(v) ? v : def, face = f => obj(f) ? { stock: typeof f.stock === "string" ? f.stock : "", fill: typeof f.fill === "string" ? f.fill : "", layers: arr(f.layers).filter(l => obj(l) && KINDS.has(l.kind)).map(l => { const n = newLayer(l.kind, typeof l.name === "string" ? l.name : ""); return { ...l, name: n.name || "Calque", x: num(l.x, 0.5), y: num(l.y, 0.5), scale: Math.max(0.01, num(l.scale, 1)), rot: num(l.rot, 0), opacity: num(l.opacity, 1), blend: typeof l.blend === "string" ? l.blend : "normal", visible: l.visible !== false, adj: like(n.adj, l.adj), fx: like(n.fx, l.fx), text: like(n.text, l.text), frame: like(n.frame, l.frame), bg: like(n.bg, l.bg), badge: like(n.badge, l.badge), picks: arr(l.picks).filter(p => Array.isArray(p) && p.length >= 3 && p.every(isFinite)).slice(0, 4), win: Array.isArray(l.win) && l.win.length === 4 && l.win.every(isFinite) ? l.win : undefined, src: typeof l.src === "string" || obj(l.src) ? l.src : undefined }; }) } : { stock: "", fill: "", layers: [] };
+    if (!obj(d)) return null; const isCard = c => obj(c) && [c.front, c.back].some(f => obj(f) && Array.isArray(f.layers)); const cards = arr(d.cards).filter(isCard); if (!cards.length) { if (!isCard(d)) return null; cards.push({ name: "Carte 1", front: d.front, back: d.back }); }
+    const custom = like(project.custom, d.custom); for (const k of ["w", "h"]) if (!(custom[k] >= 10)) delete custom[k];
+    return { ...d, title: typeof d.title === "string" ? d.title : "", images: obj(d.images) ? d.images : {}, custom, print: like(project.print, d.print), protect: like(project.protect, d.protect), pack: like(project.pack, d.pack), dieline: like(project.dieline, d.dieline), backStyle: obj(d.backStyle) ? like(project.backStyle, d.backStyle) : null, impose: like(project.impose, d.impose), mock: obj(d.mock) ? { ...d.mock, opts: obj(d.mock.opts) ? d.mock.opts : {}, assign: obj(d.mock.assign) ? d.mock.assign : {}, light: obj(d.mock.light) ? d.mock.light : {} } : null, cardIndex: Math.max(0, Math.round(num(d.cardIndex, 0))),
+      cards: cards.map((c, i) => ({ id: typeof c.id === "string" ? c.id : "", name: typeof c.name === "string" && c.name ? c.name : "Carte " + (i + 1), rarity: typeof c.rarity === "string" ? c.rarity : "", qty: num(c.qty, 1), notes: typeof c.notes === "string" ? c.notes : "", thumb: c.thumb, front: face(c.front), back: face(c.back) })) };
+  }
+  /* the project of before, kept while another one opens: its cards as they are, its settings as copies */
+  const HELD = ["custom", "print", "protect", "pack", "dieline", "backStyle", "impose", "mock", "glare"];
+  function holdProject() { const o = {}; for (const k of Object.keys(project)) o[k] = HELD.includes(k) ? JSON.parse(JSON.stringify(project[k])) : project[k]; return o; }
+  function putBackProject(held) { loadRun++; for (const k of Object.keys(held)) { if (HELD.includes(k)) { for (const q of Object.keys(project[k])) delete project[k][q]; Object.assign(project[k], JSON.parse(JSON.stringify(held[k]))); } else project[k] = held[k]; } projectShown(true); projectReady(); }
+  let loadRun = 0;
+  /* everything on screen that shows the project as a whole */
+  function projectShown(keepPage) {
+    packSync(); $("#impSheet").value = project.impose.sheet; $("#impWhat").value = project.impose.what; $("#impCopies").value = project.impose.copies; $("#impBack").checked = !!project.impose.back;
+    syncGlobalsToUI(); ui.selDoc = "front"; ui.selId = project.front.layers[project.front.layers.length - 1]?.id || null; ui.face = "front"; flipEl.style.setProperty("--flip", "0deg"); for (const b of $$("[data-face]")) b.setAttribute("aria-pressed", String(b.dataset.face === "front")); applyFormat(); renderFormats(); renderDielineOpts(); if (!keepPage && ui.page !== "atelier") setPage("atelier"); if (ui.page === "accueil") renderHome();
+  }
+  /* its pictures are there: a new history starts */
+  function projectReady() { history.muted = false; history.stack = []; history.idx = -1; for (const h of Object.values(UNDO)) { h.stack = []; h.idx = -1; } refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(true); if (ui.page === "accueil") renderHome(); if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } mockInvalidate(true); emptySync(); ui.dirty = true; commit(); undoOpen(ui.page, ui.page); }
   function loadProjectData(d, keepPage) {
+    d = projectCheck(d); if (!d) throw new Error("projet illisible"); const run = ++loadRun;
     history.muted = true;
-    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; project.grain = d.grain ?? 50; grainSet(d); project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; /* a save from before the switches had the texture on both faces */ glareSet(d.glare || glareLast()); Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, BACK_OPT, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
+    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; project.grain = d.grain ?? 50; grainSet(d); project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; /* a save from before the switches had the texture on both faces */ glareSet(d.glare || glareLast()); Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}, { cards: PACK_CARDS }); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, BACK_OPT, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
     for (const doc of allDocs()) for (const l of doc.layers) for (const g of [R, RB, T, PK]) if (g) g.drop(l.id);
     const cardsData = d.cards && d.cards.length ? d.cards : [{ name: "Carte 1", front: d.front, back: d.back }];
     const imgCache = new Map(); const getImg = url => { if (!imgCache.has(url)) imgCache.set(url, savedPicture(url)); return imgCache.get(url); };
     let pending = 0, finished = false; const toRegen = [];
-    const finish = () => { if (finished) return; finished = true; history.muted = false; history.stack = []; history.idx = -1; refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(true); if (ui.page === "accueil") renderHome(); emptySync(); ui.dirty = true; commit(); };
+    const finish = () => { if (finished || run !== loadRun) return; finished = true; projectReady(); };
     const done = () => { if (--pending <= 0) finish(); };
     project.cards = cardsData.map((cd, ci) => {
-      const card = { id: cd.id || uid(), name: cd.name || "Carte " + (ci + 1), rarity: cd.rarity || "", qty: cd.qty == null ? 1 : Math.max(0, cd.qty | 0), notes: cd.notes || "", thumb: typeof cd.thumb === "string" && cd.thumb.startsWith("data:image/") ? cd.thumb : "", stale: !cd.thumb, pre: null, front: { id: "front", layers: [], stock: (cd.front && cd.front.stock) || "#f6f3ec", fill: (cd.front && cd.front.fill) || "", coat: 0.6 }, back: { id: "back", layers: [], stock: (cd.back && cd.back.stock) || "#f6f3ec", fill: (cd.back && cd.back.fill) || "", coat: 0.6 } };
+      const card = { id: cd.id || uid(), name: cd.name || "Carte " + (ci + 1), rarity: cd.rarity || "", qty: cd.qty == null ? 1 : Math.max(0, cd.qty | 0), notes: cd.notes || "", thumb: typeof cd.thumb === "string" && cd.thumb.startsWith("data:image/") ? cd.thumb : "", stale: !cd.thumb, pre: null, front: { id: "front", layers: [], stock: cd.front.stock || "#f6f3ec", fill: (cd.front && cd.front.fill) || "", coat: 0.6 }, back: { id: "back", layers: [], stock: cd.back.stock || "#f6f3ec", fill: (cd.back && cd.back.fill) || "", coat: 0.6 } };
       for (const id of ["front", "back"]) for (const sl of (cd[id] && cd[id].layers) || []) {
         const l = newLayer(sl.kind, sl.name); Object.assign(l, { x: sl.x, y: sl.y, scale: sl.scale, rot: sl.rot, opacity: sl.opacity, blend: sl.blend, visible: sl.visible, adj: { ...l.adj, ...sl.adj }, fx: { ...base, ...sl.fx }, picks: sl.picks || [], pickTol: sl.pickTol ?? 0.22, win: sl.win || l.win, keep: !!sl.keep, presetId: PRESET_BY_ID[sl.presetId] ? sl.presetId : "i-none", text: { ...l.text, ...sl.text }, frame: { ...l.frame, ...sl.frame }, bg: { ...l.bg, ...sl.bg }, badge: { ...l.badge, ...sl.badge } }); if (ui.backMigrate && l.kind === "back" && l.presetId === "h-rainbow") applyPreset(l, "i-none"); card[id].layers.push(l);
         /* projects saved before finishes had a natural zone: a holographic film left on the contours by the old default goes back on the whole card */
@@ -997,9 +1081,7 @@
     });
     project.cardIndex = Math.min(Math.max(0, d.cardIndex || 0), project.cards.length - 1); project.front = project.cards[project.cardIndex].front; project.back = project.cards[project.cardIndex].back;
     for (const l of toRegen) regen(l);
-    $("#packTitle").value = project.pack.title; $("#packSub").value = project.pack.sub; $("#packsPerBox").value = project.pack.packs; $("#cardsPerPack").value = project.pack.cards; $("#boxColor").value = project.pack.boxColor; $("#packFinish").value = PRESET_BY_ID[project.pack.finish] ? project.pack.finish : "h-oil"; $("#boosterW").value = project.pack.boosterW; $("#boosterH").value = project.pack.boosterH; $("#crimp").value = project.pack.crimp; $("#fin").value = project.pack.fin; $("#boxW").value = project.dieline.boxW; $("#boxH").value = project.dieline.boxH; $("#boxD").value = project.dieline.boxD;
-    $("#impSheet").value = project.impose.sheet; $("#impWhat").value = project.impose.what; $("#impCopies").value = project.impose.copies; $("#impBack").checked = !!project.impose.back;
-    syncGlobalsToUI(); ui.selDoc = "front"; ui.selId = project.front.layers[project.front.layers.length - 1]?.id || null; ui.face = "front"; flipEl.style.setProperty("--flip", "0deg"); for (const b of $$("[data-face]")) b.setAttribute("aria-pressed", String(b.dataset.face === "front")); applyFormat(); renderFormats(); renderDielineOpts(); if (!keepPage && ui.page !== "atelier") setPage("atelier"); if (ui.page === "accueil") renderHome(); if (pending === 0) finish();
+    projectShown(keepPage); if (pending === 0) finish();
   }
 
   /* ---- boot ---- */
@@ -1013,7 +1095,7 @@
   function defaultProject() { ensureBackLayer(); ui.selDoc = "front"; ui.selId = null; syncGlobalsToUI(); applyFormat(); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); }
   (async () => {
     await null; let restored = false;
-    if (!params.get("fresh")) { try { let d = await idbGet("atelier").catch(() => null); if (!d) { const saved = localStorage.getItem("prisme-project"); if (saved) d = JSON.parse(saved); } if (d && ((d.version === 4 && d.cards && d.cards.length) || (d.version === 3 && d.front && d.front.layers.length))) { loadProjectData(d, true); restored = true; } } catch (e) { console.warn(e); } }
+    if (!params.get("fresh")) { try { let d = await idbGet("atelier").catch(() => null); if (!d) { const saved = localStorage.getItem("prisme-project"); if (saved) d = JSON.parse(saved); } if (d && projectCheck(d)) { loadProjectData(d, true); restored = true; } } catch (e) { console.warn(e); loadRun++; history.muted = false; } }
     if (!restored) defaultProject();
   })();
   applyZoom(); updateUndo(); requestAnimationFrame(frame);

@@ -8,7 +8,7 @@
   function hexRgb(h) { const n = parseInt(h.replace("#", ""), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
   function hexA(h, a) { const n = parseInt(h.replace("#", ""), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
-  const UNIFORMS = ["uGrad","uFlip","uAdj","uBeams","uGl","uGm","uGf","uHalo","uSharp","uGrain","uGrainT","uGrainMM","uMaskGrow","uMaskEdge","uMaskShift","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
+  const UNIFORMS = ["uGrad","uFlip","uExt","uAdj","uBeams","uGl","uGm","uGf","uHalo","uSharp","uGrain","uGrainT","uGrainMM","uMaskGrow","uMaskEdge","uMaskShift","uReliefTex","uReliefZone","uLightSoft","uClipZone","uImage","uMask","uAux","uAux2","uDepthTex","uRes","uPointer","uTilt","uAuxTexel","uCenter","uHalf","uAspect","uIntensity","uSeed","uScale","uAngle","uBands","uSparkle","uSpecPow","uFoilAmt","uSat","uGlare","uBump","uHueShift","uRelief","uInk","uImgRelief","uDepth","uEdgeFoil","uFlatOnly","uPickTol","uMaskInvert","uDetail","uCavity","uLightZ","uWarm","uMaskThr","uMaskSoft","uAccentOn","uAccentAmt","uAccentRelief","uAccentInvert","uAccentWithin","uRot","uOpacity","uProof","uPattern","uMaskMode","uBlend","uView","uReliefSrc","uDepthSrc","uPalette","uAccentMask","uAccentType","uPickN","uCoat","uEnv","uWindow","uTint","uAccentTint","uPicks"];
   /* the switches that become constants, in the order of the key of a program */
   const SPEC = ["uPattern", "uBlend", "uCoat", "uMaskMode", "uAccentMask", "uReliefSrc", "uDepthSrc", "uView", "uReliefZone", "uAccentType", "uEnv"];
   function specialise(vals) {
@@ -130,8 +130,11 @@
     }
     const f1 = (n, v) => gl.uniform1f(U[n], v), i1 = (n, v) => gl.uniform1i(U[n], v);
     function setLayer(layer, o, view, ca) {
-      const m = layer.fx; const la = layer.w / layer.h; let hw = layer.scale * ca / 2, hh = hw / la; let cx = layer.x, cy = 1 - layer.y; let pscale = m.scale;
-      if (o.bleed) { const [bx, by] = o.bleed; cx = bx + cx * (1 - 2 * bx); cy = by + cy * (1 - 2 * by); hw *= (1 - 2 * by); hh *= (1 - 2 * by); pscale = m.scale / (1 - 2 * by); }
+      const m = layer.fx; const la = layer.w / layer.h; let hw = layer.scale * ca / 2, hh = hw / la; let cx = layer.x, cy = 1 - layer.y; let pscale = m.scale, ex = 0, ey = 0;
+      /* a printed sheet: ca is then the shape of the sheet with its bleed, and the layer keeps its place and size on the trimmed card */
+      if (o.bleed) { const [bx, by] = o.bleed; cx = bx + cx * (1 - 2 * bx); cy = by + cy * (1 - 2 * by); hw = layer.scale * ca * (1 - 2 * bx) / 2; hh = hw / la; pscale = m.scale / (1 - 2 * by);
+        if (layer.kind !== "image" && layer.kind !== "text" && layer.kind !== "badge" && !layer.rot && layer.scale > 0.995 && Math.abs(layer.x - 0.5) < 0.002 && Math.abs(layer.y - 0.5) < 0.002) { ex = bx / (1 - 2 * bx) + 0.003; ey = by / (1 - 2 * by) + 0.003; } }
+      gl.uniform3f(U.uExt, ex, ey, layer.toEdge ? 1 : 0);
       gl.uniform2f(U.uCenter, cx, cy); gl.uniform2f(U.uHalf, hw, hh); { const A = layer.adj || {}; gl.uniform2f(U.uFlip, A.fx === -1 ? -1 : 1, A.fy === -1 ? -1 : 1); gl.uniform4f(U.uAdj, A.bri || 0, A.con || 0, A.sat || 0, A.temp || 0); f1("uSharp", o.sharp != null ? o.sharp : (A.sharp != null ? A.sharp : IMG_SHARP)); } f1("uRot", layer.rot * Math.PI / 180); f1("uOpacity", layer.opacity); f1("uClipZone", m.clip ? 1 : 0);
       gl.uniform2f(U.uAuxTexel, 1 / layer.analysis.w, 1 / layer.analysis.h);
       f1("uScale", pscale); f1("uAngle", m.angle * Math.PI / 180); f1("uBands", m.bands); f1("uSparkle", m.sparkle); f1("uSpecPow", m.specPow); f1("uFoilAmt", m.foil); f1("uSat", m.sat); f1("uGlare", m.glare); f1("uBump", m.bump); f1("uHueShift", m.hue);
@@ -470,7 +473,7 @@
     const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, p.c1); g.addColorStop(1, p.c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
     if (art) { const la = art.width / art.height; const aw = W * 0.86, ah = aw / la; x.save(); rr(x, W * 0.07, H * 0.17, aw, Math.min(ah, H * 0.62), W * 0.03); x.clip(); x.drawImage(art, W * 0.07, H * 0.17, aw, ah); x.restore(); x.strokeStyle = "rgba(255,255,255,0.5)"; x.lineWidth = 3; rr(x, W * 0.07, H * 0.17, aw, Math.min(ah, H * 0.62), W * 0.03); x.stroke(); }
     x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 16;
-    x.font = `800 ${W * 0.09}px "Unbounded", "Arial Black", sans-serif`; x.fillText(p.title, W / 2, H * 0.1);
+    x.font = `800 ${W * 0.09}px "Unbounded", "Arial Black", sans-serif`; x.fillText(p.title, W / 2, H * 0.123); /* clear of the weld, and of the line along which the pack is torn */
     x.font = `700 ${W * 0.035}px "Manrope", sans-serif`; x.fillText(p.sub, W / 2, H * 0.86); x.shadowBlur = 0;
     x.fillStyle = "rgba(255,255,255,0.85)"; x.font = `600 ${W * 0.028}px "Manrope", sans-serif`; x.fillText(`${p.cards} CARTES`, W / 2, H * 0.92);
     return c;

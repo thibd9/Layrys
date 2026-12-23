@@ -16,6 +16,7 @@ uniform float uAspect, uIntensity, uSeed, uScale, uAngle, uBands, uSparkle, uSpe
 uniform int uPattern, uMaskMode, uBlend, uView, uReliefSrc, uDepthSrc, uPalette, uAccentMask, uAccentType, uPickN, uCoat, uEnv;
 uniform vec4 uWindow;
 uniform vec2 uFlip; uniform vec4 uAdj;
+uniform vec3 uExt; /* on a printed sheet: how far a border, a ground or a back goes on past the cut (in widths and heights of the layer), and how: 0 its edge repeated, 1 mirrored */
 uniform float uClipZone, uLightSoft, uBeams, uSharp, uGrain, uGrainT, uGrainMM, uGf, uHalo;
 uniform vec4 uGl, uGm;
 uniform int uReliefZone;
@@ -288,6 +289,7 @@ void main(){
   /* layer space */
   vec2 lp=rot(-uRot)*((cuv-uCenter)*vec2(uAspect,1.))*uFlip; /* uFlip mirrors the picture, its masks and its relief together */
   vec2 luv0=lp/(2.*uHalf)+0.5;
+  if(uExt.x>0. && abs(luv0.x-0.5)<0.5+uExt.x && abs(luv0.y-0.5)<0.5+uExt.y) luv0=uExt.z>0.5 ? 1.-abs(1.-abs(luv0)) : clamp(luv0,0.0012,0.9988);
   float inside=step(0.,luv0.x)*step(luv0.x,1.)*step(0.,luv0.y)*step(luv0.y,1.);
   if(inside<0.5){ gl_FragColor=vec4(0.); return; }
   vec2 uv=luv0;

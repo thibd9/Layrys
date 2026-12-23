@@ -16,8 +16,12 @@
     const regs = [[tx + tw / 2, by - PMK.reg], [tx + tw / 2, by + bh + PMK.reg], [bx - PMK.reg, ty + th / 2], [bx + bw + PMK.reg, ty + th / 2]];
     const total = COLOR_BAR.length * PMK.barSq; return { segs, regs, bar: { x: Math.max(bx, tx + tw / 2 - total / 2), y: by + bh + PMK.bar, sq: PMK.barSq, total } };
   }
+  /* the marking line keeps to its page: first smaller letters, then a cut with an ellipsis. Widths in mm for a size in mm */
+  const SLUG = { size: 2.15, x: 4, rows: [11.1, 8.2] }; let slugX = null;
+  function slugFit(text, width) { if (!slugX) slugX = document.createElement("canvas").getContext("2d"); slugX.font = "100px Helvetica, Arial, sans-serif"; const w = t => slugX.measureText(t).width / 100 * SLUG.size * 1.03; let k = Math.min(1, width / w(text)); if (k < 0.8) { while (text.length > 8 && w(text + "…") * 0.8 > width) text = text.slice(0, -1).trimEnd(); text += "…"; k = 0.8; } return [text, SLUG.size * k]; }
+  const slugRows = slug => Array.isArray(slug) ? slug : [slug];
   const guideNum = v => String(+(+v).toFixed(2)).replace(".", ",");
-  const guideLegend = (g, safe) => [["cut", `Coupe ${guideNum(g.tw)} × ${guideNum(g.th)} mm`]].concat(g.b > 0 ? [["bleed", `Fond perdu ${guideNum(g.b)} mm`]] : [], safe > 0 ? [["safe", `Zone sûre ${guideNum(safe)} mm`]] : []);
+  const guideLegend = (g, safe) => [["cut", `Coupe ${guideNum(g.tw)} × ${guideNum(g.th)} mm`]].concat(g.b > 0 ? [["bleed", `Fond perdu ${guideNum(g.b)} mm`]] : [], safe > 0 ? [["safe", `Sécurité ${guideNum(safe)} mm`]] : []);
   /* the lines as SVG, in millimetres. o.px: constant screen widths (the drawing may be scaled by CSS); o.ink: colour of the marks outside the card;
      o.marks / o.bars / o.legend: crop and centre marks, colour bar, one-line legend under the sheet */
   function guidesSvg(g, o = {}) {
@@ -39,7 +43,7 @@
     return out + "</g>";
   }
   const pdfEscape = s => s.replace(/[\\()]/g, m => "\\" + m);
-  const latin1 = s => { let out = ""; for (const ch of s) { const c = ch.charCodeAt(0); out += c < 256 ? ch : "?"; } return out; };
+  const latin1 = s => { let out = ""; for (const ch of s.replace(/…/g, "...").replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/œ/g, "oe").replace(/Œ/g, "OE")) { const c = ch.charCodeAt(0); out += c < 256 ? ch : "?"; } return out; };
   async function deflateBytes(bytes) { if (typeof CompressionStream === "undefined") return null; try { const cs = new CompressionStream("deflate"); const w = cs.writable.getWriter(); w.write(bytes); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); } catch (e) { return null; } }
   const COLOR_BAR = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 1, 0], [1, 1, 1, 0], [0, 0, 0, .75], [0, 0, 0, .5], [0, 0, 0, .25], [0, 0, 0, 0]];
   const cmykRgb = ([c, m, y, k]) => `rgb(${Math.round(255 * (1 - c) * (1 - k))},${Math.round(255 * (1 - m) * (1 - k))},${Math.round(255 * (1 - y) * (1 - k))})`;
@@ -54,7 +58,7 @@
     for (const [cx, cy] of m.regs) { x.beginPath(); x.arc(sn(cx), sn(cy), PMK.regR * s, 0, Math.PI * 2); x.stroke(); seg(cx - PMK.regX, cy, cx + PMK.regX, cy); seg(cx, cy - PMK.regX, cx, cy + PMK.regX); x.beginPath(); x.arc(sn(cx), sn(cy), 0.35 * s, 0, Math.PI * 2); x.fill(); }
     if (!opts.noBars) COLOR_BAR.forEach((c, i) => { const X0 = Math.round((m.bar.x + i * m.bar.sq) * s), X1 = Math.round((m.bar.x + (i + 1) * m.bar.sq) * s), Y0 = Math.round(m.bar.y * s), Y1 = Math.round((m.bar.y + m.bar.sq) * s); x.fillStyle = cmykRgb(c); x.fillRect(X0, Y0, X1 - X0, Y1 - Y0); x.strokeStyle = "#000"; x.lineWidth = 1; x.strokeRect(X0 + 0.5, Y0 + 0.5, X1 - X0, Y1 - Y0); });
     x.fillStyle = ink; x.strokeStyle = ink; x.lineWidth = lw; x.font = `${Math.max(6, 2.3 * s)}px Inter, Helvetica, Arial, sans-serif`; x.textBaseline = "alphabetic";
-    if (slug) x.fillText(slug, bx * s, (by - PMK.slug) * s);
+    if (slug) slugRows(slug).forEach((t, i) => { const [q, fs] = slugFit(t, g.pw - 2 * SLUG.x); x.font = `${i ? "" : "bold "}${fs * s}px Helvetica, Arial, sans-serif`; x.fillText(q, SLUG.x * s, (by - SLUG.rows[i]) * s, (g.pw - 2 * SLUG.x) * s); });
     if (opts.guides) {
       /* control lines for the screen: never in a file meant for the press */
       const r = opts.r || 0, sf = opts.safe || 0, gw = Math.max(1, Math.round(0.3 * s)), gs = v => Math.round(v * s) + (gw % 2 ? 0.5 : 0);
@@ -106,7 +110,7 @@
       const g = p.g; let content = ""; const xo = [];
       if (p.image) { xo.push(["Im0", doc.image(p.image)]); content += `q ${(g.bw * PT).toFixed(3)} 0 0 ${(g.bh * PT).toFixed(3)} ${(g.bx * PT).toFixed(3)} ${((g.ph - g.by - g.bh) * PT).toFixed(3)} cm /Im0 Do Q\n`; }
       content += marksOps(g, p.dark);
-      if (p.slug) content += `BT ${p.dark ? "1 g" : "0 0 0 1 k"} /F1 6.5 Tf ${(g.bx * PT).toFixed(2)} ${((g.ph - g.by + PMK.slug) * PT).toFixed(2)} Td (${pdfEscape(latin1(p.slug))}) Tj ET\n`;
+      if (p.slug) slugRows(p.slug).forEach((t, i) => { const [q, fs] = slugFit(t, g.pw - 2 * SLUG.x); content += `BT ${p.dark ? "1 g" : "0 0 0 1 k"} /F1 ${(fs * PT).toFixed(2)} Tf ${(SLUG.x * PT).toFixed(2)} ${((g.ph - g.by + SLUG.rows[i]) * PT).toFixed(2)} Td (${pdfEscape(latin1(q))}) Tj ET\n`; });
       const box = (x, y, w, h) => `[${(x * PT).toFixed(3)} ${((g.ph - y - h) * PT).toFixed(3)} ${((x + w) * PT).toFixed(3)} ${((g.ph - y) * PT).toFixed(3)}]`;
       doc.page(g.pw, g.ph, content, xo, `/TrimBox ${box(g.tx, g.ty, g.tw, g.th)} /BleedBox ${box(g.bx, g.by, g.bw, g.bh)}`);
     }
@@ -133,7 +137,7 @@
       const chunk = slots.slice(s, s + L.per); n++;
       const items = side => { const out = []; chunk.forEach((sl, k) => { const col = k % L.cols, row = Math.floor(k / L.cols); const c2 = side === "back" ? L.cols - 1 - col : col; const im = side === "back" ? sl.back : sl.front; if (im) out.push({ img: im, x: L.x0 + c2 * L.cw, y: L.y0 + row * L.ch, w: L.cw, h: L.ch }); }); return out; };
       sheets.push({ pw: L.pw, ph: L.ph, items: items("front"), lines: cropLines(L), slug: `${slugBase} · feuille ${n} recto · ${chunk.length} cartes` });
-      if (withBack && chunk.some(sl => sl.back)) sheets.push({ pw: L.pw, ph: L.ph, items: items("back"), lines: cropLines(L), slug: `${slugBase} · feuille ${n} verso (colonnes inversees, retournement bord long)` });
+      if (withBack && chunk.some(sl => sl.back)) sheets.push({ pw: L.pw, ph: L.ph, items: items("back"), lines: cropLines(L), slug: `${slugBase} · feuille ${n} verso (colonnes inversées, retournement bord long)` });
     }
     return sheets;
   }

@@ -28,9 +28,12 @@
     if (ui.face === "back") { ensureBack(); ensureBackLayer(); }
     ui.selDoc = ui.face === "back" ? "back" : "front"; const doc = project[ui.selDoc]; ui.selId = doc.layers[doc.layers.length - 1]?.id || null;
     history.stack = []; history.idx = -1; history.muted = false; setPicking(0); setBrush(false);
-    refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(false); if (ui.compare) updateCmp(); if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } mockInvalidate(true); ui.dirty = true; commit();
+    refreshLayers(); syncInspector(); invalidateThumbs(); renderSeries(false); if (ui.compare) updateCmp(); if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } if (ui.page === "creation") crSync(); mockInvalidate(true); ui.dirty = true; commit();
   }
-  function duplicateCard(i) { if (tooFast("dupCard")) return; const src = project.cards[i]; const c = cloneCard(src, src.name + " copie"); project.cards.splice(i + 1, 0, c); regenTokens(); setCard(i + 1); autosave(); toast("Carte dupliquée"); }
+  function duplicateCard(i) { if (tooFast("dupCard")) return; const src = project.cards[i]; const c = cloneCard(src, copyName(src.name)); project.cards.splice(i + 1, 0, c); regenTokens(); setCard(i + 1); autosave(); toastUndo(`« ${src.name} » dupliquée.`, () => dropCards([c], src, "Copie retirée")); }
+  function dropCards(made, back, msg) { const cur = curCard(); project.cards = project.cards.filter(c => !made.includes(c)); if (!project.cards.length) return; regenTokens(); setCard(Math.max(0, project.cards.indexOf(made.includes(cur) ? back : cur))); renderSeries(true); autosave(); toast(msg); }
+  /* "Ariane copie", then "Ariane copie 2", "Ariane copie 3"… */
+  function copyName(name) { const root = name.replace(/ copie( \d+)?$/, ""), has = new Set(project.cards.map(c => c.name)); for (let n = 1; ; n++) { const s = " copie" + (n > 1 ? " " + n : ""), t = root.slice(0, 40 - s.length) + s; if (!has.has(t)) return t; } }
   function deleteCard(i) {
     if (project.cards.length <= 1) { toast("Une série contient au moins une carte"); return; } const c = project.cards[i];
     for (const doc of [c.front, c.back]) for (const l of doc.layers) for (const g of [R, RB, T, PK]) if (g) g.drop(l.id);
@@ -64,17 +67,17 @@
   function newCard() {
     if (tooFast("newCard")) return;
     const src = curCard(); const c = cloneCard(src, "Carte " + (project.cards.length + 1)); c.front.layers = []; c.stale = true; c.rarity = ""; c.qty = 1; c.notes = "";
-    project.cards.push(c); regenTokens(); renderSeries.focus = [project.cards.length - 1, "name"]; setCard(project.cards.length - 1); autosave(); toast(c.name + " ajoutée. Elle est vide : choisis son illustration.");
+    project.cards.push(c); regenTokens(); renderSeries.focus = [project.cards.length - 1, "name"]; setCard(project.cards.length - 1); autosave(); toastUndo(c.name + " ajoutée. Elle est vide : choisis son illustration.", () => dropCards([c], src, "Carte retirée"));
   }
   function cardsFromFiles(files) {
-    const list = [...files].filter(f => f.type.startsWith("image/")); if (!list.length) return; const tpl = curCard(); let left = list.length, fill = !cardHasArt(tpl);
+    const list = [...files].filter(isPic); if (!list.length) { if ([...files].length) toast(NOT_PIC); return; } const tpl = curCard(); let left = list.length, fill = !cardHasArt(tpl); const made = [], bad = [];
+    const landed = () => { if (--left > 0) return; regenTokens(); setCard(project.cardIndex); renderSeries(true); autosave(); const n = list.length - bad.length, no = bad.length ? ` ${bad.length === 1 ? `« ${bad[0]} » n'a pas pu être lue` : bad.length + " fichiers n'ont pas pu être lus"}.` : ""; if (!n) { toast(no.trim()); return; } const msg = `${n} image${n > 1 ? "s" : ""} : une carte chacune, avec les finitions de la carte active.` + no; if (made.length) toastUndo(msg, () => dropCards(made, tpl, "Cartes retirées")); else toast(msg); };
     list.forEach(f => loadFile(f, (im, name) => {
       const nm = name.replace(/\.[^.]+$/, "").slice(0, 32); const onTpl = fill; fill = false; const c = onTpl ? tpl : cloneCard(tpl, nm); if (onTpl) { if (/^Carte \d+$/.test(c.name)) c.name = nm; stale(c); }
       let l = mainLayer(c); if (!l) { l = newLayer("image", nm); applyPreset(l, "i-none"); c.front.layers.push(l); }
       setSrc(l, im); delete l.assetId; l.name = nm; fitLayer(l, "cover"); if (l.fx.mask === 4) { const cat = (PRESET_BY_ID[l.presetId] || {}).cat; l.fx.mask = (cat === "foil" || cat === "varnish" || cat === "emboss") ? 10 : 0; l.maskImg = null; }
-      if (!onTpl) project.cards.push(c);
-      if (--left === 0) { regenTokens(); setCard(project.cardIndex); renderSeries(true); autosave(); toast(`${list.length} image${list.length > 1 ? "s" : ""} : une carte chacune, avec les finitions de la carte active`); }
-    }));
+      if (!onTpl) { project.cards.push(c); made.push(c); } landed();
+    }, () => { bad.push(f.name || "image"); landed(); }));
   }
   function finishSummary(c) {
     const names = []; for (const l of c.front.layers) { if (!l.visible) continue; const p = PRESET_BY_ID[l.presetId]; if (p && p.id !== "i-none" && !names.includes(p.label)) names.push(p.label); if (l.fx.accent) { const a = ACCENTS.find(a => a.type === l.fx.accentType); if (a && !names.includes(a.label)) names.push(a.label); } }
@@ -113,7 +116,7 @@
       if (has) thumbOn(img, c); else img.innerHTML = ICO("image");
       const main = document.createElement("div"); main.className = "srow__main";
       const name = document.createElement("input"); name.type = "text"; name.className = "srow__name"; name.maxLength = 40; name.value = c.name; name.dataset.k = "name"; name.setAttribute("aria-label", "Nom de la carte " + pad3(i + 1)); name.autocomplete = "off";
-      name.addEventListener("input", () => { c.name = name.value; updateCardNav(); if (cur) $("#serieCurName").textContent = `${pad3(i + 1)} ${c.name}`; }); name.addEventListener("change", () => { regenTokens(); autosave(); });
+      name.addEventListener("input", () => { c.name = name.value; updateCardNav(); if (cur) $("#serieCurName").textContent = `${pad3(i + 1)} ${c.name}`; }); name.addEventListener("change", () => { if (!name.value.trim()) { c.name = name.value = "Carte " + (i + 1); updateCardNav(); if (cur) $("#serieCurName").textContent = `${pad3(i + 1)} ${c.name}`; } regenTokens(); autosave(); });
       const sub = document.createElement("span"); sub.className = "srow__sub"; if (cur) { const t = document.createElement("em"); t.textContent = "Carte active"; sub.append(t); }
       if (has) { const f = document.createElement("span"); f.textContent = f.title = finishSummary(c); sub.append(f); } else sub.append(btn("link-btn", "Choisir son illustration " + ICO("right", 1), "", () => open(i, "image"), "pick"));
       main.append(name, sub);
@@ -121,7 +124,7 @@
       for (const [v, t] of [["", "Sans rareté"], ...rar.map(r => [r, r])]) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); } if (c.rarity && ri < 0) { const o = document.createElement("option"); o.value = c.rarity; o.textContent = c.rarity; sel.append(o); } sel.value = c.rarity || "";
       sel.addEventListener("change", () => { c.rarity = sel.value; rt.dataset.rar = rar.indexOf(c.rarity); renderPull(); mockInvalidate(true); autosave(); }); rt.append(dot, sel);
       const ql = document.createElement("label"); ql.className = "srow__qty"; const qi = document.createElement("input"); qi.type = "number"; qi.min = "0"; qi.max = "999999"; qi.step = "1"; qi.value = cardQty(c); qi.dataset.k = "qty"; qi.setAttribute("aria-label", "Exemplaires à imprimer de « " + nm + " »"); const qs = document.createElement("span"); qs.textContent = "ex.";
-      qi.addEventListener("change", () => { c.qty = clamp(Math.round(+qi.value || 0), 0, 999999); qi.value = c.qty; serieSum(); autosave(); }); ql.append(qi, qs);
+      qi.addEventListener("change", () => { c.qty = clamp(Math.round(+qi.value || 0), 0, 999999); qi.value = c.qty; serieSum(); renderImposition(); autosave(); }); ql.append(qi, qs);
       const st = !has ? btn("stag none", "<i></i>Vide", "Sans illustration : la choisir", () => open(i, "image"), "st") : c.pre ? btn("stag warn", "<i></i>À vérifier", c.pre + " point" + (c.pre > 1 ? "s" : "") + " à vérifier avant impression : ouvrir le contrôle", () => open(i, "plans"), "st") : btn("stag ok", "<i></i>Prête", "Prête pour l'impression : ouvrir Impression", () => open(i, "plans"), "st");
       const acts = document.createElement("span"); acts.className = "srow__acts";
       acts.append(btn("btn small", ICO("image", 1) + "<span>Illustration</span>", "Ouvrir « " + nm + " » dans Illustration", () => open(i, "image"), "aimg"));
@@ -135,9 +138,9 @@
     serieSum(); renderImposition();
   }
   function renderImposition() {
-    const d = fmtDims(); const o = project.impose; const L = imposeLayout(o.sheet, d.w, d.h, project.print.bleed); const count = (o.what === "card" ? 1 : project.cards.length) * Math.max(1, o.copies); const sheetsN = L.per ? Math.ceil(count / L.per) : 0;
+    const d = fmtDims(); const o = project.impose; const L = imposeLayout(o.sheet, d.w, d.h, project.print.bleed); const who = (o.what === "card" ? [curCard()] : project.cards).filter(cardHasArt), slotOf = []; for (const c of who) for (let k = Math.min(sheetCopies(c), L.per - slotOf.length); k > 0; k--) slotOf.push(project.cards.indexOf(c) + 1); const count = who.reduce((t, c) => t + sheetCopies(c), 0); const sheetsN = L.per ? Math.ceil(count / L.per) : 0;
     let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.pw} ${L.ph}" width="${L.pw > L.ph ? 300 : 210}" role="img" aria-label="Aperçu de la planche"><rect width="${L.pw}" height="${L.ph}" fill="#fff" stroke="#cfc9bb"/>`;
-    for (let k = 0; k < L.per; k++) { const col = k % L.cols, row = Math.floor(k / L.cols); const x = L.x0 + col * L.cw, y = L.y0 + row * L.ch; const on = k < count; svg += `<rect x="${x}" y="${y}" width="${L.cw}" height="${L.ch}" fill="${on ? "#ffe3c4" : "#f3f1ea"}"/><rect x="${x + L.b}" y="${y + L.b}" width="${L.w}" height="${L.h}" rx="${d.r}" fill="${on ? "#f47a1a" : "#e2ded3"}"/>`; if (on) svg += `<text x="${x + L.cw / 2}" y="${y + L.ch / 2 + 4}" font-size="11" font-family="Figtree, sans-serif" font-weight="700" text-anchor="middle" fill="#241300">${o.what === "card" ? pad3(project.cardIndex + 1) : pad3(Math.floor(k / Math.max(1, o.copies)) % project.cards.length + 1)}</text>`; }
+    for (let k = 0; k < L.per; k++) { const col = k % L.cols, row = Math.floor(k / L.cols); const x = L.x0 + col * L.cw, y = L.y0 + row * L.ch; const on = k < count; svg += `<rect x="${x}" y="${y}" width="${L.cw}" height="${L.ch}" fill="${on ? "#ffe3c4" : "#f3f1ea"}"/><rect x="${x + L.b}" y="${y + L.b}" width="${L.w}" height="${L.h}" rx="${d.r}" fill="${on ? "#f47a1a" : "#e2ded3"}"/>`; if (on) svg += `<text x="${x + L.cw / 2}" y="${y + L.ch / 2 + 4}" font-size="11" font-family="Figtree, sans-serif" font-weight="700" text-anchor="middle" fill="#241300">${pad3(slotOf[k])}</text>`; }
     for (const [x1, y1, x2, y2] of cropLines(L)) svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1c1a16" stroke-width="0.5"/>`;
     $("#impPreview").innerHTML = svg + "</svg>";
     $("#impNote").textContent = L.per ? `${L.cols} × ${L.rows} = ${L.per} cartes par feuille ${L.pw > L.ph ? "(paysage)" : "(portrait)"} · ${count} carte${count > 1 ? "s" : ""} à monter · ${sheetsN} feuille${sheetsN > 1 ? "s" : ""}${o.back ? " recto verso" : ""}. Traits de coupe sur chaque ligne de coupe, gouttière de ${2 * L.b} mm entre les cartes.` : "La carte est trop grande pour cette feuille : choisis un format de feuille plus grand.";
@@ -176,8 +179,8 @@
       if (!imgs.length) add(face === "Recto" ? "warn" : "ok", `${face} : ${face === "Recto" ? "aucune illustration importée" : "pas d'image, motif généré"}`);
       for (const l of imgs) {
         const wmm = l.scale * d.w; const dpi = l.w / (wmm / 25.4); add(dpi >= 300 ? "ok" : "warn", `${face} · « ${l.name} » : ${Math.round(dpi)} dpi à l'impression (${l.w} × ${l.h} px)` + (dpi >= 300 ? "" : ". Vise 300 dpi ou plus"));
-        const hmm = wmm * l.h / l.w; const covers = wmm >= d.w + 2 * b - 0.01 && hmm >= d.h + 2 * b - 0.01 && Math.abs(l.x - 0.5) * d.w <= (wmm - d.w - 2 * b) / 2 + 0.01 && Math.abs(l.y - 0.5) * d.h <= (hmm - d.h - 2 * b) / 2 + 0.01; if (l === imgs[0]) add(covers ? "ok" : "warn", covers ? `${face} · le visuel couvre le fond perdu de ${b} mm` : `${face} · le visuel ne couvre pas le fond perdu (${b} mm) : agrandis-le dans « Recadrer »`);
-        if (!card && l.analysis && l.analysis.data) { const px = l.analysis.data; let hot = 0, tot = 0; for (let i = 0; i < px.length; i += 16) { const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); tot++; if (mx > 232 && (mx - mn) / mx > 0.88) hot++; } const r = hot / Math.max(1, tot); if (r > 0.06) add("warn", `${face} · « ${l.name} » : ${Math.round(r * 100)} % de couleurs très saturées, plus ternes une fois imprimées en CMJN. Vérifie avec « Épreuve papier »`); }
+        const hmm = wmm * l.h / l.w; const covers = wmm >= d.w + 2 * b - 0.01 && hmm >= d.h + 2 * b - 0.01 && Math.abs(l.x - 0.5) * d.w <= (wmm - d.w - 2 * b) / 2 + 0.01 && Math.abs(l.y - 0.5) * d.h <= (hmm - d.h - 2 * b) / 2 + 0.01; if (l === imgs[0]) add(covers ? "ok" : "warn", covers ? `${face} · le visuel couvre le fond perdu de ${b} mm` : `${face} · le visuel ne couvre pas le fond perdu (${b} mm) : agrandis-le dans Illustration, panneau « Cadrer »`);
+        if (!card && l.analysis && l.analysis.data) { const px = l.analysis.data; let hot = 0, tot = 0; for (let i = 0; i < px.length; i += 16) { const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); tot++; if (mx > 232 && (mx - mn) / mx > 0.88) hot++; } const r = hot / Math.max(1, tot); if (r > 0.06) add("warn", `${face} · « ${l.name} » : ${Math.round(r * 100)} % de couleurs très saturées, plus ternes une fois imprimées en CMJN. Vérifie avec « Couleurs imprimées » (touche P dans Finitions)`); }
       }
       for (const l of doc.layers) {
         if (!l.visible) { add("info", `${face} · calque « ${l.name} » masqué : il ne sera pas exporté`); continue; }
@@ -289,9 +292,9 @@
     ME.target = arguments[0] === "relief" ? "relief" : arguments[0] === "subject" ? "subject" : "zone"; /* the same editor paints the zone of the finish or the zone of its relief */
     if (ME.target === "subject") mePut(meFromLum(l.analysis.canvas2)); else if (ME.target === "relief") { if (arguments[1] === "detect") mePut(meZoneAlpha(9, 0)); else if (l.reliefImg) mePut(meFromLum(l.reliefImg)); else if (l.fx.reliefZone === 2) mePut(meZoneAlpha(10, 0)); else if (l.fx.reliefZone === 1) mePut(meZoneAlpha(9, 0)); }
     else if (l.fx.mask === 4 && l.maskImg) mePut(meFromLum(l.maskImg)); else if (l.fx.mask !== 0 && l.fx.mask !== 4) mePut(meZoneAlpha(l.fx.mask, l.fx.maskInvert));
-    const p = PRESET_BY_ID[l.presetId]; $("#meTitle").textContent = `${l.name} · ${p ? p.label : ""}` + ({ relief: " · zone du relief", subject: " · sujet de l'illustration" }[ME.target] || ""); $("#meApply").textContent = ({ relief: "Appliquer au relief", subject: "Appliquer au sujet" }[ME.target] || "Appliquer la zone"); $("#maskEditor").hidden = false; document.documentElement.style.overflow = "hidden"; meFit(); meRender(); meStats();
+    const p = PRESET_BY_ID[l.presetId]; $("#meTitle").textContent = `${l.name} · ${p ? p.label : ""}` + ({ relief: " · zone du relief", subject: " · sujet de l'illustration" }[ME.target] || ""); $("#meApply").textContent = ({ relief: "Appliquer au relief", subject: "Appliquer au sujet" }[ME.target] || "Appliquer la zone"); $("#maskEditor").hidden = false; dialogIn($("#meApply")); document.documentElement.style.overflow = "hidden"; meFit(); meRender(); meStats();
   }
-  function closeMaskEditor() { $("#maskEditor").hidden = true; document.documentElement.style.overflow = ""; ME.layer = null; ME.undo = []; ME.px = null; }
+  function closeMaskEditor() { const was = !$("#maskEditor").hidden; $("#maskEditor").hidden = true; if (was) dialogOut(); document.documentElement.style.overflow = ""; ME.layer = null; ME.undo = []; ME.px = null; }
   function applyMaskEditor() {
     const l = ME.layer; if (!l) return; const [c, x] = cv(ME.w, ME.h); x.fillStyle = "#000"; x.fillRect(0, 0, ME.w, ME.h); x.drawImage(ME.mask, 0, 0); c.dataset.brush = "1";
     if (ME.target === "subject") { setSubject(l.src, c); closeMaskEditor(); syncInspector(); refreshLayers(); invalidateThumbs(); autosave(); toast("Sujet corrigé. Les finitions posées sur « Sujet » ou « Fond » le suivent"); return; }
@@ -319,9 +322,9 @@
     for (const b of $$("#meZones [data-zone]")) b.addEventListener("click", () => meZone(+b.dataset.zone));
     for (const [id, kind] of [["meGrow", "grow"], ["meShrink", "shrink"], ["meSoft", "soft"], ["meInvert", "invert"], ["meFill", "fill"], ["meClear", "clear"]]) $("#" + id).addEventListener("click", () => meMorph(kind));
     $("#meSize").addEventListener("input", e => { ME.size = +e.target.value; $("#o-meSize").value = e.target.value + " px"; });
-    $("#meHard").addEventListener("input", e => { ME.hard = e.target.value / 100; $("#o-meHard").value = e.target.value + "%"; });
-    $("#meTol").addEventListener("input", e => { ME.tol = e.target.value / 100; $("#o-meTol").value = e.target.value + "%"; ME.hoverLab = -1; });
-    $("#meZoom").addEventListener("input", e => { ME.zoom = e.target.value / 100; $("#o-meZoom").value = e.target.value + "%"; meFit(); });
+    $("#meHard").addEventListener("input", e => { ME.hard = e.target.value / 100; $("#o-meHard").value = e.target.value + " %"; });
+    $("#meTol").addEventListener("input", e => { ME.tol = e.target.value / 100; $("#o-meTol").value = e.target.value + " %"; ME.hoverLab = -1; });
+    $("#meZoom").addEventListener("input", e => { ME.zoom = e.target.value / 100; $("#o-meZoom").value = e.target.value + " %"; meFit(); });
     $("#meContig").addEventListener("change", e => { ME.contig = e.target.checked; });
     $("#meUndo").addEventListener("click", meUndo); $("#meCancel").addEventListener("click", closeMaskEditor); $("#meApply").addEventListener("click", applyMaskEditor); $("#meOpen").addEventListener("click", openMaskEditor); $("#meOpen2").addEventListener("click", openMaskEditor);
     $("#meFile").addEventListener("change", e => { loadFile(e.target.files[0], im => { mePush(); mePut(meFromLum(im)); meRender(); meStats(); }); e.target.value = ""; });
@@ -372,8 +375,8 @@
 
   /* ---- keyboard shortcuts (atelier) ---- */
   document.addEventListener("keydown", e => {
-    if (ME.layer || e.ctrlKey || e.metaKey || e.altKey) return; const ae = document.activeElement, tag = (ae && ae.tagName) || "", k = e.key; if (/input|textarea|select/i.test(tag) && !(/^(checkbox|range)$/.test(ae.type) && /^[a-z]$/i.test(k))) return;
-    if (k === "f" || k === "F") { if (ui.page !== "studio" && ui.page !== "maquettes") setFace(ui.face === "back" ? "front" : "back"); } else if (k === "r" || k === "R") setAngle(0); else if (k === "m" || k === "M") shimmer(); else if (k === "g" || k === "G") { if (ui.page !== "atelier") return; glareToggle(!project.glare.on); toast(project.glare.on ? "Reflets blancs affichés" : "Reflets blancs enlevés"); } else if (k === "c" || k === "C") toggleCompare();
+    if (ME.layer || e.ctrlKey || e.metaKey || e.altKey || dialogOpen() || !/^(image|atelier|creation)$/.test(ui.page)) return; const ae = document.activeElement, tag = (ae && ae.tagName) || "", k = e.key; if (/input|textarea|select/i.test(tag) && !(/^(checkbox|range)$/.test(ae.type) && /^[a-z]$/i.test(k))) return;
+    if (k === "f" || k === "F") { setFace(ui.face === "back" ? "front" : "back"); } else if (k === "r" || k === "R") setAngle(0); else if (k === "m" || k === "M") shimmer(); else if (k === "g" || k === "G") { if (ui.page !== "atelier") return; glareToggle(!project.glare.on); toast(project.glare.on ? "Reflets blancs affichés" : "Reflets blancs enlevés"); } else if (k === "c" || k === "C") toggleCompare();
     else if (k === "p" || k === "P") toggleProof(); else if (k === "l" || k === "L") { const i = LIGHTS.findIndex(x => x[0] === ui.light); setLight(LIGHTS[(i + 1) % LIGHTS.length][0]); toast("Lumière : " + LIGHTS[(i + 1) % LIGHTS.length][1]); }
     else if (k === "e" || k === "E") openMaskEditor(); else if (k === "+" || k === "=") zoomTo(ui.zoom * 1.25, 0, 0); else if (k === "-") zoomTo(ui.zoom / 1.25, 0, 0); else if (k === "0") { ui.zoom = 1; ui.panX = ui.panY = 0; applyZoom(); }
     else if (k === "PageDown" || (k === "ArrowRight" && e.shiftKey)) setCard(project.cardIndex + 1); else if (k === "PageUp" || (k === "ArrowLeft" && e.shiftKey)) setCard(project.cardIndex - 1); else return; e.preventDefault();
@@ -383,13 +386,13 @@
 
   /* ---- series page wiring ---- */
   (function () {
-    $("#serieTitle").addEventListener("input", e => { project.title = e.target.value; }); $("#serieTitle").addEventListener("change", () => { regenTokens(); railSync(); mockInvalidate(true); autosave(); });
+    $("#serieTitle").addEventListener("input", e => { project.title = e.target.value; }); $("#serieTitle").addEventListener("change", () => { if (!project.title.trim()) { project.title = "Ma série"; $("#serieTitle").value = project.title; } regenTokens(); railSync(); mockInvalidate(true); autosave(); });
     for (const d of $$("#page-serie details.sadv")) d.addEventListener("toggle", () => { if (d.open && d.id === "advImp") renderImposition(); });
     $("#rarityBtn").addEventListener("click", declineRarities); $("#syncFx").addEventListener("click", syncFinishes); $("#serieNew").addEventListener("click", newCard);
     $("#serieFiles").addEventListener("change", e => { cardsFromFiles(e.target.files); e.target.value = ""; });
     $("#impSheet").addEventListener("change", e => { project.impose.sheet = e.target.value; renderImposition(); serieSum(); autosave(); }); $("#impWhat").addEventListener("change", e => { project.impose.what = e.target.value; renderImposition(); autosave(); });
     $("#impCopies").addEventListener("change", e => { project.impose.copies = clamp(Math.round(+e.target.value || 1), 1, 200); e.target.value = project.impose.copies; renderImposition(); autosave(); }); $("#impBack").addEventListener("change", e => { project.impose.back = e.target.checked; renderImposition(); autosave(); });
-    const guard = (fn, label) => () => fn().catch(err => { console.error(err); toast(label + " impossible : " + (err && err.message || err)); });
+    const guard = (fn, label) => () => fn().catch(failed(label));
     $("#impExport").addEventListener("click", guard(exportImposition, "Planche")); $("#serieExport").addEventListener("click", guard(exportPrintFiles, "Export"));
     $("#cardPrev").addEventListener("click", () => setCard(project.cardIndex - 1)); $("#cardNext").addEventListener("click", () => setCard(project.cardIndex + 1)); $("#cardNavName").addEventListener("click", () => setPage("serie"));
   })();

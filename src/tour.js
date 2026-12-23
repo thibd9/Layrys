@@ -44,7 +44,7 @@
       { target: "#serieSum", title: "Lis le résumé", text: "Le résumé compte les cartes, les exemplaires et les feuilles à imprimer. Le calcul du tirage et la planche d'imposition sont plus bas, repliés : ouvre-les si tu en as besoin." },
     ] },
     { id: "plans", name: "Impression", page: "plans", steps: [
-      { target: "#dielineView", title: "Lis la planche", text: "Voici ce que reçoit l'imprimeur. Trait rose : le fond perdu, l'image doit aller jusque-là. Trait noir : la coupe. Tirets verts : la zone sûre, aucun texte en dehors. Les petits traits aux coins sont les repères de coupe." },
+      { target: "#dielineView", title: "Lis la planche", text: "Voici ce que reçoit l'imprimeur. Trait rose : le fond perdu, l'image doit aller jusque-là. Trait noir : la coupe. Tirets verts : la zone de sécurité, aucun texte en dehors. Les petits traits aux coins sont les repères de coupe." },
       { target: "#plLayers", title: "Choisis les fichiers pour l'imprimeur", text: "Une ligne par fichier : le visuel, puis un masque par finition. Clique sur une ligne pour la voir sur la planche, décoche celles que tu n'envoies pas.", todo: "Clique sur une ligne ou une case", act: "click" },
       { target: "#preflight", pre: () => { const d = document.querySelector("#preAcc"); if (d && d.tagName === "DETAILS") d.open = true; }, title: "Contrôle avant d'envoyer", text: "LAYRIS vérifie la résolution de l'image, le fond perdu et les zones des finitions. Corrige ce qui est signalé avant d'exporter." },
       { target: "#plZip", title: "Exporte le dossier", text: "Le dossier ZIP réunit les visuels, les masques cochés, les plans et la fiche technique. C'est lui que tu envoies à l'imprimeur.", todo: "Clique pour exporter, ou passe", act: "click" },
@@ -60,7 +60,7 @@
       { target: tourBox("#stPlay", "#stSeek"), title: "Lance, mets en pause", text: "Le bouton lance ou arrête l'animation, la barre permet d'aller à un instant précis.", todo: "Clique sur lecture ou pause", act: "input" },
       { target: "#stFull", title: "Passe en plein écran", text: "L'animation prend tout l'écran. Pour revenir : le bouton « Quitter le plein écran », la touche Échap ou la touche F.", todo: "Clique, regarde, puis reviens", act: "click" },
       { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Créer la vidéo » calcule l'animation image par image, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },
-      { page: "accueil", title: "Tu as fait le tour", text: "Ton travail est enregistré sur cet appareil. Si ton illustration n'a ni cadre ni nom, « Cadre et texte » en ajoute. Tu peux rejouer un chapitre quand tu veux depuis le Guide." },
+      { page: "accueil", title: "Tu as fait le tour", text: "Ton travail est enregistré sur cet appareil. Si ton illustration n'a ni cadre ni nom, « Cadre et texte » en ajoute. Tu peux rejouer un chapitre quand tu veux depuis la page Tutoriel." },
     ] },
   ];
   const TOUR = []; TUTO.forEach((c, ci) => { c.first = TOUR.length; c.steps.forEach((s, si) => TOUR.push(Object.assign({ page: c.page, ch: ci, n: si }, s))); });
@@ -149,7 +149,7 @@
   function tourPause() { if (tour.i < 0) return; tourBuild(); tourHide(); tour.save.st = "pause"; tourStore(); }
   function tourEnd(finished) {
     tourBuild(); tourHide(); if (finished) { tour.save.st = "done"; tour.save.i = 0; TOUR.forEach((s, i) => { tour.save.ok[i] = 1; }); } else if (tour.save.st !== "done" && tour.save.st !== "new") tour.save.st = "off";
-    tour.el.hidden = true; tourStore(); toast(finished ? "Tutoriel terminé. À toi de jouer." : "Tutoriel fermé. Tu le retrouves dans le Guide, là où tu t'es arrêté.");
+    tour.el.hidden = true; tourStore(); toast(finished ? "Tutoriel terminé. À toi de jouer." : "Tutoriel fermé. Tu le retrouves dans la page Tutoriel, là où tu t'es arrêté.");
   }
   { document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tour], [data-tour-redo], [data-ch]"); if (!b || (tour.el && tour.el.contains(b))) return; if (b.hasAttribute("data-tour-redo")) tourRestart(); else if (b.hasAttribute("data-tour")) tourStart(); else if (b.closest("#tutoChaps")) tourChapter(+b.dataset.ch); });
     /* what the user does inside the highlighted control counts as the step being done, for the steps that have no finer test */
@@ -165,6 +165,6 @@
     document.addEventListener("scroll", () => { if (tour.i >= 0 && !tour.raf) tour.raf = requestAnimationFrame(() => { tour.raf = 0; tourTick(); }); }, { capture: true, passive: true });
     if (window.Layrys) { window.Layrys.tourStart = tourStart; window.Layrys.tourGo = tourGo; window.Layrys.tourChapter = tourChapter; window.Layrys.tourRestart = tourRestart; window.Layrys.tourState = () => ({ i: tour.i, at: tour.at, ok: tour.ok, vis: tour.vis, n: TOUR.length, chapters: TUTO.map(c => c.steps.length), st: tour.save.st, saved: tour.save.i, done: Object.keys(tour.save.ok).length }); }
     /* the help menu offers the tutorial and the reference page */
-    const hp = $("#helpPop"); if (hp) { const row = document.createElement("div"); row.className = "row"; const a = document.createElement("button"); a.type = "button"; a.className = "btn small"; a.setAttribute("data-tour", ""); a.innerHTML = ICO("book", 1) + ' <span data-tour-t>Commencer le tutoriel</span>'; const b = document.createElement("button"); b.type = "button"; b.className = "link-btn"; b.textContent = "Ouvrir le Guide"; a.addEventListener("click", () => { closeMenus(); tourStart(); }); b.addEventListener("click", () => { closeMenus(); setPage("guide"); }); row.append(a, b); hp.prepend(row); }
+    const hp = $("#helpPop"); if (hp) { const row = document.createElement("div"); row.className = "row"; const a = document.createElement("button"); a.type = "button"; a.className = "btn small"; a.setAttribute("data-tour", ""); a.innerHTML = ICO("book", 1) + ' <span data-tour-t>Commencer le tutoriel</span>'; const b = document.createElement("button"); b.type = "button"; b.className = "link-btn"; b.textContent = "Ouvrir le tutoriel"; a.addEventListener("click", () => { closeMenus(); tourStart(); }); b.addEventListener("click", () => { closeMenus(); setPage("guide"); }); row.append(a, b); hp.prepend(row); }
     if (tour.save.st === "pause") tourBuild(); tourSync();
   }

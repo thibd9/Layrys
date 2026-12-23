@@ -22,15 +22,16 @@
     function slabMesh(w, h, d, r, bev) {
       const B = builder(); r = Math.max(0, Math.min(r, w / 2, h / 2)); const seg = r < 0.05 ? 1 : (r > 10 ? 12 : 7); const pts = [];
       for (const [cx, cy, a0] of [[w / 2 - r, -h / 2 + r, -90], [w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 90], [-w / 2 + r, -h / 2 + r, 180]])
-        for (let i = 0; i <= seg; i++) { const a = (a0 + 90 * i / seg) * D; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)]); }
+        for (let i = 0; i <= seg; i++) { const a = (a0 + 90 * i / seg) * D; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a), cx < 0 ? -1 : 1, cy < 0 ? -1 : 1]); }
       const n = pts.length, hz = d / 2, b = Math.max(0, Math.min(bev || 0, hz * 0.9, Math.min(w, h) * 0.2));
+      const inset = (p, k) => k <= r ? [p[0] - p[2] * k, p[1] - p[3] * k] : [p[4] * (w / 2 - k), p[5] * (h / 2 - k)]; /* a bevel wider than the corner is round meets in a mitre */
       const face = s => {
-        const c = B.vert(0, 0, s * hz, 0, 0, s, 0.5, 0.5); const ring = pts.map(p => { const x = p[0] - p[2] * b, y = p[1] - p[3] * b; return B.vert(x, y, s * hz, 0, 0, s, s > 0 ? x / w + 0.5 : 0.5 - x / w, y / h + 0.5); });
+        const c = B.vert(0, 0, s * hz, 0, 0, s, 0.5, 0.5); const ring = pts.map(p => { const [x, y] = inset(p, b); return B.vert(x, y, s * hz, 0, 0, s, s > 0 ? x / w + 0.5 : 0.5 - x / w, y / h + 0.5); });
         for (let i = 0; i < n; i++) { const a = ring[i], bb = ring[(i + 1) % n]; if (s > 0) B.tri(c, a, bb); else B.tri(c, bb, a); }
       };
       face(1); B.group("front"); face(-1); B.group("back");
       const levels = b > 0 ? [[hz, b, 0.7, 0.7], [hz - b, 0, 0.7, 0.7], [hz - b, 0, 1, 0], [-hz + b, 0, 1, 0], [-hz + b, 0, 0.7, -0.7], [-hz, b, 0.7, -0.7]] : [[hz, 0, 1, 0], [-hz, 0, 1, 0]];
-      const rings = levels.map(([z, inset, nk, nz]) => pts.map((p, i) => B.vert(p[0] - p[2] * inset, p[1] - p[3] * inset, z, p[2] * nk, p[3] * nk, nz, i / n, (z + hz) / d)));
+      const rings = levels.map(([z, k, nk, nz]) => pts.map((p, i) => B.vert(...inset(p, k), z, p[2] * nk, p[3] * nk, nz, i / n, (z + hz) / d)));
       for (let k = 0; k + 1 < rings.length; k += 2) for (let i = 0; i < n; i++) { const j = (i + 1) % n; B.quad(rings[k][i], rings[k + 1][i], rings[k + 1][j], rings[k][j]); }
       B.group("side"); return B.done();
     }
@@ -61,6 +62,18 @@
       B.group("all"); return B.done();
     }
 
+    /* a line of stitches along a rounded rectangle: short raised threads, each a little sunk at both ends */
+    function walkRound(w, h, r) { const a = w / 2 - r, b = h / 2 - r, q = Math.PI / 2 * r, seg = [[2 * a, u => [-a + u, -h / 2, 0, -1]], [q, u => { const t = u / r; return [a + r * Math.sin(t), -b - r * Math.cos(t), Math.sin(t), -Math.cos(t)]; }], [2 * b, u => [w / 2, -b + u, 1, 0]], [q, u => { const t = u / r; return [a + r * Math.cos(t), b + r * Math.sin(t), Math.cos(t), Math.sin(t)]; }], [2 * a, u => [a - u, h / 2, 0, 1]], [q, u => { const t = u / r; return [-a - r * Math.sin(t), b + r * Math.cos(t), -Math.sin(t), Math.cos(t)]; }], [2 * b, u => [-w / 2, b - u, -1, 0]], [q, u => { const t = u / r; return [-a - r * Math.cos(t), -b - r * Math.sin(t), -Math.cos(t), -Math.sin(t)]; }]], total = seg.reduce((x, s) => x + s[0], 0);
+      return { total, at: s => { s = ((s % total) + total) % total; for (const [l, f] of seg) { if (s <= l) return f(s); s -= l; } return seg[0][1](0); } }; }
+    function stitchMesh(w, h, r, pitch, len, wide, high) { const B = builder(), P = walkRound(w, h, r), n = Math.round(P.total / pitch); for (let k = 0; k < n; k++) { const [x, y, nx, ny] = P.at((k + 0.5) * P.total / n), tx = -ny, ty = nx, rows = []; for (const [u, z, s] of [[-0.5, -0.35, 0.55], [-0.36, 0.1, 1], [0, 0.3, 1], [0.36, 0.1, 1], [0.5, -0.35, 0.55]]) rows.push([-1, 0, 1].map(c => { const o = c * wide / 2 * s, l = Math.hypot(c * 0.9, 1, u * 0.9); return B.vert(x + tx * u * len + nx * o, y + ty * u * len + ny * o, z * high + (c ? -0.45 : 0.3) * high, (nx * c * 0.9 + tx * u * 0.9) / l, (ny * c * 0.9 + ty * u * 0.9) / l, 1 / l, 0, 0); })); for (let j = 0; j < 4; j++) for (let c = 0; c < 2; c++) B.quad(rows[j][c], rows[j][c + 1], rows[j + 1][c + 1], rows[j + 1][c]); } B.group("all"); return B.done(); }
+    /* the playing mat: flat where the cards lie (within 262 mm of the middle, on a 610 mm mat), its ends lifted by a few millimetres */
+    const matLift = (x, y, w, h) => { const e = Math.max(0, (Math.abs(x) - (w / 2 - 43)) / 43), g = Math.max(0, (Math.abs(y) - (h / 2 - 20)) / 20), c = Math.abs(y) / (h / 2); return e * e * (x < 0 ? 5.2 : 3.4) * (0.35 + 0.65 * c * c) + g * g * (0.7 + 0.6 * Math.sin(x / 71 + (y < 0 ? 1 : 2.6))) * 0.9; };
+    function matMesh(w, h, d, r) { const B = builder(), hz = d / 2, xs = [], ys = [], half = y => { const e = Math.abs(y) - (h / 2 - r); return e <= 0 ? w / 2 : w / 2 - r + Math.sqrt(Math.max(0, r * r - e * e)); }; for (let i = -24; i <= 24; i++) xs.push(Math.sign(i) * (1 - Math.pow(1 - Math.abs(i) / 24, 1.6))); for (const y of [0, 0.4, 0.9, 1.7, 2.8, 4.4, 7, 11, 16, 24, 45, 75, 110, h / 2]) { if (y < h / 2) ys.push(-h / 2 + y); } const Y = [...ys, 0, ...ys.map(y => -y).reverse()], nor = (x, y) => { const e = 0.5, a = -(matLift(x + e, y, w, h) - matLift(x - e, y, w, h)), b = -(matLift(x, y + e, w, h) - matLift(x, y - e, w, h)), l = Math.hypot(a, b, 1); return [a / l, b / l, 1 / l]; };
+      for (const s of [1, -1]) { const V = Y.map(y => xs.map(u => { const x = u * half(y), n = nor(x, y); return B.vert(x, y, s * hz + matLift(x, y, w, h), n[0] * s, n[1] * s, n[2] * s, s > 0 ? x / w + 0.5 : 0.5 - x / w, y / h + 0.5); })); for (let j = 0; j + 1 < Y.length; j++) for (let i = 0; i + 1 < xs.length; i++) { const a = V[j][i], b = V[j][i + 1], c = V[j + 1][i + 1], e = V[j + 1][i]; if (s > 0) B.quad(a, b, c, e); else B.quad(a, e, c, b); } B.group(s > 0 ? "front" : "back"); }
+      const P = walkRound(w, h, r), n = 260; let p0 = null; for (let k = 0; k <= n; k++) { const [x, y, nx, ny] = P.at(k * P.total / n), z = matLift(x, y, w, h), p = [B.vert(x, y, z + hz, nx, ny, 0, k / n, 1), B.vert(x, y, z - hz, nx, ny, 0, k / n, 0)]; if (p0) B.quad(p0[1], p[1], p[0], p0[0]); p0 = p; } B.group("side"); return B.done(); }
+    /* the overcast edge: a thread every two millimetres, over the top, round the edge and under */
+    function overlockMesh(w, h, d, r, pitch, deep) { const B = builder(), P = walkRound(w, h, r), n = Math.round(P.total / pitch), prof = [[-deep, d / 2 - 0.1, 0.35, 0.95], [-deep * 0.62, d / 2 + 0.3, 0, 1], [-0.5, d / 2 + 0.26, 0.35, 0.94], [0.32, d / 2 - 0.35, 0.93, 0.37], [0.42, -d / 2 + 0.3, 1, 0]]; for (let k = 0; k < n; k++) { const s0 = (k + 0.5) * P.total / n, rows = prof.map(([o, z, no, nz], j) => [-1, 0, 1].map(c => { const [x, y, nx, ny] = P.at(s0 + (j / 4 - 0.5) * 1.1 + c * pitch * 0.47), tx = -ny, ty = nx, dn = c ? 0.3 : 0, q = c * 0.75, l = Math.hypot(no, nz, q); return B.vert(x + nx * (o - dn * no), y + ny * (o - dn * no), matLift(x, y, w, h) + z - dn * nz, (nx * no + tx * q) / l, (ny * no + ty * q) / l, nz / l, 0, 0); })); for (let j = 0; j < 4; j++) for (let c = 0; c < 2; c++) B.quad(rows[j][c], rows[j + 1][c], rows[j + 1][c + 1], rows[j][c + 1]); } B.group("all"); return B.done(); }
+
     /* a rounded rectangular ring (bumpers, frames): outer size w x h, band width, extruded along z */
     function frameMesh(w, h, d, ro, band, ri) {
       const B = builder(); const seg = 6; const outline = (ww, hh, r) => { r = Math.max(0.01, Math.min(r, ww / 2, hh / 2)); const pts = []; for (const [cx, cy, a0] of [[ww / 2 - r, -hh / 2 + r, -90], [ww / 2 - r, hh / 2 - r, 0], [-ww / 2 + r, hh / 2 - r, 90], [-ww / 2 + r, -hh / 2 + r, 180]]) for (let i = 0; i <= seg; i++) { const a = (a0 + 90 * i / seg) * D; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)]); } return pts; };
@@ -77,7 +90,7 @@
       B.group("side"); return B.done();
     }
 
-    return { slabMesh, pillowMesh, ringMesh, frameMesh, polyMesh, V: { sub, add, mul, dot, cross, norm } };
+    return { slabMesh, pillowMesh, ringMesh, frameMesh, polyMesh, stitchMesh, matMesh, overlockMesh, V: { sub, add, mul, dot, cross, norm } };
   })();
 
   /* ================= MockScenes: product geometry ================= */
@@ -137,8 +150,8 @@
       const slab = (f, x, y, z, w, h, d, r, bev, mats) => {
         const key = "s" + [w, h, d, r, bev].map(v => (+v).toFixed(2)).join("_"); E.mesh(key, () => Mock3D.slabMesh(w, h, d, r, bev)); const sf = frame(f, x, y, z);
         for (const g of ["front", "back", "side"]) { const m = mats[g] || mats.all; if (m) item(key, g, sf, m.kind === 2 && !m.cl.shell ? { ...m, box: [w, h, d, r] } : { size: [w, h], rad: r, ...m }); }
-        /* a clear plate lets the light through but not at its edges, which send it elsewhere: its shadow is an outline */
-        const cm = mats.all || mats.side; if (cm && cm.kind === 2 && !cm.cl.shell && d > 1.2 && Math.min(w, h) > 12) { const rk = "sh" + [w, h, r].map(v => (+v).toFixed(1)).join("_"), bd = Math.min(1.6, Math.min(w, h) * 0.06); E.mesh(rk, () => Mock3D.frameMesh(w - 0.6, h - 0.6, 1, Math.max(0.5, r), bd, Math.max(0.3, r - bd))); for (const g of ["front", "back", "side"]) item(rk, g, sf, { kind: 16, layer: 2, cast: 1, thick: d }); }
+        /* a clear plate lets most of the light through, less at its edges, which send it elsewhere: a pale shadow with a darker outline. The veil lies in the middle of the thickness, behind the face of the card it holds */
+        const cm = mats.all || mats.side; if (cm && cm.kind === 2 && !cm.cl.shell && d > 1.2 && Math.min(w, h) > 12) { const rk = "sh" + [w, h, r].map(v => (+v).toFixed(1)).join("_"), bd = Math.min(1.6, Math.min(w, h) * 0.06); E.mesh(rk, () => Mock3D.frameMesh(w - 0.6, h - 0.6, 1, Math.max(0.5, r), bd, Math.max(0.3, r - bd))); for (const g of ["front", "back", "side"]) item(rk, g, sf, { kind: 16, layer: 2, cast: 1, p: [1, 0, 0, 0], cl: cm.cl, box: [w, h, d, r] }); const vk = "sv" + [w, h, r].map(v => (+v).toFixed(1)).join("_"); E.mesh(vk, () => Mock3D.slabMesh(w - 0.8, h - 0.8, 0.04, Math.max(0.4, r - 0.4), 0)); item(vk, "front", sf, { kind: 16, layer: 2, cast: 1, p: [0, 0, 0, 0], cl: cm.cl, box: [w, h, d, r] }); }
         return sf;
       };
       /* the card held inside a clear solid: its edges show it, mirrored */
@@ -158,10 +171,13 @@
       const pile = (f, x, y, z, n, slot) => { const d = n * T, sf = slab(f, x, y, z, W, H, d, R, 0, { front: { kind: 0, tex: E.tex("s" + slot + "f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s" + slot + "b"), p: [1, 0, 0, 0] }, side: edgeM(n) }); if (!slots[slot]) slots[slot] = { c: pt(sf, 0, 0, d / 2), r: sf.x, u: sf.y, n: sf.z }; return sf; };
       const mix = (a, b, k) => a + (b - a) * k, sg = (t, a, b) => clampN((t - a) / (b - a), 0, 1), sm = v => v * v * (3 - 2 * v), sm2 = v => v * v * v * (v * (v * 6 - 15) + 10);
       const floor = (y, radius) => { floorY = y; quad(frame(ROOT, 0, y, 0, 0, -90, 0), 0, 0, 0, radius * 2.4, radius * 2.4, { kind: 5, layer: 0, clip: 0, color: [E.floor.color[0], E.floor.color[1], E.floor.color[2], 1], p: [E.floor.pool || 0, 0, radius, E.floor.style] }); };
-      const contact = (x, z, w, d, rot = 0, a = 0.5, blur = 2.4) => { quad(frame(ROOT, x, floorY + 0.2, z, rot, -90, 0), 0, 0, 0, w + blur * 2.4, d + blur * 2.4, { kind: 3, layer: 1, rad: Math.min(w, d) / 2 + blur * 1.2, color: [0, 0, 0, a * E.floor.shadow], p: [blur, 0, 0, 0] }); };
+      const contact = (x, z, w, d, rot = 0, a = 0.5, blur = 2.4) => { for (const [k, bl] of [[0.62, blur * 2.4], [0.85, Math.min(blur, 1.4)]]) contact1(x, z, w, d, rot, a * k, bl); }; /* a wide pale shade, and a narrow dark one right under the edge: the eye reads from it that the object is resting */
+      const contact1 = (x, z, w, d, rot, a, blur) => { quad(frame(ROOT, x, floorY + 0.2, z, rot, -90, 0), 0, 0, 0, w + blur * 2.4, d + blur * 2.4, { kind: 3, layer: 1, rad: Math.min(w, d) / 2 + blur * 1.2, color: [0, 0, 0, a * E.floor.shadow], p: [blur, 0, 0, 0] }); };
       const ring = (f, x, y, z, w, h, d, ro, band, ri, m) => { const key = "f" + [w, h, d, ro, band, ri].map(v => (+v).toFixed(2)).join("_"); E.mesh(key, () => Mock3D.frameMesh(w, h, d, ro, band, ri)); const sf = frame(f, x, y, z); const mm = (m.front || m.side || m.all) ? m : { all: m }; for (const g of ["front", "back", "side", "inner"]) { const q = mm[g] || mm.all; if (q) item(key, g, sf, (q.kind === 1 && q.p[1] < 0 && (g === "front" || g === "back")) ? { ...q, size: [w, h] } : { ...q }); } return sf; };
       const poly = (f, pts, d, mats) => { const key = "g" + pts.flat().map(v => (+v).toFixed(1)).join("_") + "_" + d; E.mesh(key, () => Mock3D.polyMesh(pts, d)); for (const g of ["front", "back", "side"]) { const mm = mats[g] || mats.all; if (mm) item(key, g, f, { ...mm }); } };
       const rod = (P, Q, dia, m) => { const V = Mock3D.V; const z = V.norm(V.sub(Q, P)); let x = V.cross([0, 1, 0], z); if (Math.hypot(x[0], x[1], x[2]) < 1e-3) x = [1, 0, 0]; x = V.norm(x); const y = V.cross(z, x); return slab({ o: [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2], x, y, z }, 0, 0, 0, dia, dia, Math.hypot(Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]), dia / 2, Math.min(0.4, dia * 0.3), { all: m }); };
+      /* a solid modelled in Blender: one material per named face ("wall" stands for the four sides) */
+      const model = (f, name, size, mats, flat) => { const key = "b" + name + (size ? size.map(v => (+v).toFixed(2)).join("_") : "") + (flat ? "f" : ""); E.mesh(key, () => Shapes.get(name, size, flat)); const dim = size || Shapes.size(name); for (const g of ["cap", "under", "pz", "nz", "px", "nx", "front", "back", "turn", "side", "rim", "top", "edge", "inner"]) { const m = mats[g] || (/^[pn][xz]$/.test(g) ? mats.wall : null); if (m) item(key, g, f, { size: [/x$/.test(g) ? dim[2] : dim[0], /^[pn][xz]$/.test(g) ? dim[1] : dim[2]], ao: 1, ...(m.kind === 1 && /inner|edge|side|rim|turn/.test(g) && m.p[1] ? { ...m, p: [m.p[0], 0, 0, m.p[3]] } : m) }); } return f; };
       const cyl = (f, x, y, z, dia, len, m) => slab(f, x, y, z, dia, dia, len, dia / 2, Math.min(0.4, len * 0.3), { all: m });
       /* magnetic holder (one-touch), after the maker's sheet for the 35 pt holder: 73 x 109.5 x 7.9 mm outside (2-7/8 x 4-5/16 x 5/16 in), 64 x 90 mm well, for a standard card */
       const oneTouch = (f, x, y, z, slot) => {
@@ -180,11 +196,11 @@
       const holder = (f, x, y, z, kind, slot) => {
         const [TW, TH, TD] = holderDims(kind); const matte = kind === "sleeve" && o.finish === "matte"; let fr, bk, base;
         const ownB = (E.art && E.art["sleeve.back"]) || (o.tint && o.tint !== "clear"), pocket = (inset, bottom, top) => (w, h) => [[[0, (bottom - top) / 2, w / 2 - inset, h / 2 - (bottom + top) / 2], [1.2, 0.34, 0.5, 0]]]; let sf;
-        if (kind === "sleeve") { base = 1.2; fr = clr("film", { own: true, blur: matte ? 0.55 : 0.03, veil: matte ? 0.05 : 0.012, steps: pocket(1.5, 1.2, -3) }); bk = (E.art && E.art["sleeve.back"]) ? { kind: 0, tex: E.tex("sleeveb"), p: [matte ? 0.15 : 0.7, 0, 0, 0] } : (o.tint && o.tint !== "clear") ? solid(HEX(o.tint), matte ? 0.04 : 0.4) : fr;
+        if (kind === "sleeve") { base = 1.2; fr = clr("film", { own: true, blur: matte ? 0.4 : 0, veil: matte ? 0.05 : 0.012, band: [0, 10, TW / 2 - 1.5, TH / 2 + 8.8], steps: pocket(1.5, 1.2, -3) }); bk = (E.art && E.art["sleeve.back"]) ? { kind: 0, tex: E.tex("sleeveb"), p: [matte ? 0.15 : 0.7, 0, 0, 0] } : (o.tint && o.tint !== "clear") ? solid(HEX(o.tint), matte ? 0.04 : 0.4) : fr;
           sf = slab(f, x, y, z, TW, TH, TD, 0.9, 0, { front: fr, back: bk, side: ownB ? solid(o.tint && o.tint !== "clear" ? HEX(o.tint) : [0.5, 0.5, 0.54], 0.3) : fr }); if (o.double) { const inn = clr("film", { own: true, shell: 1, blur: 0.05, steps: pocket(0.7, 0.6, -3) }); slab(sf, 0, -TH / 2 + base + H / 2 + 0.4, 0, W + 1.4, H + 1.4, 0.42, 0.6, 0, { front: { ...inn, box: [W + 1.4, H + 1.4, 0, 0.6] } }); } }
         /* semi-rigid: a thin supple shell whose front stops 12.7 mm lower than its back, so that the card can be pushed out. Toploader: two panels of rigid PVC welded on three sides; PVC is slightly blue, which shows in its edges */
-        else if (kind === "semi") { base = 3.2; sf = slab(f, x, y, z, TW, TH, TD, 3, 0.15, { all: clr("pvc", { own: true, wave: 0.035, dense: 0.8, steps: pocket(2, 1.6, 12.7), ...inside(slot, 0, -TH / 2 + base + H / 2) }) }); }
-        else { base = 4.8; sf = slab(f, x, y, z, TW, TH, TD, 2.5, 0.2, { all: clr("pvc", { own: true, col: "", steps: (w, h) => [[[0, 3, w / 2 - 3.15, h / 2 + 0.2], [1.4, 0.5, 0.42, 0]], [[0, 0, w / 2 - 0.9, h / 2 - 0.9], [1.8, 0.3, 0.3, 0]]], ...inside(slot, 0, -TH / 2 + base + H / 2) }) }); }
+        else if (kind === "semi") { base = 3.2; sf = slab(f, x, y, z, TW, TH, TD, 3, 0.15, { all: clr("pvc", { own: true, wave: 0.05, dense: 0.8, band: [0, 10, TW / 2 - 2, TH / 2 + 8.4], steps: pocket(2, 1.6, 12.7), ...inside(slot, 0, -TH / 2 + base + H / 2) }) }); }
+        else { base = 4.8; sf = slab(f, x, y, z, TW, TH, TD, 2.5, 0.2, { all: clr("pvc", { own: true, col: "", band: [0, 10, TW / 2 - 3.15, TH / 2 + 6.85], steps: (w, h) => [[[0, 3, w / 2 - 3.15, h / 2 + 0.2], [1.4, 0.5, 0.42, 0]], [[0, 0, w / 2 - 0.9, h / 2 - 0.9], [1.8, 0.3, 0.3, 0]]], ...inside(slot, 0, -TH / 2 + base + H / 2) }) }); }
         if (slot >= 0) card(sf, 0, -TH / 2 + base + H / 2, 0, slot); return [TW, TH, TD];
       };
       /* graded slab: a clear body recessed inside a raised rim, the label sealed inside its compartment above the card well. guard: silicone bumper, magnetic metal frame or soft sleeve */
@@ -243,17 +259,19 @@
         /* ring binder lying on the table; t = 0 closed, 1 open. The spine swings 90 degrees and the front cover 180 degrees. Each sheet holds nine cards per side and turns around the rings. */
         const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : 1, 0, 1); const [gc, gr] = binderGrid(o), NP = gc * gr; const { g, pw, ph, mL, PW, PH, CW, CH, S } = binderDims(W, H, gc, gr); const bt = 3;
         const col = HEX(o.color || "#1c1f29"), inner = [col[0] * 0.55 + 0.1, col[1] * 0.55 + 0.1, col[2] * 0.55 + 0.1]; floor(0, 640);
-        const TF = frame(ROOT, (CW + S) / 2 * t, 0, 0, 0, -90, 0); const board = (outer, inn) => ({ front: outer, back: inn, side: solid(col, 0.25, 1, [1.2, 0.06]) }); const leather = solid(col, 0.28, 1, [1.4, 0.07]), lining = solid(inner, 0.08, 1, [2.2, 0.05]);
-        slab(TF, 0, 0, bt / 2, CW, CH, bt, 4, 0.6, board(lining, leather));                                   // back cover, inner face up
+        const TF = frame(ROOT, (CW + S) / 2 * t, 0, 0, 0, -90, 0);  const leather = solid(col, 0.28, 1, [1.4, 0.07]), lining = solid(inner, 0.08, 1, [2.2, 0.05]);
+        const board = (f, w, front, sewn) => { model(f, "board", [w, bt, CH], { front, back: lining, turn: leather, side: leather }, true); if (!sewn) return; const k = "sew" + [w, CH].map(v => v.toFixed(1)).join("_"); E.mesh(k, () => Mock3D.stitchMesh(w - 10, CH - 10, 2.5, 4.1, 3.1, 0.85, 0.5)); item(k, "all", frame(f, 0, 0, bt / 2 - 0.62), solid([col[0] * 0.6 + 0.3, col[1] * 0.6 + 0.3, col[2] * 0.6 + 0.3], 0.1)); };
+        board(flipF(frame(TF, 0, 0, bt / 2)), CW, leather);                                   // back cover, inner face up
         const ths = (90 + 90 * t) * D, thc = 180 * t * D; const A = [-CW / 2, bt / 2]; const sx = Math.cos(ths), sz = Math.sin(ths); const Bp = [A[0] + S * sx, A[1] + S * sz];
         const hinge = (cx, cz, ex, ez) => ({ o: pt(TF, cx, 0, cz), x: dir(TF, [ex, 0, ez]), y: dir(TF, [0, 1, 0]), z: dir(TF, [-ez, 0, ex]) });
-        slab(hinge(A[0] + S / 2 * sx, A[1] + S / 2 * sz, sx, sz), 0, 0, 0, S, CH, bt, 2, 0.6, board({ kind: 0, tex: E.tex("bspine"), p: [0.5, 0, 0, 0] }, lining));
+        board(hinge(A[0] + S / 2 * sx, A[1] + S / 2 * sz, sx, sz), S, { kind: 0, tex: E.tex("bspine"), p: [0.5, 0, 0, 0] }, t < 0.985);
         const cx2 = Math.cos(thc), cz2 = Math.sin(thc); const cf = hinge(Bp[0] + CW / 2 * cx2, Bp[1] + CW / 2 * cz2, cx2, cz2);
-        slab(cf, 0, 0, 0, CW, CH, bt, 4, 0.6, board({ kind: 0, tex: E.tex("bcover"), p: [0.5, 0, 0, 0] }, lining));
+        board(cf, CW, { kind: 0, tex: E.tex("bcover"), p: [0.5, 0, 0, 0] }, t < 0.985);
+        /* the steel strip of the mechanism, riveted to the board, under the rings */ slab(TF, -CW / 2 + 6.4, 0, bt + 0.24, 8.6, PH * 0.84, 0.5, 4.2, 0.2, { all: metal(STEEL, 0.75) }); for (const yy of [-PH * 0.39, PH * 0.39]) cyl(TF, -CW / 2 + 6.4, yy, bt + 0.56, 4.4, 0.22, metal([0.7, 0.72, 0.76], 0.95));
         const rk = "ring"; E.mesh(rk, () => Mock3D.ringMesh(12, 1.1, 0, 360));
         for (const yy of [-PH * 0.33, 0, PH * 0.33]) item(rk, "all", { o: pt(TF, -CW / 2 + 12, yy, bt + 10.5), x: dir(TF, [1, 0, 0]), y: dir(TF, [0, 0, 1]), z: dir(TF, [0, -1, 0]) }, metal(STEEL, 0.9));
         const sheets = clampN(Math.round(o.sheets || 2), 1, 3); const pg = t > 0.985 ? clampN(E.anim && E.anim.page !== undefined ? E.anim.page : 0, 0, sheets) : 0; const K = Math.min(sheets, Math.floor(pg + 1e-6)), fr = pg - K;
-        const xr = -CW / 2 + 11, z0 = bt + 0.9, ox = PW / 2 + 1.1 /* nothing of the page lies behind its hinge: it would dip into the next one */; const sheetM = back => ({ kind: 0, tex: E.tex("bsheet"), p: [0.55, 0, 0, 0], ...(back ? { uv: [1, 1, -1, -1] } : {}) }), sheetE = { kind: 6, color: [0.07, 0.07, 0.08, 1], p: [0, 1, 0, 0] }, filmM = back => ({ kind: 7, tex: E.tex("bfilm"), color: [1, 1, 1, 1], ...(back ? { uv: [1, 1, -1, -1] } : {}) });
+        const xr = -CW / 2 + 11, z0 = bt + 1.65 /* above the steel strip */, ox = PW / 2 + 1.1 /* nothing of the page lies behind its hinge: it would dip into the next one */; const sheetM = back => ({ kind: 0, tex: E.tex("bsheet"), p: [0.55, 0, 0, 0], ...(back ? { uv: [1, 1, -1, -1] } : {}) }), sheetE = { kind: 6, color: [0.07, 0.07, 0.08, 1], p: [0, 1, 0, 0] }, filmM = back => ({ kind: 7, tex: E.tex("bfilm"), color: [1, 1, 1, 1], ...(back ? { uv: [1, 1, -1, -1] } : {}) });
         for (let k = sheets - 1; k >= 0; k--) {
           const a = k < K ? 1 : k === K ? fr : 0, e = eio(a), phi = Math.PI * e; const zr = z0 + (sheets - 1 - k) * 1.7, zl = z0 + k * 1.7 + 0.3; const SF = hinge(xr, zr + (zl - zr) * e, Math.cos(phi), Math.sin(phi));
           /* a page being turned bends: its free edge drags behind in the air, never lower than the page it leaves or the one it reaches */
@@ -347,19 +365,19 @@
         const lg = [0.25 + led[0] * 0.6, 0.25 + led[1] * 0.6, 0.25 + led[2] * 0.6]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg;
         ext = [FW * 1.12, FH * 1.25]; target = [0, FH / 2, 0]; cam = { yaw: -16, pitch: 5 }; caption = `Vitrine LED · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · 14 slabs format ${name}`;
       } else if (id === "acryl1" || id === "acryl3" || id === "screw4") {
-        const tri = id === "acryl3", s4 = id === "screw4", px = W + 18; /* single block: 94 x 130 mm, 12 mm thick as sold (a retail listing; makers publish no drawing); 25.4 mm is the one-inch block. The triple block has no published size */
+        const tri = id === "acryl3", s4 = id === "screw4", px = W + 18; /* single block: 94 x 130 mm, 12 mm thick as sold (a retail listing); 25.4 mm is the one-inch block. Bevelled blocks: 76.2 x 127 mm for 1/4 in, 88.9 x 147.6 mm for 1/2 in (BCW); the width of their bevel is not published. The triple block has no published size */
         /* 4-screw holder: the maker's sheet of the recessed one gives 79.4 x 130.2 x 6.35 mm for a standard card, polystyrene, brass screws */
-        const BW = s4 ? W + 16.4 : tri ? 3 * W + 4 * 18 : W + 31, BH = s4 ? H + 42.2 : H + (tri ? 52 : 42), BD = s4 ? 6.35 : clampN(o.thick || (tri ? 20 : 12), 10, 40); const lit = o.led && !s4 ? HEX(o.led) : null, bh2 = lit ? 15 : 0; floor(-BH / 2 - bh2, tri ? 460 : 340);
+        const th0 = +o.thick || (tri ? 20 : 12), bvl = !s4 && !tri && (th0 === 6.35 || th0 === 12.7) ? th0 : 0, BW = s4 ? W + 16.4 : tri ? 3 * W + 4 * 18 : bvl === 6.35 ? W + 13.2 : bvl ? W + 25.9 : W + 31, BH = s4 ? H + 42.2 : bvl === 6.35 ? H + 39 : bvl ? H + 59.6 : H + (tri ? 52 : 42), BD = s4 ? 6.35 : bvl || clampN(th0, 10, 40); const lit = o.led && !s4 ? HEX(o.led) : null, bh2 = lit ? 15 : 0; floor(-BH / 2 - bh2, tri ? 460 : 340);
         /* two polished plates, each hollowed by half a card, held by the screws */
-        const cxs = tri ? [-px, 0, px] : [0]; const bf = ROOT; halves(bf, BW, BH, BD, s4 ? 2.5 : 1.5, s4 ? 0.5 : 0.9, one => [s4 ? "ps" : "pmma", { ...(one ? inside(tri ? 1 : 0, 0, 0) : {}), at: [0, 0, tri ? BW / 2 - 14 : W / 2, H / 2], win: 1.2, seam: one ? 1 : 0, pipe: lit ? lit.map(v => v * 0.55) : null, steps: cxs.map(cx => [[cx, 0, W / 2 + 0.7, H / 2 + 0.7], [R + 0.7, 0.3, 0.4, 0], one ? BD / 2 - 0.2 : 0.3]) }]);
+        const cxs = tri ? [-px, 0, px] : [0]; const bf = ROOT; halves(bf, BW, BH, BD, s4 ? 2.5 : bvl ? 1 : 1.5, s4 ? 0.5 : bvl ? bvl * 0.3 : 0.9, one => [s4 ? "ps" : "pmma", { ...(one ? inside(tri ? 1 : 0, 0, 0) : {}), at: [0, 0, tri ? BW / 2 - 14 : W / 2, H / 2], win: 1.2, seam: one ? 1 : 0, pipe: lit ? lit.map(v => v * 0.55) : null, steps: cxs.map(cx => [[cx, 0, W / 2 + 0.7, H / 2 + 0.7], [R + 0.7, 0.3, 0.4, 0], one ? BD / 2 - 0.2 : 0.3]) }]);
         if (lit) { slab(frame(ROOT, 0, -BH / 2 - bh2 / 2, 0, 0, -90, 0), 0, 0, 0, BW + 12, BD + 20, bh2, 3, 1, { all: solid([0.04, 0.04, 0.05], 0.5) }); quad(frame(ROOT, 0, -BH / 2 + 0.25, 0, 0, -90, 0), 0, 0, 0, BW - 3, BD - 3, { kind: 10, color: [lit[0], lit[1], lit[2], 1], p: [1.6, 0, 0, 0], clip: 0, cast: 0, layer: 3 }); for (const s of [1, -1]) quad(s > 0 ? frame(bf, 0, 0, BD / 2 + 0.3) : flipF(frame(bf, 0, 0, -BD / 2 - 0.3)), 0, -BH * 0.19, 0, BW, BH * 0.62, { kind: 10, layer: 4, color: [lit[0], lit[1], lit[2], 1], p: [0.5, 2.2, 1, 0], clip: 0, cast: 0 }); quad(bf, 0, -BH / 2 + 1.2, BD / 2 + 0.35, BW - 2, 2.4, { kind: 10, layer: 4, color: [lit[0], lit[1], lit[2], 1], p: [1.5, 0, 0, 0], clip: 0, cast: 0 }); }
         cxs.forEach((cx, i) => { card(bf, cx, 0, 0, i); });
-        const sx = BW / 2 - (s4 ? 6.4 : 9), sy = BH / 2 - (s4 ? 6.4 : 9), SM = s4 ? [0.86, 0.66, 0.32] : STEEL, hd = s4 ? 6.4 : 9, hs = EX > 0.004 ? BD / 2 + EX * 62 : 0; for (const [x, y] of (tri ? [[-sx, sy], [0, sy], [sx, sy], [-sx, -sy], [0, -sy], [sx, -sy]] : [[-sx, sy], [sx, sy], [-sx, -sy], [sx, -sy]])) {
+        const sx = BW / 2 - (s4 ? 6.4 : bvl ? 7 + bvl * 0.3 : 9), sy = BH / 2 - (s4 ? 6.4 : bvl ? 7 + bvl * 0.3 : 9), SM = s4 ? [0.86, 0.66, 0.32] : STEEL, hd = s4 ? 6.4 : bvl === 6.35 ? 7 : 9, hs = EX > 0.004 ? BD / 2 + EX * 62 : 0; for (const [x, y] of (tri ? [[-sx, sy], [0, sy], [sx, sy], [-sx, -sy], [0, -sy], [sx, -sy]] : [[-sx, sy], [sx, sy], [-sx, -sy], [sx, -sy]])) {
           if (hs) for (const s of [1, -1]) cyl(bf, x, y, s * (hs - BD * 0.22), 3, BD * 0.45, metal(SM, 0.85)); else cyl(bf, x, y, 0, 3, BD - 0.4, metal(SM, 0.85));
           for (const s of [1, -1]) { const hz = hs || BD / 2; cyl(bf, x, y, s * (hz + 0.55), hd, 1.5, metal(SM, 0.92)); const hf = s > 0 ? frame(bf, x, y, hz + 1.34) : flipF(frame(bf, x, y, -hz - 1.34)); quad(hf, 0, 0, 0, hd, hd, { kind: 4, layer: 3, color: [SM[0], SM[1], SM[2], 1], cull: true }); }
         }
         contact(0, 0, BW + (lit ? 12 : 0), BD + (lit ? 20 : 0), 0, 0.5); ext = tri ? [BW * 1.22, BH * 1.5] : [BW * 1.5, BH * 1.3]; target = [0, -bh2 / 2, 0]; cam = { yaw: tri ? -20 : -24, pitch: 8 };
-        caption = s4 ? `Boîtier à quatre vis · ${String(BW).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × 6,35 mm · vis en laiton` : tri ? `Bloc acrylique triple · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 6 vis inox · format indicatif` : `Bloc acrylique · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 4 vis inox`; if (lit) { caption += " · socle lumineux"; const lg = [0.2 + lit[0] * 0.5, 0.2 + lit[1] * 0.5, 0.2 + lit[2] * 0.5]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg; }
+        caption = s4 ? `Boîtier à quatre vis · ${String(BW).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × 6,35 mm · vis en laiton` : tri ? `Bloc acrylique triple · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 6 vis inox · format indicatif` : `Bloc en plexiglas${bvl ? " biseauté" : ""} · ${String(+BW.toFixed(1)).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × ${String(BD).replace(".", ",")} mm · 4 vis inox`; if (lit) { caption += " · socle lumineux"; const lg = [0.2 + lit[0] * 0.5, 0.2 + lit[1] * 0.5, 0.2 + lit[2] * 0.5]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg; }
       } else if (id === "frame1" || id === "frame3") {
         /* picture frame: a moulding with a real profile (outer rail, cove, inner lip), fillet, glass behind the rabbet, bevel-cut mat, kraft back with its hanger */
         const tri = id === "frame3"; const prof = o.profile || "step"; const bar = prof === "float" ? 9 : prof === "wide" ? 23 : 15, dep = tri ? 34 : prof === "float" ? 32 : 26;
@@ -391,27 +409,29 @@
         const pn = prof === "flat" ? "moulure plate" : prof === "float" ? "caisse américaine" : prof === "wide" ? "moulure large à gorge" : "moulure à gorge";
         caption = (tri ? `Cadre triptyque · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · 3 boîtiers magnétiques` : `Carte encadrée · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · passe-partout biseauté${o.mat2 ? " double" : ""}`) + " · " + pn;
       } else if (id === "booster" || id === "blister") {
-        const PW = E.pack.w, PH = E.pack.h, cr = E.pack.crimp; const bl = id === "blister"; const G = frame(ROOT, 0, 0, 0, 0, -6, 0);
+        const PW = Math.max(E.pack.w, W + 4), PH = Math.max(E.pack.h, H + 2 * E.pack.crimp + 6), cr = E.pack.crimp; const bl = id === "blister"; /* the pack is at least large enough for the cards of the project */ const G = frame(ROOT, 0, 0, 0, 0, -6, 0);
         if (bl) {
           const BKW = PW + 36, BKH = PH + 70; floor(-BKH / 2 - 3, 380); slab(G, 0, 0, -0.4, BKW, BKH, 0.8, 4, 0, { front: { kind: 0, tex: E.tex("blister"), p: [0.5, 0, 0, 0] }, back: solid([0.78, 0.76, 0.72], 0.05, 1, [1.6, 0.08]), side: solid([0.85, 0.83, 0.8], 0.05) });
-          slab(G, 0, -16, 4.3, PW + 12, PH + 12, 8.6, 7, 2.6, { front: clr("pet", { own: true, shell: 1 }), side: clr("pet", { own: true, shell: 1 }) }); scenePack = pillow(G, 0, -16, 3.4, PW, PH, 5.2, cr, false, E.tex("packf"), E.tex("packb"));
+          { const pet = clr("pet", { own: true, shell: 1 }); model(frame(G, 0, -16, 4.32), "shell", [PW + 16, 8.6, PH + 16], { rim: pet, side: pet, top: pet }, true); } scenePack = pillow(G, 0, -16, 3.4, PW, PH, 5.2, cr, false, E.tex("packf"), E.tex("packb"));
           ext = [BKW * 1.7, BKH * 1.3]; caption = `Blister · carton ${BKW} × ${BKH} mm avec booster sous coque`;
         } else {
           const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1), fy = -PH / 2 - 4; floor(fy, 340);
-          /* the opening, in five moments: the top strip is torn from left to right and curls; it drifts down beside the pack; the cards slide straight up until they are clear of it;
-             the empty pack leans back and lies down; the cards come down in front and open into a fan */
-          const tear = sm(sg(t, 0.02, 0.26)), away = sg(t, 0.24, 0.5), gape = sm(sg(t, 0.2, 0.42)), rise = sm2(sg(t, 0.34, 0.6)), lie = sg(t, 0.56, 0.78), down = sm2(sg(t, 0.66, 0.92)), fanK = sg(t, 0.74, 1);
-          const lieE = lie * lie * (3 - 2 * lie) * (1 + 0.0 * lie), pa = mix(-6, -90, lieE), PF = frame(ROOT, mix(0, -12, lieE), mix(fy + 4, fy + 4.6, lieE), mix(0, -16, lieE), mix(0, 9, lieE), pa, 0);
-          scenePack = pillow(PF, 0, PH / 2, 0, PW, PH, 8, cr, t > 0 ? 1 + Math.round(gape * (1 - 0.45 * lieE) * 10) / 10 : 0, E.tex("packf"), E.tex("packb"));
-          if (t > 0) {
-            const e = sm(away), out = sm(sg(away, 0, 0.62)), fall = sm2(sg(away, 0.3, 1)), p0 = pt(PF, 0, PH - cr / 2, 0), P = away > 0 ? [mix(p0[0], PW * 1.08, out), mix(p0[1] + 9 * Math.sin(Math.PI * Math.min(1, away * 1.6)), fy + 0.45, fall), mix(p0[2], 30, out)] : p0;
-            const sf = { ...frame(ROOT, 0, 0, 0, mix(0, -22, e), mix(-6, -90, fall), 7 * Math.sin(Math.PI * away)), o: P };
-            sheet(sf, 0, 0, 0, PW, cr, 0.12, 0.2, { k: mix(1 / 20, 1 / 170, fall), a: 0, c: mix(-PW / 2 - 1, PW / 2 + 0.5, tear), s: -1 }, { front: { kind: 0, tex: E.tex("packf"), uv: [0, cr / PH, 1, -cr / PH], p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("packb"), uv: [0, cr / PH, 1, -cr / PH], p: [1, 0, 0, 0] }, side: { kind: 6, color: [0.85, 0.86, 0.9, 1], p: [1, 1, 0, 0] } });
-            /* the cards: first a tight packet inside the pack, then a fan. They stay parallel to one another, each on its own plane, so they never cross */
-            const n = 5, G = frame(ROOT, 0, fy + 4, 0, 0, -6, 0), y0 = cr + H / 2 + 2, yUp = PH - cr + H / 2 + 5, bk = 0.0022 * Math.sin(Math.PI * sg(t, 0.53, 0.76)), op = 1 - Math.pow(1 - fanK, 3) * Math.cos(fanK * 5.2), L = H * 1.3;
-            for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 11.5 * op * (fanK > 0 ? 1 : 0), ar = a * D, gap = mix(0.36, 1.1, sm(fanK)); flex(frame(G, Math.sin(ar) * L, mix(y0, yUp, rise) + mix(0, PH / 2 + 3 - yUp, down) + (Math.cos(ar) - 1) * L * 0.86, (i - (n - 1) / 2) * gap + 15 * down, 0, 0, -a), 0, 0, 0, i, { k: bk, a: 90, c: 0, s: 0 }); }
+          /* the opening. The film follows a cloth simulation (film.js): the top strip is torn from left to right, peels and falls beside the pack; the mouth opens; the cards push it apart as they slide out;
+             the empty pack lets go, leans back and lies down; the cards come down in front and open into a fan */
+          const keys = [[0, 44], [0.03, 50], [0.27, 95], [0.4, 130], [0.6, 205], [0.74, 235], [1, 235]], ki = Math.max(0, keys.findIndex(([x]) => x >= t) - 1), kf = keys[ki][1] + (keys[ki + 1][1] - keys[ki][1]) * sg(t, keys[ki][0], keys[ki + 1][0]);
+          const n = PACK_CARDS, away = sg(t, 0.262, 0.5), up = Film.rise(kf), lie = sm(sg(t, 0.62, 0.8)), down = sm2(sg(t, 0.68, 0.92)), fanK = sg(t, 0.74, 1), CT = n * 0.36, y0 = cr + H / 2 + 2, yUp = PH - cr + H / 2 + 6, yc = mix(y0, yUp, up);
+          const fo = { w: PW, h: PH, crimp: cr, W, H, T: CT, yc: down > 0 ? null : yc, fine: E.fine !== false, free: 0 }, PF = frame(ROOT, mix(0, -12, lie), fy + 4, mix(0, -16, lie), mix(0, 9, lie), mix(-6, -90, lie), 0);
+          fo.free = sm(sg(away, 0.1, 1)); const fm = Film.shape(kf, fo); if (lie > 0) PF.o[1] += Math.max(0, fy + 0.3 - Film.low(fm.film.v, PF));
+          const art = k => ({ kind: 9, tex: E.tex(k), size: [PW, PH], p: [1, cr / PH, 0, 1] }), put = (key, d, F) => { const id = key + (fo.fine ? "f" : ""); if (E.live) E.live(id, d, fm.sig + "/" + fo.free.toFixed(3)); item(id, "front", F, { ...art("packf"), tag: key }); item(id, "back", F, { ...art("packb"), tag: key }); };
+          put("film", fm.film, PF); scenePack = frame(PF, 0, PH / 2, 0);
+          /* the strip: carried away to the right by the hand, then dropped; it turns as it falls and comes to rest on its belly, its ends in the air */
+          let SF = PF; if (away > 0) { const c = Film.middle(fm.strip.v), p0 = pt(PF, c[0], c[1], c[2]), out = sm(sg(away, 0, 0.6)), fall = sg(away, 0.28, 1), drop = fall * fall, tn = sm(sg(away, 0.22, 0.96)), R = frame(ROOT, 0, 0, 0, mix(0, -13, out) + 10 * Math.sin(fall * 7) * (1 - fall), mix(-6, -90, tn), 16 * Math.sin(Math.PI * tn)), to = [PW * 1.16, 0, 46], P = [mix(p0[0], to[0], out), p0[1] + 16 * Math.sin(Math.PI * sg(away, 0, 0.55)) * (1 - drop), mix(p0[2], to[2], out)], y = mix(P[1], fy, drop); SF = { ...R, o: [0, 1, 2].map(k => [P[0], y, P[2]][k] - R.x[k] * c[0] - R.y[k] * c[1] - R.z[k] * c[2]) }; SF.o[1] += Math.max(0, fy + 0.25 - Film.low(fm.strip.v, SF)); }
+          put("strip", fm.strip, SF);
+          /* the cards: first a tight packet, then a fan. They stay parallel to one another, each on its own plane, so they never cross */
+          if (t > 0) { const G = frame(ROOT, 0, fy + 4, 0, 0, -6, 0), bk = 0.0022 * Math.sin(Math.PI * sg(t, 0.6, 0.8)), op = 1 - Math.pow(1 - fanK, 3) * Math.cos(fanK * 5.2), L = H * 1.3;
+            for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 62 / (n - 1) * op * (fanK > 0 ? 1 : 0), ar = a * D, gap = mix(0.36, 0.75, sm(fanK)); flex(frame(G, Math.sin(ar) * L, yc + mix(0, PH / 2 + 3 - yUp, down) + (Math.cos(ar) - 1) * L * 0.86, (i - (n - 1) / 2) * gap + 15 * down, 0, 0, -a), 0, 0, 0, i, { k: bk, a: 90, c: 0, s: 0 }); }
           }
-          ext = [PW * 1.8, PH * 1.4]; target = [0, 0, 0]; caption = `Booster ${t > 0.5 ? "ouvert" : "scellé"} · ${PW} × ${PH} mm · ${E.pack.cards} cartes`; cam = { yaw: mix(-22, -12, sm(sg(t, 0.5, 1))), pitch: mix(7, 13, sm(sg(t, 0.5, 1))) };
+          ext = [PW * 1.8, PH * 1.4]; target = [0, 0, 0]; caption = `Booster ${t > 0.03 ? "ouvert" : "scellé"} · ${PW} × ${PH} mm · ${E.pack.cards} cartes`; cam = { yaw: mix(-22, -12, sm(sg(t, 0.5, 1))), pitch: mix(7, 14, sm(sg(t, 0.55, 1))) + 17 * sm(sg(t, 0.12, 0.34)) * (1 - sm(sg(t, 0.5, 0.78))) /* we lean over the mouth while it opens */ };
         }
         if (bl) cam = { yaw: -22, pitch: 7 };
       } else if (id === "display") {
@@ -437,10 +457,7 @@
         const seam = etb ? 0.24 : 0.7, hB = bh * seam, hL = bh - hB; const colr = HEX(E.pack.color), dark = [colr[0] * 0.32, colr[1] * 0.32, colr[2] * 0.32], paper = [dark[0] * 0.5 + 0.36, dark[1] * 0.5 + 0.35, dark[2] * 0.5 + 0.34]; const fk = etb ? "boxf" : "boxdeck", wt = etb ? 1.6 : 1.2;
         const face = (n, v0, v1) => ({ kind: 0, tex: E.tex(n === "front" || n === "back" ? fk : "boxs"), p: [0.7, 0, 0, 0], uv: [0, 1 - v0, 1, -(v1 - v0)] }), inM = solid(paper, 0.05, 1, [1.6, 0.05]), edge = solid([colr[0] * 0.88 + 0.05, colr[1] * 0.88 + 0.05, colr[2] * 0.88 + 0.05], 0.12); /* the printed paper is folded over every edge: no bare board shows at the corners */
         /* four walls with a real thickness, and a bottom (or a top): the same for the tray and for its lid */
-        const shell = (f, y0, h, v0, v1, cap, capMat) => { const sideOf = m => ({ front: m, back: inM, side: edge });
-          slab(f, 0, y0 + h / 2, bd / 2 - wt / 2, bw, h, wt, 0.2, 0, sideOf(face("front", v0, v1))); slab(flipF(frame(f, 0, y0 + h / 2, -bd / 2 + wt / 2)), 0, 0, 0, bw, h, wt, 0.2, 0, sideOf(face("back", v0, v1)));
-          for (const s of [1, -1]) slab({ o: pt(f, s * (bw / 2 - wt / 2), y0 + h / 2, 0), x: mul(f.z, -s), y: f.y, z: mul(f.x, s) }, 0, 0, 0, bd - 2 * wt, h, wt, 0.2, 0, sideOf(face("right", v0, v1)));
-          slab(frame(f, 0, cap > 0 ? y0 + h - wt / 2 : y0 + wt / 2, 0, 0, -90, 0), 0, 0, 0, bw - 2 * wt, bd - 2 * wt, wt, 0.2, 0, cap > 0 ? { front: capMat, back: inM, side: edge } : { front: inM, back: capMat, side: edge }); };
+        const shell = (f, y0, h, v0, v1, cap, capMat) => model(frame(f, 0, y0, 0), (etb ? "etb" : "deck") + (cap > 0 ? "Lid" : "Tray"), [bw, h, bd], { pz: face("front", v0, v1), nz: face("back", v0, v1), px: face("right", v0, v1), nx: face("right", v0, v1), cap: capMat, edge, inner: inM });
         shell(ROOT, 0, hB, 0, seam, -1, solid(colr, 0.2)); const top = { kind: 0, tex: E.tex("boxt"), p: [0.7, 0, 0, 0] };
         if (etb) {
           /* what the set holds: eight boosters, a deck of cards, a box of sleeves and the promo card in front of them */
@@ -463,8 +480,9 @@
       } else if (id === "playmat") {
         /* neoprene playmat, 24 x 13.5 inches, with a deck and a few cards in play */
         const MW = 610, MH = 343, MT = 2; floor(0, 900); const G = frame(ROOT, 0, MT / 2, 0, 0, -90, 0); const rubber = solid([0.05, 0.05, 0.055], 0.05, 1, [3, 0.12]);
-        slab(G, 0, 0, 0, MW, MH, MT, 7, 0.4, { front: { kind: 0, tex: E.tex("mat"), p: [0.1, 0, 0, 0] }, back: rubber, side: rubber });
-        if (o.stitch !== "0") ring(G, 0, 0, 0.1, MW + 0.8, MH + 0.8, MT + 0.5, 7.4, 3.2, 4.2, solid(HEX(o.stitchColor || "#101012"), 0.08, 1, [3, 0.3]));
+        /* a mat that travels rolled up never lies quite flat: its ends keep a slight lift, clear of the cards. The edge is oversewn, thread by thread */
+        E.mesh("mat", () => Mock3D.matMesh(MW, MH, MT, 7)); item("mat", "front", G, { kind: 0, tex: E.tex("mat"), p: [0.1, 0, 0, 0], size: [MW, MH] }); item("mat", "back", G, rubber); item("mat", "side", G, rubber);
+        if (o.stitch !== "0") { E.mesh("matsew", () => Mock3D.overlockMesh(MW, MH, MT, 7, 2.05, 3.6)); item("matsew", "all", G, solid(HEX(o.stitchColor || "#101012"), 0.22, 1)); }
         const nd = 40, th = nd * T, DF = frame(ROOT, MW * 0.37, MT + th / 2, MH * 0.1, 5, -90, 0);
         slab(DF, 0, 0, 0, W, H, th, R, 0, { front: { kind: 0, tex: E.tex("s0f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s0b"), p: [1, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, nd, ec.core, 0] } }); slots[0] = { c: pt(DF, 0, 0, th / 2), r: DF.x, u: DF.y, n: DF.z };
         const k = clampN(Math.round(o.count || 4), 1, 5); for (let i = 0; i < k; i++) card(frame(ROOT, (i - (k - 1) / 2) * (W + 10) - MW * 0.07, MT + T / 2 + 0.06, -MH * 0.04 + (i % 2) * 3, i % 2 ? 2.5 : -2, -90, 0), 0, 0, 0, i + 1);
@@ -473,13 +491,13 @@
         /* collector tin: pressed metal body, printed lid that lifts off */
         const TW = 170, TDp = 115, THt = 46, LH = 10; floor(0, 520); const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1);
         const mc = HEX(o.metal || "#b9bec7"), body = metal([mc[0] * 0.85 + 0.08, mc[1] * 0.85 + 0.08, mc[2] * 0.85 + 0.08], 0.82), inside = metal([0.62, 0.64, 0.68], 0.55);
-        ring(frame(ROOT, 0, THt / 2, 0, 0, -90, 0), 0, 0, 0, TW, TDp, THt, 14, 1.3, 12.8, { front: body, back: body, side: body, inner: inside }); quad(frame(ROOT, 0, 0.9, 0, 0, -90, 0), 0, 0, 0, TW - 2, TDp - 2, { ...inside, rad: 13 });
+        model(ROOT, "tinBody", null, { wall: body, under: body, edge: body, inner: inside });
         const pn = 30, ph2 = pn * T; pile(frame(ROOT, -36, 1.2 + ph2 / 2, 1, 3, -90, 0), 0, 0, 0, pn, 1);
         /* the top card is raised and left leaning on the back rim; the lid is lifted, brought forward and rests on the front rim, its picture towards the viewer */
         const cu = sg(t, 0.5, 0.96), ca = mix(0, 40, sm(sg(cu, 0, 0.55))) - 15.4 * sm(sg(cu, 0.5, 1)), cz = mix(1 + H / 2, 21, sm(sg(cu, 0.1, 0.8))); flex(frame(ROOT, -36, 1.2 + ph2 + 0.3 + 3 * Math.sin(Math.PI * cu), cz, 4 * (1 - cu), -90 + ca, 0), 0, H / 2, T / 2, 0, null);
         const la = 28 * sm2(sg(t, 0.2, 0.7)), Lh = TDp + 1.8, rim = THt + 0.35, zE = TDp / 2 - 0.2, sinA = Math.sin(28 * D), cosA = Math.cos(28 * D), zF = zE + rim / Math.tan(28 * D) + 0.4, endC = [112, Lh / 2 * sinA + LH / 2 * cosA + 0.1, zF - Lh / 2 * cosA + LH / 2 * sinA + 0.6], u1 = sm2(sg(t, 0, 0.32)), u2 = sm2(sg(t, 0.22, 0.72)), u3 = sm2(sg(t, 0.5, 0.94));
         const yTop = THt + 62, y0 = THt - LH / 2 + 1.4, yy = mix(mix(y0, yTop, u1), endC[1], u3), LF = { ...frame(ROOT, 0, 0, 0, 0, -90 + la, 0), o: [endC[0] * u2, yy, endC[2] * u2] };
-        ring(LF, 0, 0, 0, TW + 1.8 + 1.4, Lh + 1.4, LH, 15.6, 0.9, 14.7, { front: body, back: body, side: body, inner: inside }); slab(LF, 0, 0, LH / 2 + 0.3, TW + 1.8 + 1.4, Lh + 1.4, 0.8, 15.6, 0.3, { front: { kind: 0, tex: E.tex("tinlid"), p: [1, 0, 0, 0] }, back: inside, side: body });
+        model(frame(LF, 0, 0, 0.35), "tinLid", null, { front: { kind: 0, tex: E.tex("tinlid"), p: [1, 0, 0, 0] }, side: body, inner: inside }, true);
         contact(0, 0, TW, TDp, 0, 0.6, 5); ext = [TW * 1.5, THt * 3.6]; cam = { yaw: mix(-24, -20, sm(t)), pitch: mix(34, 38, sm(t)) };
         caption = `Boîte métal · ≈ 170 × 115 × 46 mm (format indicatif) · couvercle illustré${t > 0.5 ? " · ouverte" : ""}`;
       } else if (id === "coin") {
@@ -492,11 +510,13 @@
       } else if (id === "storage") {
         /* cardboard storage box with a row of cards and index dividers */
         const cap = String(o.cap) === "400" ? 400 : 800, BL = cap === 400 ? 200 : 381, BWd = 76, BHt = cap === 400 ? 105 : 102, wt = 3; /* outside of the 400 and 800 count boxes, after their maker's sheets */ floor(0, 640); const cb = { ...solid([0.93, 0.92, 0.89], 0.05, 1, [1.4, 0.06]), clip: 0 }, cin = { ...solid([0.84, 0.83, 0.79], 0.03, 1, [1.4, 0.06]), clip: 0 };
-        box(ROOT, 0, BHt / 2, 0, BL, BHt, BWd, n => n === "top" ? null : cb); box(ROOT, 0, BHt / 2 + 0.7, 0, BL - 2 * wt, BHt - 1.4, BWd - 2 * wt, n => n === "top" ? null : cin);
+        const kraft = { ...solid([0.6, 0.5, 0.38], 0.02), clip: 0 }; model(ROOT, "storage", [BL, BHt, BWd], { wall: cb, under: cb, edge: kraft, inner: cin });
+        /* its lid, one piece with the back wall, folded open, with the flap that tucks into the front */
+        const LF = frame(ROOT, 0, BHt - 0.6, -BWd / 2 - 1.2, 0, -24, 0), board = { front: cin, back: cb, side: kraft }; slab(LF, 0, BWd / 2, 0, BL - 1, BWd, 2.6, 1.2, 0.5, board); slab(frame(LF, 0, BWd + 0.5, 0.2, 0, 52, 0), 0, 12.5, 0, BL - 9, 25, 2.6, 5, 0.5, board);
         const nC = Math.round(cap * 0.62), len = nC * T, cx = -BL / 2 + wt + 3 + len / 2, CF = frame(ROOT, cx, 2 + H / 2, 0, 90, -4, 0);
         slab(CF, 0, 0, 0, W, H, len, R, 0, { front: { kind: 0, tex: E.tex("s0f"), p: [1, 0, 0, 0] }, back: { kind: 0, tex: E.tex("s0b"), p: [1, 0, 0, 0] }, side: { kind: 6, color: [ec.rgb[0], ec.rgb[1], ec.rgb[2], 1], p: [ec.metal, nC, ec.core, 0] } }); slots[0] = { c: pt(CF, 0, 0, len / 2), r: CF.x, u: CF.y, n: CF.z };
         ["#e2590a", "#1f56c9", "#18935a"].forEach((c, i) => slab(CF, 0, 4, -len / 2 + len * (0.22 + i * 0.27), W + 1.5, H + 8, 0.7, 2.5, 0, { all: solid(HEX(c), 0.2) }));
-        contact(0, 0, BL, BWd, 0, 0.5, 3); ext = [BL * 1.2, BHt * 2.5]; target = [0, BHt * 0.42, 0]; cam = { yaw: -32, pitch: 30 }; caption = `Boîte de rangement en carton · ${cap} cartes · ${BL} × ${BWd} × ${BHt} mm · intercalaires`;
+        contact(0, 0, BL, BWd, 0, 0.5, 3); ext = [BL * 1.2, BHt * 2.9]; target = [0, BHt * 0.62, 0]; cam = { yaw: -32, pitch: 30 }; caption = `Boîte de rangement en carton · ${cap} cartes · ${BL} × ${BWd} × ${BHt} mm · intercalaires`;
       }
       return { items: Q, slots: slots.filter(Boolean).length ? slots : [], pack: scenePack, ext, cam, target, caption, floorY, shadowR: Math.max(ext[0], ext[1]) * 1.15 };
     }

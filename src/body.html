@@ -39,8 +39,8 @@
           <h2>Comment ça marche</h2>
           <p class="note">Carte : choisis le format, importe ton illustration, puis pose une finition et indique sa zone. Série : ajoute tes cartes et décline les raretés. Impression : vérifie le contrôle, puis exporte le dossier pour l'imprimeur. Présenter : place la carte dans un bloc acrylique, un cadre ou un slab, ou filme-la dans le Studio.</p>
           <p class="note">Survole la carte pour déplacer la lumière, glisse pour l'incliner, molette pour zoomer. Les rendus sont des simulations : seuls les visuels et masques exportés partent chez l'imprimeur.</p>
-          <h3>Raccourcis clavier</h3>
-          <div class="keys"><span><kbd>F</kbd> retourner la carte</span><span><kbd>R</kbd> remettre de face</span><span><kbd>C</kbd> comparer avant / après</span><span><kbd>P</kbd> épreuve papier</span><span><kbd>E</kbd> éditeur de zone</span><span><kbd>M</kbd> faire miroiter la carte</span><span><kbd>G</kbd> afficher ou enlever les reflets blancs</span><span><kbd>L</kbd> lumière suivante</span><span><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> zoom</span><span><kbd>Espace</kbd> déplacer la vue</span><span><kbd>Page ↑ ↓</kbd> carte précédente / suivante</span><span><kbd>Ctrl</kbd> <kbd>Z</kbd> annuler</span><span><kbd>Ctrl</kbd> <kbd>Y</kbd> rétablir</span></div>
+          <h3 class="kbdh">Raccourcis clavier</h3>
+          <div class="keys"><span><kbd>F</kbd> retourner la carte</span><span><kbd>R</kbd> remettre de face</span><span><kbd>C</kbd> comparer avant / après</span><span><kbd>P</kbd> couleurs imprimées</span><span><kbd>E</kbd> éditeur de zone</span><span><kbd>M</kbd> faire miroiter la carte</span><span><kbd>G</kbd> afficher ou enlever les reflets blancs</span><span><kbd>L</kbd> lumière suivante</span><span><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> zoom</span><span><kbd>Espace</kbd> déplacer la vue</span><span><kbd>Page ↑ ↓</kbd> carte précédente / suivante</span><span><kbd>Ctrl</kbd> + <kbd>Z</kbd> annuler</span><span><kbd>Ctrl</kbd> + <kbd>Y</kbd> rétablir</span></div>
           <h3>Formats de cartes</h3><div class="ref-wrap" id="refFormats"></div>
           <h3>Finitions par jeu</h3><div class="glossary" id="refFinishes"></div>
           <h3>Protections</h3><div class="ref-wrap" id="protectRef"></div>
@@ -52,7 +52,7 @@
     </div>
   </aside>
 
-  <div class="main">
+  <div class="main" role="main">
   <header class="top">
     <button type="button" class="brand top__brand" data-go="accueil" aria-label="LAYRIS : aller à l'accueil" title="Accueil"><svg class="brand__mark" viewBox="0 0 53 60" aria-hidden="true" fill="currentColor"><path d="M47.6542 6.34599C48.6868 6.34599 49.5852 6.68569 50.0549 7.24937C50.3457 7.60027 50.4464 7.99969 50.3569 8.47751L44.9104 38.1845C44.7911 38.8265 44.4146 39.4052 43.8703 39.7673L26.6398 51.3096C24.3471 52.8476 21.6742 53.6688 18.9118 53.6912L5.42788 53.7958H5.38687C4.31696 53.7958 3.43344 53.4561 2.95626 52.8662C2.63566 52.4705 2.535 51.9778 2.6543 51.4104L9.07752 21.3152C9.21173 20.6918 9.57334 20.1542 10.1027 19.7996L26.0471 9.11958C28.7535 7.30536 31.9074 6.34599 35.1656 6.34599H47.6542ZM47.6542 3.73291H35.1656C31.4041 3.73291 27.7246 4.8528 24.5969 6.947L8.65254 17.627C7.56398 18.3587 6.79976 19.4823 6.52762 20.7664L0.108121 50.8654C-0.544267 53.9189 1.83042 56.4088 5.3906 56.4088C5.40924 56.4088 5.42788 56.4088 5.45025 56.4088L18.9342 56.3043C22.1961 56.2782 25.3798 55.2964 28.0937 53.4822L45.3242 41.9398C46.4575 41.182 47.2329 39.9987 47.4789 38.6586L52.9255 8.9516C53.4511 6.07721 51.0801 3.73664 47.6542 3.73664V3.73291Z"/><path d="M41.5441 59.8918C45.1005 59.8657 48.4631 57.3384 49.0223 54.2886L50.8192 44.4858L27.6613 60.0001L41.5441 59.8918Z"/><path d="M12.7272 0C9.26392 0 5.92743 2.35924 5.30859 5.24855L3.22095 15.0327L25.6631 0H12.7234H12.7272Z"/><path d="M23.8849 42.653C23.6351 39.4277 23.993 36.6803 22.3825 34.1717C20.6677 31.4989 17.7301 30.4163 14.4197 29.89C22.9865 28.3893 26.4684 25.0558 29.3836 16.8694C29.5029 20.0013 29.104 22.9803 30.5952 25.5821C32.2094 28.3968 35.2551 29.2703 38.5841 29.8825C30.3603 31.3608 27.1207 34.9519 23.8886 42.653H23.8849Z"/></svg><svg class="logo__word" viewBox="26.66 5.775 76.33 11.873" role="img" aria-label="Layris" fill="currentColor"><path d="M102.096 16.3876C101.286 17.3457 100.197 17.6495 98.9513 17.6474L89.0371 17.6328L90.8362 14.9136L98.9513 14.9079C99.5417 14.9079 99.9578 14.4397 99.9687 13.9051C99.9791 13.3854 99.5916 12.857 98.9992 12.8549L92.8268 12.8336C91.4006 12.8284 89.9255 11.9124 89.4605 10.52C89.0824 9.38772 89.2639 8.29492 89.9187 7.38469C90.5699 6.47915 91.631 5.90076 92.7784 5.8992L102.893 5.88672L100.927 8.45096L93.1898 8.46449C92.6411 8.46553 92.2666 8.94613 92.2676 9.43141C92.2692 9.95986 92.6785 10.4103 93.2392 10.4103L99.0595 10.4056C99.9572 10.4051 100.803 10.5929 101.535 11.0948C102.244 11.5811 102.731 12.2666 102.904 13.1134C103.143 14.2769 102.861 15.4831 102.096 16.3882L102.096 16.3876Z"/><path d="M71.7536 13.7548C71.35 13.7548 70.987 14.0648 70.9838 14.4559L70.962 17.4987L68.017 17.5018L68.0201 13.7319C68.0591 12.9689 68.3816 12.3437 68.9637 11.8579C69.437 11.4912 70.0112 11.2155 70.6536 11.2134L77.6269 11.19C78.4451 11.1874 79.0178 10.5602 78.997 9.79764C78.9756 9.01901 78.351 8.42242 77.5219 8.46507L67.9863 8.45363L69.9977 5.88574L78.3426 5.8873C79.7652 6.00433 81.0276 6.74292 81.6762 8.02036C82.3482 9.34461 82.1916 10.956 81.3152 12.1471C80.6312 13.0771 79.6128 13.592 78.4477 13.7246L79.6893 14.9521L82.2197 17.5013L78.287 17.5075L77.0642 16.2686L74.5748 13.7532L71.7536 13.7543V13.7548Z"/><path d="M47.7987 9.55644C47.6931 9.33694 47.4965 9.2558 47.2869 9.25476C47.0773 9.25372 46.8859 9.37907 46.7829 9.61677L41.8126 17.5108L38.2871 17.504L40.9725 13.4148L44.9952 7.20077C45.3546 6.64527 45.7968 6.20836 46.4074 5.95818C47.2656 5.60605 48.1972 5.77561 48.9061 6.35556C49.2863 6.66659 49.5386 7.02236 49.809 7.43847L53.5774 13.2291L56.3336 17.4962L52.8019 17.5035L47.7987 9.55644Z"/><path d="M68.2353 5.89354L67.0723 7.22196L64.4191 10.2871L61.6739 13.4224L61.6697 17.5008L58.6457 17.5065V13.3574L52.168 5.89666L55.7522 5.88574L59.9933 10.7614C60.0469 10.8571 60.114 10.8977 60.1868 10.904C60.3007 10.9138 60.3533 10.8624 60.4344 10.7687L64.2017 6.4376L64.6735 5.88678L68.2353 5.89406V5.89354Z"/><path d="M38.7923 14.6151L36.6342 17.5408L30.1519 17.5179C28.2955 17.5117 26.6264 15.8931 26.6587 13.9254V5.88938L29.6661 5.88574L29.6619 13.6144C29.6328 14.1636 29.9729 14.5464 30.5222 14.6089L38.7917 14.6156L38.7923 14.6151Z"/><path d="M87.3508 17.5008L84.5005 17.5081L84.5 5.88938L87.3508 5.88574V17.5008Z"/></svg></button>
     <div class="top__title"><h1 id="pageTitle">Carte</h1><p id="pageSub">Choisis une finition et sa zone. Incline la carte pour examiner le reflet.</p></div>
@@ -74,13 +74,13 @@
       <button type="button" class="btn icon ghost" id="themeBtn" title="Passer en mode sombre" aria-label="Passer en mode sombre"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></button>
       <div class="menu"><button type="button" class="btn primary" id="exportBtn"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Exporter</button>
         <div class="menu__list" id="exportMenu" hidden>
-          <button type="button" data-export="print">Fichiers d'impression <small>zip</small></button>
+          <button type="button" data-export="print">Dossier pour l'imprimeur <small>zip</small></button>
           <button type="button" data-export="png">Capture du rendu <small>png</small></button>
-          <button type="button" data-export="svg">Plan de découpe <small>svg</small></button>
+          <button type="button" data-export="svg">Plan de découpe <small><span data-plankind>carte</span> · svg</small></button>
           <button type="button" data-export="pdf">PDF prêt à imprimer <small>repères, fond perdu</small></button>
           <button type="button" data-export="impose">Planche d'imposition <small>pdf</small></button>
           <button type="button" data-export="video">Vidéo de présentation <small>7 s</small></button>
-          <button type="button" data-export="flat">Maquette à plat <small>png</small></button>
+          <button type="button" data-export="flat">Visuel à plat <small><span data-plankind>carte</span> · png</small></button>
           <div class="sep"></div>
           <button type="button" data-export="save">Enregistrer le projet <small>json</small></button>
           <label for="loadProject">Ouvrir un projet <small>json</small><input type="file" id="loadProject" accept="application/json,.json"></label>
@@ -148,7 +148,7 @@
         <div class="panel fmtmain">
           <div class="fmtmain__head"><h2 id="fmtName">Format</h2><span id="formatVal">63 × 88 mm</span></div>
           <div class="fmtviz" id="fmtViz"></div>
-          <div class="fmtlegend"><span><i></i>Coupe : le bord de la carte finie</span><span class="is-bleed"><i></i>Fond perdu : l'image déborde jusque-là</span><span class="is-safe"><i></i>Zone sûre : textes et éléments importants</span><span class="is-crop"><i></i>Traits de coupe, hors du visuel</span></div>
+          <div class="fmtlegend"><span><i></i>Coupe : le bord de la carte finie</span><span class="is-bleed"><i></i>Fond perdu : l'image déborde jusque-là</span><span class="is-safe"><i></i>Zone de sécurité : textes et éléments importants</span><span class="is-crop"><i></i>Traits de coupe, hors du visuel</span></div>
           <dl class="fmtfacts" id="fmtFacts"></dl>
           <p class="fmtstock" id="stockBtn">Carton <small>0,33 mm</small></p>
         </div>
@@ -168,7 +168,7 @@
             <label class="field">Laminage<select id="coatKind"><option value="gloss">Brillant</option><option value="satin">Satiné</option><option value="matte">Mat / soft touch</option><option value="none">Sans vernis</option></select></label>
             <label class="field">Tranche<select id="edge"><option value="">Non teintée</option><option value="gold">Dorée</option><option value="silver">Argentée</option><option value="black">Noire</option><option value="red">Rouge</option></select></label>
           </div>
-          <div class="slider small"><span>Brillance du laminage</span><output id="o-coat">60%</output><input type="range" id="coat" min="0" max="150" value="60"></div><h4 class="grainh">Texture cartonnée</h4><div class="grainf"><label class="check" title="Le grain du carton sur la face imprimée"><input type="checkbox" id="grainFront" checked> Recto</label><select id="grainT" class="mini" aria-label="Texture, recto"><option value="0">Fibres</option><option value="1">Toilé</option><option value="2">Velouté</option><option value="3">Gros grain</option></select><div class="slider small"><span>Intensité</span><output id="o-grain">50%</output><input type="range" id="grain" min="0" max="100" value="50" aria-label="Intensité de la texture, recto"></div></div><div class="grainf"><label class="check" title="Le grain du carton au dos de la carte"><input type="checkbox" id="grainBack" checked> Verso</label><select id="grainTV" class="mini" aria-label="Texture, verso"><option value="0">Fibres</option><option value="1">Toilé</option><option value="2">Velouté</option><option value="3">Gros grain</option></select><div class="slider small"><span>Intensité</span><output id="o-grainV">60%</output><input type="range" id="grainV" min="0" max="100" value="60" aria-label="Intensité de la texture, verso"></div></div>
+          <div class="slider small"><span>Brillance du laminage</span><output id="o-coat">60 %</output><input type="range" id="coat" min="0" max="150" value="60"></div><h4 class="grainh">Texture cartonnée</h4><div class="grainf"><label class="check" title="Le grain du carton sur la face imprimée"><input type="checkbox" id="grainFront" checked> Recto</label><select id="grainT" class="mini" aria-label="Texture, recto"><option value="0">Fibres</option><option value="1">Toilé</option><option value="2">Velouté</option><option value="3">Gros grain</option></select><div class="slider small"><span>Intensité</span><output id="o-grain">50 %</output><input type="range" id="grain" min="0" max="100" value="50" aria-label="Intensité de la texture, recto"></div></div><div class="grainf"><label class="check" title="Le grain du carton au dos de la carte"><input type="checkbox" id="grainBack" checked> Verso</label><select id="grainTV" class="mini" aria-label="Texture, verso"><option value="0">Fibres</option><option value="1">Toilé</option><option value="2">Velouté</option><option value="3">Gros grain</option></select><div class="slider small"><span>Intensité</span><output id="o-grainV">60 %</output><input type="range" id="grainV" min="0" max="100" value="60" aria-label="Intensité de la texture, verso"></div></div>
           <p class="note">Épaisseur fixée à 0,33 mm, le standard des cartes à jouer. Elle est reportée sur la tranche de la carte et dans la fiche technique.</p>
         </div>
       </aside>
@@ -355,7 +355,7 @@
             <label class="field">Fond derrière les textes<select id="cr-panel"><option value="none">Aucun fond</option><option value="band">Bandeau dégradé en bas de carte</option><option value="boxes">Cartouches : nom en haut, texte en bas</option></select></label>
             <label class="field">Nom du personnage<input type="text" id="cr-name" maxlength="28" placeholder="Ex. Séraphine"></label>
             <label class="field">Type ou sous-titre<input type="text" id="cr-type" maxlength="34" placeholder="Ex. Gardienne céleste"></label>
-            <label class="field">Texte d'effet<textarea id="cr-effect" rows="3" maxlength="320" placeholder="Ce que fait la carte en jeu, ou une phrase d'ambiance"></textarea></label>
+            <label class="field">Texte d'effet<output class="countn" id="crEffN" hidden></output><textarea id="cr-effect" rows="3" maxlength="320" placeholder="Ce que fait la carte en jeu, ou une phrase d'ambiance"></textarea></label>
             <p class="note">Laisse un champ vide pour ne pas l'afficher. Glisse un texte sur la carte pour le placer ; clique dessus puis sur la croix, ou touche Suppr, pour l'enlever.</p>
           </div>
           <div class="crstep"><h3>Collection</h3>
@@ -547,9 +547,9 @@
           <div class="lib__fit" id="fitRow" hidden>
             <div class="row"><button type="button" class="chip" data-fit="cover" title="Remplit la carte et son fond perdu">Couvrir la carte et le fond perdu</button><button type="button" class="chip" data-fit="contain">Contenir</button><button type="button" class="chip" data-fit="center">Centrer</button></div>
             <div class="kv">
-              <div class="slider small"><span>Position X</span><output id="o-layerX">50%</output><input type="range" id="layerX" min="-50" max="150" value="50"></div>
-              <div class="slider small"><span>Position Y</span><output id="o-layerY">50%</output><input type="range" id="layerY" min="-50" max="150" value="50"></div>
-              <div class="slider small"><span>Taille</span><output id="o-layerScale">100%</output><input type="range" id="layerScale" min="5" max="300" value="100"></div>
+              <div class="slider small"><span>Position X</span><output id="o-layerX">50 %</output><input type="range" id="layerX" min="-50" max="150" value="50"></div>
+              <div class="slider small"><span>Position Y</span><output id="o-layerY">50 %</output><input type="range" id="layerY" min="-50" max="150" value="50"></div>
+              <div class="slider small"><span>Taille</span><output id="o-layerScale">100 %</output><input type="range" id="layerScale" min="5" max="300" value="100"></div>
               <div class="slider small"><span>Rotation</span><output id="o-layerRot">0°</output><input type="range" id="layerRot" min="-180" max="180" value="0"></div>
             </div>
           </div>
@@ -589,13 +589,13 @@
           <div class="row"><input type="text" id="layerName" class="grow" value="" aria-label="Nom du calque" style="width:auto"><span class="badge" id="layerKind">—</span><label class="check"><input type="checkbox" id="layerVisible" checked> Visible</label><button type="button" class="btn small" id="layerDup">Dupliquer</button></div>
           <div class="kv">
             <label class="field">Fusion<select id="layerBlend"><option value="normal">Normale</option><option value="screen">Écran</option><option value="multiply">Produit</option><option value="add">Addition</option></select></label>
-            <div class="slider small"><span>Opacité</span><output id="o-layerOpacity">100%</output><input type="range" id="layerOpacity" min="0" max="100" value="100"></div>
+            <div class="slider small"><span>Opacité</span><output id="o-layerOpacity">100 %</output><input type="range" id="layerOpacity" min="0" max="100" value="100"></div>
           </div>
           <div id="edText" hidden class="kv">
             <textarea id="txtText" rows="2" style="grid-column:1/-1"></textarea>
             <label class="field">Police<select id="txtFont"><option value="Unbounded">Unbounded</option><option value="Cinzel">Cinzel</option><option value="Manrope">Manrope</option><option value="JetBrains Mono">Mono</option></select></label>
             <label class="field">Graisse<select id="txtWeight"><option value="400">Normal</option><option value="700">Gras</option><option value="800">Très gras</option></select></label>
-            <div class="slider small"><span>Taille</span><output id="o-txtSize">8%</output><input type="range" id="txtSize" min="2" max="30" step="0.5" value="8"></div>
+            <div class="slider small"><span>Taille</span><output id="o-txtSize">8 %</output><input type="range" id="txtSize" min="2" max="30" step="0.5" value="8"></div>
             <div class="slider small"><span>Interlettrage</span><output id="o-txtSpacing">0</output><input type="range" id="txtSpacing" min="-5" max="30" value="0"></div>
             <label class="field">Couleur<input type="color" id="txtColor" value="#ffffff"></label>
             <label class="field">Contour<input type="color" id="txtStroke" value="#000000"></label>
@@ -607,8 +607,8 @@
             <label class="field">Style<select id="frStyle"><option value="thin">Bordure fine</option><option value="classic">Classique</option><option value="fullart">Full art</option><option value="ornate">Ornemental</option><option value="double">Double filet</option><option value="window">Fenêtre</option></select></label>
             <label class="field">Couleur<input type="color" id="frColor" value="#e8b44a"></label>
             <label class="field">Fond des zones<input type="color" id="frPanel" value="#101218"></label>
-            <div class="slider small"><span>Épaisseur</span><output id="o-frWidth">3%</output><input type="range" id="frWidth" min="0.5" max="10" step="0.5" value="3"></div>
-            <div class="slider small"><span>Opacité des zones</span><output id="o-frPanelA">70%</output><input type="range" id="frPanelA" min="0" max="100" value="70"></div>
+            <div class="slider small"><span>Épaisseur</span><output id="o-frWidth">3 %</output><input type="range" id="frWidth" min="0.5" max="10" step="0.5" value="3"></div>
+            <div class="slider small"><span>Opacité des zones</span><output id="o-frPanelA">70 %</output><input type="range" id="frPanelA" min="0" max="100" value="70"></div>
           </div>
           <div id="edBg" hidden class="kv">
             <label class="field">Type<select id="bgType"><option value="linear">Dégradé linéaire</option><option value="radial">Dégradé radial</option><option value="solid">Uni</option><option value="rays">Rayons</option></select></label>
@@ -655,10 +655,10 @@
           </div>
           <div class="zone-tools" id="winRow" hidden>
             <div class="kv">
-              <div class="slider small"><span>Marge haut</span><output id="o-wt">6%</output><input type="range" id="wt" min="0" max="80" step="0.5" value="6"></div>
-              <div class="slider small"><span>Marge bas</span><output id="o-wb">6%</output><input type="range" id="wb" min="0" max="80" step="0.5" value="6"></div>
-              <div class="slider small"><span>Marge gauche</span><output id="o-wl">6%</output><input type="range" id="wl" min="0" max="45" step="0.5" value="6"></div>
-              <div class="slider small"><span>Marge droite</span><output id="o-wr">6%</output><input type="range" id="wr" min="0" max="45" step="0.5" value="6"></div>
+              <div class="slider small"><span>Marge haut</span><output id="o-wt">6 %</output><input type="range" id="wt" min="0" max="80" step="0.5" value="6"></div>
+              <div class="slider small"><span>Marge bas</span><output id="o-wb">6 %</output><input type="range" id="wb" min="0" max="80" step="0.5" value="6"></div>
+              <div class="slider small"><span>Marge gauche</span><output id="o-wl">6 %</output><input type="range" id="wl" min="0" max="45" step="0.5" value="6"></div>
+              <div class="slider small"><span>Marge droite</span><output id="o-wr">6 %</output><input type="range" id="wr" min="0" max="45" step="0.5" value="6"></div>
             </div>
           </div>
           <div class="zone-tools" id="thrRow" hidden>
@@ -669,22 +669,22 @@
           </div>
           <div class="zone-tools" id="pickRow" hidden>
             <div class="row"><button type="button" class="btn small" id="pickbtn">Cliquer sur la carte pour choisir</button><span class="swatches" id="pickswatches"></span><button type="button" class="link-btn muted" id="pickclear">Effacer</button></div>
-            <div class="slider small"><span>Tolérance</span><output id="o-pickTol">22%</output><input type="range" id="pickTol" min="2" max="60" value="22"></div>
+            <div class="slider small"><span>Tolérance</span><output id="o-pickTol">22 %</output><input type="range" id="pickTol" min="2" max="60" value="22"></div>
           </div>
           <div class="zone-tools" id="brushRow" hidden>
             <div class="row"><span class="note">Peins la zone sur la carte, ou ouvre l'éditeur pour la baguette magique et les retouches.</span><button type="button" class="btn small" id="meOpen2">Ouvrir l'éditeur</button><button type="button" class="chip" id="brushErase" aria-pressed="false">Gomme</button><button type="button" class="link-btn muted" id="brushClear">Tout effacer</button><label class="link-btn muted" for="maskfile">Importer un masque<input type="file" id="maskfile" accept="image/*"></label></div>
-            <div class="kv"><div class="slider small"><span>Taille du pinceau</span><output id="o-brushSize">8%</output><input type="range" id="brushSize" min="1" max="30" value="8"></div><div class="slider small" title="Bord net ou fondu du trait"><span>Dureté</span><output id="o-brushHard">80%</output><input type="range" id="brushHard" min="0" max="100" value="80"></div></div><div class="row"><button type="button" class="btn small" id="brushUndo" disabled><svg class="ic s" aria-hidden="true"><use href="#i-undo"/></svg> Annuler le trait</button><span class="note" id="brushHint">Ctrl + Z annule aussi le dernier trait.</span></div>
+            <div class="kv"><div class="slider small"><span>Taille du pinceau</span><output id="o-brushSize">8 %</output><input type="range" id="brushSize" min="1" max="30" value="8"></div><div class="slider small" title="Bord net ou fondu du trait"><span>Dureté</span><output id="o-brushHard">80 %</output><input type="range" id="brushHard" min="0" max="100" value="80"></div></div><div class="row"><button type="button" class="btn small" id="brushUndo" disabled><svg class="ic s" aria-hidden="true"><use href="#i-undo"/></svg> Annuler le trait</button><span class="note" id="brushHint">Ctrl + Z annule aussi le dernier trait.</span></div>
           </div>
             <div class="zonectl" id="growRow" hidden>
-              <div class="slider small"><span>Étendre ou réduire le sujet</span><output id="o-maskGrow">0%</output><input type="range" id="maskGrow" min="-100" max="100" value="0"></div>
+              <div class="slider small"><span>Étendre ou réduire le sujet</span><output id="o-maskGrow">0 %</output><input type="range" id="maskGrow" min="-100" max="100" value="0"></div>
               <div class="row"><button type="button" class="btn small" id="subjEdit"><svg class="ic s" aria-hidden="true"><use href="#i-brush"/></svg> Corriger le sujet détecté</button><button type="button" class="link-btn muted" id="subjReset" hidden>Revenir à la détection automatique</button></div>
               <p class="note">Le sujet est détecté une fois pour l'illustration. Corrige-le par formes ou au pinceau : toutes les finitions posées sur « Sujet » ou « Fond » suivent.</p>
             </div>
             <div class="zonectl" id="refineRow">
               <p class="q" style="margin:0">Bord de la zone</p>
               <div class="kv">
-                <div class="slider small" id="maskEdgeW" title="Bord net ou fondu, pour toutes les zones"><span>Fondu du bord</span><output id="o-maskEdge">0%</output><input type="range" id="maskEdge" min="0" max="100" value="0"></div>
-                <div class="slider small" id="maskShiftW" title="Élargit ou resserre la zone de quelques dixièmes de millimètre"><span>Élargir ou resserrer</span><output id="o-maskShift">0%</output><input type="range" id="maskShift" min="-100" max="100" value="0"></div>
+                <div class="slider small" id="maskEdgeW" title="Bord net ou fondu, pour toutes les zones"><span>Fondu du bord</span><output id="o-maskEdge">0 %</output><input type="range" id="maskEdge" min="0" max="100" value="0"></div>
+                <div class="slider small" id="maskShiftW" title="Élargit ou resserre la zone de quelques dixièmes de millimètre"><span>Élargir ou resserrer</span><output id="o-maskShift">0 %</output><input type="range" id="maskShift" min="-100" max="100" value="0"></div>
               </div>
               <div class="row"><button type="button" class="link-btn muted" id="refineReset">Remettre le bord à zéro</button></div>
             </div>
@@ -738,7 +738,7 @@
           </div></details>
           <details class="disc"><summary>Lumière et qualité d'affichage</summary><div class="inner">
             <div class="kv">
-              <div class="slider small"><span>Force de la lumière</span><output id="o-intensity">100%</output><input type="range" id="intensity" min="0" max="150" value="100"></div>
+              <div class="slider small"><span>Force de la lumière</span><output id="o-intensity">100 %</output><input type="range" id="intensity" min="0" max="150" value="100"></div>
               <div class="slider small"><span>Étendue de la lumière</span><output id="o-lightZ">—</output><input type="range" id="lightZ" min="25" max="140" value="60"></div>
               <div class="slider small"><span>Inclinaison maximale</span><output id="o-tilt">16°</output><input type="range" id="tilt" min="0" max="35" value="16"></div>
               
@@ -800,8 +800,8 @@
       <details class="sadv" id="advPull">
         <summary><span class="sadv__t"><b>Boosters et tirage</b><span>Si ton jeu se vend en boosters : combien de cartes de chaque rareté par paquet, et combien d'exemplaires cela demande.</span></span></summary>
         <div class="sadv__in">
-          <p class="note">Un booster est le paquet de cartes scellé. Un display est la boîte de boosters vendue en boutique. Indique combien de cartes de chaque rareté un booster contient en moyenne : 1 pour une par booster, 0,33 pour une fois sur trois.</p>
-          <div class="kv"><label class="field">Cartes par booster<input type="number" id="pullCards" min="1" max="60"></label><label class="field">Displays à produire<input type="number" id="pullDisplays" min="1" max="100000"></label></div>
+          <p class="note">Un booster est le paquet de cartes scellé. Un display est la boîte de boosters vendue en boutique. Un booster contient toujours 12 cartes : indique combien de chaque rareté en moyenne : 1 pour une par booster, 0,33 pour une fois sur trois.</p>
+          <div class="kv"><label class="field">Cartes par booster (toujours 12)<input type="number" id="pullCards" value="12" readonly></label><label class="field">Displays à produire<input type="number" id="pullDisplays" min="1" max="100000"></label></div>
           <div class="pull" id="pullTable"></div>
           <p class="note" id="pullSum" role="status"></p>
           <div class="row"><button type="button" class="btn small" id="pullApply" title="Écrit, pour chaque carte, le nombre d'exemplaires calculé ici dans la colonne Exemplaires">Reporter ces quantités dans la colonne Exemplaires</button><button type="button" class="link-btn" id="csvBtn"><svg class="ic s" aria-hidden="true"><use href="#i-download"/></svg> Liste des cartes (CSV)</button></div>
@@ -870,11 +870,11 @@
           <details class="acc"><summary>Marges, résolution et dimensions</summary><div class="inner">
             <div class="kv">
               <label class="field">Fond perdu (mm)<input type="number" id="bleed" min="0" max="10" step="0.5" value="3"></label>
-              <label class="field">Zone sûre (mm)<input type="number" id="safe" min="0" max="10" step="0.5" value="3"></label>
+              <label class="field">Zone de sécurité (mm)<input type="number" id="safe" min="0" max="10" step="0.5" value="3"></label>
               <label class="field">Résolution des fichiers<select id="dpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="150">150 dpi (aperçu)</option></select></label>
               <label class="field">Boosters par display<input type="number" id="packsPerBox" min="1" max="60" value="36"></label>
             </div>
-            <div class="kv"><label class="field">Cartes par booster<input type="number" id="cardsPerPack" min="1" max="60" value="10"></label></div><p class="note" id="stackNote"></p>
+            <div class="kv"><label class="field">Cartes par booster (toujours 12)<input type="number" id="cardsPerPack" value="12" readonly></label></div><p class="note" id="stackNote"></p>
             <div class="kv" id="dlBooster">
               <label class="field">Booster · largeur (mm)<input type="number" id="boosterW" min="40" max="120" step="0.5" value="67"></label>
               <label class="field">Booster · hauteur (mm)<input type="number" id="boosterH" min="60" max="200" step="0.5" value="117"></label>
@@ -932,7 +932,7 @@
         </div>
         <div class="mkpane mkset" data-mkmodepane="set" hidden>
         <div class="mkset__head"><div><p class="note">Réglages de</p><b id="mkSetName">Maquette</b></div><button type="button" class="link-btn muted" id="mkOptReset" title="Remettre les options et les cartes de ce produit comme au départ"><svg class="ic s" aria-hidden="true"><use href="#i-rotate"/></svg> Réinitialiser</button></div>
-        <div class="tabs" id="mkTabs" aria-label="Aller à une rubrique">
+        <div class="tabs" id="mkTabs" role="group" aria-label="Aller à une rubrique">
           <button type="button" data-mktab="opt" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>Options</span></button>
           <button type="button" data-mktab="label" aria-selected="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-proof"/></svg><span>Étiquette</span></button>
           <button type="button" data-mktab="art" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span>Visuels</span></button>
@@ -976,7 +976,7 @@
             <div class="slider small"><span>Intensité</span><output id="o-mkPower">100 %</output><input type="range" id="mkPower" min="40" max="170" value="100"></div>
             <div class="slider small"><span>Ombres portées</span><output id="o-mkShadow">100 %</output><input type="range" id="mkShadow" min="0" max="160" value="100"></div>
             <div class="slider small"><span>Reflet au sol</span><output id="o-mkMirror">100 %</output><input type="range" id="mkMirror" min="0" max="250" value="100"></div>
-            <div class="slider small"><span>Reflets du plastique et du verre</span><output id="o-mkRefl">100 %</output><input type="range" id="mkRefl" min="0" max="200" value="100"></div>
+            <div class="slider small"><span title="Reflets des protections : plastique et plexiglas">Reflets du plastique</span><output id="o-mkRefl">100 %</output><input type="range" id="mkRefl" min="0" max="200" value="100"></div>
             <div class="slider small"><span>Flou d'arrière-plan</span><output id="o-mkBlur">0 %</output><input type="range" id="mkBlur" min="0" max="100" value="0"></div>
           </div>
         </div>
@@ -998,8 +998,8 @@
       <div class="chips" id="meTools"><button type="button" class="chip" data-tool="shape" aria-pressed="true" title="Clique ou glisse sur l'image : chaque région délimitée par les contours est ajoutée d'un coup"><svg class="ic s" aria-hidden="true"><use href="#i-target"/></svg> Formes</button><button type="button" class="chip" data-tool="brush" aria-pressed="false"><svg class="ic s" aria-hidden="true"><use href="#i-brush"/></svg> Pinceau</button><button type="button" class="chip" data-tool="wand" aria-pressed="false"><svg class="ic s" aria-hidden="true"><use href="#i-wand"/></svg> Baguette magique</button><button type="button" class="chip" data-tool="rect" aria-pressed="false"><svg class="ic s" aria-hidden="true"><use href="#i-rect"/></svg> Rectangle</button></div>
       <div class="seg" id="meMode"><button type="button" data-mode="add" aria-pressed="true">Ajouter à la zone</button><button type="button" data-mode="sub" aria-pressed="false">Retirer</button></div>
       <div class="slider small"><span>Taille du pinceau</span><output id="o-meSize">44 px</output><input type="range" id="meSize" min="4" max="240" value="44"></div>
-      <div class="slider small"><span>Dureté du pinceau</span><output id="o-meHard">85%</output><input type="range" id="meHard" min="0" max="100" value="85"></div>
-      <div class="slider small"><span>Tolérance (formes et baguette)</span><output id="o-meTol">18%</output><input type="range" id="meTol" min="2" max="60" value="18"></div>
+      <div class="slider small"><span>Dureté du pinceau</span><output id="o-meHard">85 %</output><input type="range" id="meHard" min="0" max="100" value="85"></div>
+      <div class="slider small"><span>Tolérance (formes et baguette)</span><output id="o-meTol">18 %</output><input type="range" id="meTol" min="2" max="60" value="18"></div>
       <label class="check"><input type="checkbox" id="meContig" checked> Baguette : zones contiguës seulement</label>
       <p class="q">Partir d'une zone automatique</p>
       <div class="chips" id="meZones"><button type="button" class="chip" data-zone="10">Contours</button><button type="button" class="chip" data-zone="9">Sujet</button><button type="button" class="chip" data-zone="7">Fond</button><button type="button" class="chip" data-zone="5">Clairs</button><button type="button" class="chip" data-zone="6">Sombres</button><button type="button" class="chip" data-zone="12">Couleurs vives</button><button type="button" class="chip" data-zone="2">Bordure</button><button type="button" class="chip" data-zone="1">Intérieur</button></div>
@@ -1008,10 +1008,10 @@
       <div class="chips"><button type="button" class="chip" id="meGrow">Dilater</button><button type="button" class="chip" id="meShrink">Éroder</button><button type="button" class="chip" id="meSoft">Adoucir</button><button type="button" class="chip" id="meInvert">Inverser</button><button type="button" class="chip" id="meFill">Tout remplir</button><button type="button" class="chip" id="meClear">Tout vider</button></div>
       <p class="q">Affichage</p>
       <div class="seg" id="meView"><button type="button" data-v="over" aria-pressed="true">Superposition</button><button type="button" data-v="mask" aria-pressed="false">Masque seul</button><button type="button" data-v="img" aria-pressed="false">Image</button></div>
-      <div class="slider small"><span>Zoom</span><output id="o-meZoom">100%</output><input type="range" id="meZoom" min="100" max="400" step="10" value="100"></div>
+      <div class="slider small"><span>Zoom</span><output id="o-meZoom">100 %</output><input type="range" id="meZoom" min="100" max="400" step="10" value="100"></div>
       <div class="row"><label class="btn small" for="meFile">Importer un masque noir et blanc<input type="file" id="meFile" accept="image/*"></label></div>
       <p class="note" id="meInfo"></p>
-      <p class="note">Raccourcis : <kbd>B</kbd> pinceau, <kbd>W</kbd> baguette, <kbd>R</kbd> rectangle, <kbd>X</kbd> ajouter / retirer, <kbd>[</kbd> <kbd>]</kbd> taille, <kbd>Ctrl</kbd> <kbd>Z</kbd> annuler.</p>
+      <p class="note">Raccourcis : <kbd>B</kbd> pinceau, <kbd>W</kbd> baguette, <kbd>R</kbd> rectangle, <kbd>X</kbd> ajouter / retirer, <kbd>[</kbd> <kbd>]</kbd> taille, <kbd>Ctrl</kbd> + <kbd>Z</kbd> annuler.</p>
     </aside>
     <div class="editor__stage" id="meStage"><div class="editor__canvas" id="meWrap"><canvas id="meImg"></canvas><canvas id="meOv"></canvas><div class="me-rect" id="meRect" hidden></div><div class="me-cursor" id="meCursor" hidden></div></div></div>
   </div>

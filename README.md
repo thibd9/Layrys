@@ -22,11 +22,13 @@ La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Pr�
 **Présenter**
 
 - **Maquettes** : booster, display, slab gradé, toploader, boîtiers à aimant ou à vis, blocs et vitrines en plexiglas, cadre, classeur, en 3D et aux cotes réelles. Neuf matières au choix (comme en vrai, plexiglas, verre, plastique injecté, givré, fumé, teinté, fluo, irisé), vue éclatée, neuf ambiances de lumière, flou d'arrière-plan, photo haute définition. L'étiquette de gradation LAYRIS porte un vrai code-barres et un vrai QR code, et s'exporte en PDF à la taille réelle pour l'imprimer.
-- **Studio** : 83 mouvements de présentation (une carte, trois cartes, plusieurs cartes, deck) et un mouvement personnalisé par poses, dans la même scène 3D que les maquettes. Chacun se règle : rythme, sens, pause, ampleur, écart entre les cartes, précision des piles, souplesse, courbure. Choix des cartes sur scène, enchaînements, focale et mouvement de caméra, composition, 19 fonds, huit sols, lumière réglable (direction, hauteur, chaleur, deux lumières de couleur), 18 effets dont un titre libre, ambiances toutes faites ou enregistrées, image PNG et vidéo calculée image par image à 24, 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
+- **Studio** : 93 mouvements de présentation (une carte, chocs et rebonds, trois cartes, plusieurs cartes, deck) et un mouvement personnalisé par poses, dans la même scène 3D que les maquettes. Chacun se règle : rythme, sens, pause, ampleur, écart entre les cartes, précision des piles, souplesse, courbure. Choix des cartes sur scène, enchaînements, focale et mouvement de caméra, composition, 19 fonds, huit sols, lumière réglable (direction, hauteur, chaleur, deux lumières de couleur), 22 effets dont un titre libre, tous réglés sur le mouvement (poussière, onde, étincelles et secousse partent au moment exact d'un choc), ambiances toutes faites ou enregistrées, image PNG et vidéo calculée image par image à 24, 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
 
 Et aussi :
 
-- **Guide** : tutoriel complet à suivre en manipulant (7 chapitres, 29 gestes, de la carte vide aux fichiers pour l'imprimeur puis à la présentation), avec pause, reprise et accès direct à un chapitre ; repères d'une carte réussie.
+- **Tutoriel** : tutoriel complet à suivre en manipulant (7 chapitres, 29 gestes, de la carte vide aux fichiers pour l'imprimeur puis à la présentation), avec pause, reprise et accès direct à un chapitre ; repères d'une carte réussie.
+- **Annuler et rétablir** sur toutes les pages : carte, série, impression, maquettes et Studio, chacune avec son propre historique.
+- Un booster contient toujours 12 cartes.
 
 ## Lancer
 
@@ -70,6 +72,20 @@ node tools/collide.js
 
 Contrôle des collisions : chaque mouvement du Studio et chaque ouverture (booster, coffret, deck box, display, boîte métal, classeur) est parcouru image par image, et aucune carte ne doit en traverser une autre, ni le sol, ni son emballage. Il signale aussi une image en miroir et un saut brusque d'une carte. Le contrôle commence par vérifier qu'il sait lui-même reconnaître une collision. `--card=59x86` change le format, `--mess=100` pousse l'imprécision des piles, `--gap=160` écarte les cartes.
 
+`--part=1/3` ne contrôle qu'un tiers des cas, pour en lancer plusieurs en même temps.
+
+```bash
+node tools/hits.js
+```
+
+Liste, pour chaque mouvement du Studio, ce à quoi les effets vont répondre : chocs (instant, force, carte ou table), cartes dévoilées, moments calmes et moment fort.
+
+```bash
+node tools/film.js
+```
+
+Contrôle du sachet pendant l'ouverture d'un booster : le film ne touche jamais les cartes, ses deux feuilles ne se croisent pas, et la bande déchirée ne le traverse pas.
+
 ```bash
 node tools/perf.js
 ```
@@ -91,6 +107,10 @@ Sans carte graphique (accélération coupée dans le navigateur), l'app s'en ape
 | `glare.js` | réglages des reflets blancs (calculés dans `shader.js`, fonction `glareAt`), valeurs au clavier des curseurs |
 | `mock3d.js`, `mock_ui.js`, `mockups.js` | scènes des maquettes, premier moteur 3D et interface |
 | `clear3.js` | matières transparentes : chaque plaque est suivie par un rayon qui se réfracte, rebondit sur les chants et s'atténue selon l'épaisseur (plexiglas, verre, polystyrène, PVC), éclairée par des lampes rectangulaires |
+| `shapes.js` | formes des emballages et des protections, modelées et exportées par Blender (`tools/blender/`) |
+| `film.js` | film souple des boosters, tiré d'une simulation faite dans Blender : ouverture, déchirure, sortie des cartes |
+| `stagefx.js` | effets du Studio, déclenchés par les chocs et la vitesse des cartes |
+| `undo.js` | annuler et rétablir hors de la carte : série, impression, maquettes, Studio |
 | `label.js` | étiquette de gradation : mise en page, code 128, QR code, PDF |
 | `mock3t.js` | moteur des maquettes, sur three.js : métal poli, sachet métallisé, passe-partout biseauté, ombres portées, reflet dans le sol. Il dessine tous les produits ; le premier moteur (`mock3d.js`) reste le secours si three.js échoue, et un produit listé dans `MK1` (`mock_ui.js`) y retourne. Les dimensions des produits viennent des sources listées dans `SOURCES` (`data.js`) |
 | `vendor/three.min.js` | three.js r149 (licence MIT, voir `vendor/THREE-LICENSE`), inclus tel quel dans la page |

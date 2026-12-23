@@ -2,10 +2,10 @@
   /* ---- v32: size and framing of the illustration, help bubbles on the options ---- */
   function imgTarget() { const doc = curDoc(), l = sel(); if (l && l.kind === "image" && l.src && doc.layers.includes(l)) return l; const imgs = doc.layers.filter(q => q.kind === "image" && q.src); return [...imgs].reverse().find(q => q.visible) || imgs[0] || null; }
   /* framing geometry, in units where the card is ca wide and 1 high. A, B: half the card with its bleed; c, s: the rotation of the picture */
-  function imgGeo(l) { const ca = aspect(), d = fmtDims(), b = project.print.bleed, t = (l.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)), A = (d.w + 2 * b) / d.w * ca / 2, B = (d.h + 2 * b) / d.h / 2; return { ca, la: l.w / l.h, needW: A * c + B * s, needH: A * s + B * c }; }
+  function imgGeo(l, G) { const d = G || fmtDims(), ca = d.w / d.h, b = G ? G.b : project.print.bleed, t = (l.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)), A = (d.w + 2 * b) / d.w * ca / 2, B = (d.h + 2 * b) / d.h / 2; return { ca, la: l.w / l.h, needW: A * c + B * s, needH: A * s + B * c }; }
   /* scale at which the picture, turned as it is, just fills the card and its bleed */
   function imgCover(l) { const g = imgGeo(l); return Math.max(2 * g.needW / g.ca, 2 * g.needH * g.la / g.ca); }
-  function imgCovers(l) { const g = imgGeo(l), hw = l.scale * g.ca / 2, hh = hw / g.la, r = -(l.rot || 0) * Math.PI / 180, dx = (l.x - 0.5) * g.ca, dy = l.y - 0.5, rx = dx * Math.cos(r) - dy * Math.sin(r), ry = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(rx) <= hw - g.needW + 0.002 && Math.abs(ry) <= hh - g.needH + 0.002; }
+  function imgCovers(l, G) { const g = imgGeo(l, G), hw = l.scale * g.ca / 2, hh = hw / g.la, r = -(l.rot || 0) * Math.PI / 180, dx = (l.x - 0.5) * g.ca, dy = l.y - 0.5, rx = dx * Math.cos(r) - dy * Math.sin(r), ry = dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(rx) <= hw - g.needW + 0.002 && Math.abs(ry) <= hh - g.needH + 0.002; }
   /* keeps the picture where it may be: over the whole card when "Carte toujours couverte" is on, otherwise anywhere as long as it still touches the card */
   function imgClamp(l) {
     const g = imgGeo(l);
@@ -24,7 +24,7 @@
     const box = $("#crImg"); if (!box) return; const l = imgTarget(), doc = curDoc();
     { const d = fmtDims(), b = project.print.bleed, n = v => String(+(+v).toFixed(1)).replace(".", ","), px = v => Math.round(v / 25.4 * 300); $("#crFormat").textContent = `Carte de ${n(d.w)} × ${n(d.h)} mm : prépare l'image en ${n(d.w + 2 * b)} × ${n(d.h + 2 * b)} mm (fond perdu de ${n(b)} mm compris), soit ${px(d.w + 2 * b)} × ${px(d.h + 2 * b)} px à 300 dpi.`; } box.hidden = !l; $("#crAdj").hidden = !l; $("#crNoArt").hidden = !!l; $("#crFormat").hidden = !!l; $("#imgGrid").classList.toggle("is-strip", !!l); $("#imgImport").classList.toggle("primary", !l); $("#imgPickT").textContent = l ? "Image" : "Choisir l'image";
     for (const b of $$("[data-imgmove], .stack__mv")) b.setAttribute("aria-pressed", String(!!ui.imgMove)); $("#stageMode").hidden = ui.page !== "image" || !l;
-    if (!ui.picking && !ui.brush) $("#hint").textContent = ui.imgMove ? (ui.page === "image" ? (l ? (ui.split ? "Glisser : déplacer · Molette : taille" : "Glisser : déplacer · Molette : taille · Molette à côté : zoom") : "Choisis une illustration dans le panneau de droite") : "Glisser pour déplacer l'image · Molette pour sa taille") : HINT; $("#footHint").textContent = ui.page === "image" ? $("#hint").textContent : "";
+    if (!ui.picking && !ui.brush) $("#hint").textContent = ui.imgMove ? noWheel(ui.page === "image" ? (l ? (ui.split ? "Glisser : déplacer · Molette : taille" : "Glisser : déplacer · Molette : taille · Molette à côté : zoom") : "Choisis une illustration dans le panneau de droite") : "Glisser pour déplacer l'image · Molette pour sa taille") : HINT; $("#footHint").textContent = ui.page === "image" ? $("#hint").textContent : "";
     imgBoxSync(l); if (!l) return; const A = l.adj || (l.adj = { bri: 0, con: 0, sat: 0, temp: 0, sharp: 0.7, fx: 1, fy: 1 });
     const set = (id, v, txt) => { const el = $("#" + id); if (document.activeElement !== el) el.value = v; $("#o-" + id).value = txt; }, sg = v => (v > 0 ? "+" : "") + v + " %", sn = v => (v > 0 ? "+" : "") + v;
     const p = Math.round(l.scale / imgCover(l) * 100), ox = Math.round((l.x - 0.5) * 100), oy = Math.round((l.y - 0.5) * 100); set("crImgS", p, p + " %"); set("crImgX", ox, sg(ox)); set("crImgY", oy, sg(oy));
@@ -94,9 +94,17 @@
     layerX: "Position horizontale du calque. 50 % : centré.", layerY: "Position verticale du calque. 50 % : centré.", layerScale: "Taille du calque. 100 % : largeur de la carte.", layerRot: "Fait pivoter le calque.", layerOpacity: "Transparence du calque.",
     layerBlend: "Façon dont le calque se mélange à ceux du dessous.", frWidth: "Épaisseur du cadre, en pourcentage de la largeur de la carte.", frPanelA: "Opacité du fond placé derrière les textes.", txtStrokeW: "Épaisseur du contour des lettres. Un contour sombre garde le texte lisible partout.", txtSpacing: "Espace entre les lettres.",
   };
+  /* the words written beside a setting, without its value nor its "?" */
+  function fieldName(box) { const s = box.classList.contains("slider") ? box.querySelector(":scope > span") : box, out = []; if (s) for (const n of s.childNodes) { if (n.nodeType === 3) out.push(n.textContent); else if (n.nodeType === 1 && !n.matches("button, input, select, textarea, output, option, svg")) out.push([...n.childNodes].filter(q => q.nodeType === 3 || !q.matches("button, svg, output")).map(q => q.textContent).join(" ")); } return out.join(" ").replace(/\s+/g, " ").trim(); }
+  /* every setting carries its name, and a click on this name goes to the setting, not to its help. Called again on the panels that are drawn on the fly */
+  let fieldN = 0;
+  function nameFields(root = document) {
+    for (const lab of root.querySelectorAll("label.field, label.check")) { const c = lab.querySelector("input, select, textarea"); if (!c || lab.htmlFor) continue; if (!c.id) c.id = "f-" + (++fieldN); lab.htmlFor = c.id; if (lab.classList.contains("field") && !c.getAttribute("aria-label")) c.setAttribute("aria-label", fieldName(lab)); }
+    for (const box of root.querySelectorAll(".slider")) { const n = fieldName(box), c = box.querySelector("input"), o = box.querySelector("output"); if (!n) continue; if (c && !c.getAttribute("aria-label")) c.setAttribute("aria-label", n); if (o && o.tabIndex === 0 && !o.getAttribute("role")) { o.setAttribute("role", "button"); o.setAttribute("aria-label", n + " : taper une valeur"); } }
+  }
   function addHint(input, text) {
     const box = input.closest(".slider, .field, .check"); if (!box || box.querySelector(".hint")) return;
-    const h = document.createElement("button"); h.type = "button"; h.className = "hint"; h.tabIndex = -1; h.textContent = "?"; h.dataset.hint = text; h.setAttribute("aria-label", "Aide"); input.setAttribute("aria-description", text);
+    const h = document.createElement("button"); h.type = "button"; h.className = "hint"; h.tabIndex = -1; h.textContent = "?"; h.dataset.hint = text; h.setAttribute("aria-label", "Aide : " + fieldName(box)); input.setAttribute("aria-description", text);
     if (box.classList.contains("slider")) { const s = box.querySelector(":scope > span"); if (s) s.append(h); }
     else if (box.classList.contains("check")) box.append(h);
     else { const t = [...box.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return; const w = document.createElement("span"); w.className = "flabel"; box.insertBefore(w, t); w.append(t, h); }
@@ -104,6 +112,7 @@
   { for (const id of Object.keys(HELP)) { const el = document.getElementById(id); if (el) addHint(el, HELP[id]); }
     /* options that only had a native tooltip get the same bubble */
     for (const box of $$(".slider[title], label.field[title]")) { const el = box.querySelector("input, select, textarea"); if (el && !box.querySelector(".hint")) { addHint(el, box.title); box.removeAttribute("title"); } }
+    nameFields();
     const pop = document.createElement("div"); pop.className = "hintpop"; pop.setAttribute("role", "tooltip"); pop.hidden = true; document.body.append(pop); let cur = null;
     const open = h => { if (cur && cur !== h) cur.removeAttribute("aria-expanded"); cur = h; pop.textContent = h.dataset.hint; pop.hidden = false; const r = h.getBoundingClientRect(), w = pop.offsetWidth, ph = pop.offsetHeight; let y = r.bottom + 8; if (y + ph > innerHeight - 8) y = r.top - ph - 8; pop.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + "px"; pop.style.top = Math.max(8, y) + "px"; h.setAttribute("aria-expanded", "true"); };
     const close = () => { if (cur) cur.removeAttribute("aria-expanded"); cur = null; pop.hidden = true; };

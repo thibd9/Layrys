@@ -21,7 +21,7 @@
   const MK = { dims: {}, r: null, failed: false, scene: null, view: { yaw: -18, pitch: 6, dist: 420, tx: 0, ty: 0, tz: 0, fov: 26 }, home: null, goal: null, dirty: true, texDirty: true, queue: [], vkey: "", raf: 0, last: 0, slotSel: 0, demo: new Map(), stamp: 1, drag: null, pointers: new Map(), pinch: null, packDoc: null, texSize: 512, anim: { open: 1, lin: 1, goal: 1, page: 0, pageGoal: 0 }, userMoved: false, labelImg: null, labelSrc: "", texReady: new Set(), art: new Map(), artKey: "", mo: { t: 0, yaw: 0, ty: 0, pitch: 0 } };
   const mkProd = () => { for (const [, list] of PRODUCTS) for (const p of list) if (p[0] === project.mock.product) return p; return PRODUCTS[2][1][2]; };
   const mkOpts = () => (project.mock.opts[project.mock.product] = project.mock.opts[project.mock.product] || {});
-  function mkSlotCount() { const id = mkProd()[0], o = mkOpts(); if (id === "fan") return clamp(o.count || 5, 2, 9); if (id === "row") return clamp(o.count || 4, 2, 7); if (id === "stack") return 1 + clamp(o.loose === undefined ? 2 : o.loose, 0, 3); if (id === "booster") return o.open ? 5 : 0; if (id === "etb" || id === "casebox") return 1; if (id === "tin") return 2; if (id === "display") return (o.cards === "0" || o.closed) ? 0 : 3; if (id === "binder") { const g = MockScenes.binderGrid(o); return 2 * g[0] * g[1] * clamp(Math.round(o.sheets || 2), 1, 3); } if (id === "playmat") return 1 + clamp(Math.round(o.count || 4), 1, 5); if (id === "deckbox") return 3; return mkProd()[4]; }
+  function mkSlotCount() { const id = mkProd()[0], o = mkOpts(); if (id === "fan") return clamp(o.count || 5, 2, 9); if (id === "row") return clamp(o.count || 4, 2, 7); if (id === "stack") return 1 + clamp(o.loose === undefined ? 2 : o.loose, 0, 3); if (id === "booster") return o.open ? PACK_CARDS : 0; if (id === "etb" || id === "casebox") return 1; if (id === "tin") return 2; if (id === "display") return (o.cards === "0" || o.closed) ? 0 : 3; if (id === "binder") { const g = MockScenes.binderGrid(o); return 2 * g[0] * g[1] * clamp(Math.round(o.sheets || 2), 1, 3); } if (id === "playmat") return 1 + clamp(Math.round(o.count || 4), 1, 5); if (id === "deckbox") return 3; return mkProd()[4]; }
   const isSlabProd = id => id === "slab" || id === "riser" || id === "wall9" || id === "led14";
   function mkPool() {
     const cards = project.cards, i0 = project.cardIndex; const used = new Set(cards.map(c => (mainLayer(c) || {}).assetId).filter(Boolean));
@@ -219,7 +219,7 @@
     return { key: [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], keyCol: A.key.map(v => v * A.ki * pw), fillCol: A.fill.map(v => v * (0.55 + 0.45 * pw)), ambCol: A.amb, rimCol: A.rim, env: A.env, exp: 1, dim: A.dim || [1, 1, 1], shadow: Math.min(0.95, A.sh * num(st.shadow, 1) * mkFloor().shadow), soft: 1, mirror: mkFloor().mirror * num(st.mirror, 1), rig: mkAmb()[0], turn: num(st.az, A.az) - A.az, power: pw, blur: num(st.blur, 0), refl: 0.6 * num(st.refl, 1), card: { warm: A.warm, z: A.z, env: mkSelfLit() && A.cenv === 2 ? 0 : (A.cenv || 0) } };
   }
   /* ---- animations: products that open, and a motion of the whole mockup ---- */
-  const MK_OPEN = { binder: 1.7, booster: 4.2, display: 3, etb: 3, deckbox: 2, tin: 3 };
+  const MK_OPEN = { binder: 1.7, booster: 5.6, display: 3, etb: 3, deckbox: 2, tin: 3 };
   const mkAnimated = () => project.mock.animate !== false && !reduceMotion;
   function mkAnimInit(play) {
     const id = mkProd()[0], o = mkOpts(); clearTimeout(MK.animTimer); let g = 1; if (id === "booster" || id === "etb" || id === "deckbox" || id === "tin") g = o.open ? 1 : 0; else if (id === "display") g = o.closed ? 0 : 1;
@@ -249,7 +249,7 @@
   }
   function mkBuildAt(anim) {
     const pr = mkProd(), d = fmtDims(), p = project.pack, fl = mkFloor();
-    const sc = MockScenes.build(pr[0], { W: d.w, H: d.h, R: d.r, opts: mkOpts(), tex: k => MK.r.tex(k), mesh: (k, b) => MK.r.mesh(k, b), floor: fl, edge: mkEdge(), anim, art: Object.fromEntries(Object.keys(project.mock.art || {}).map(k => [k, true])), pack: { w: p.boosterW, h: p.boosterH, crimp: p.crimp, cards: p.cards, packs: p.packs, color: p.boxColor }, box: boxDims(p.packs) });
+    const sc = MockScenes.build(pr[0], { W: d.w, H: d.h, R: d.r, opts: mkOpts(), tex: k => MK.r.tex(k), mesh: (k, b) => MK.r.mesh(k, b), live: (k, d, s) => MK.r.live(k, d, s), fine: !anim.dry, floor: fl, edge: mkEdge(), anim, art: Object.fromEntries(Object.keys(project.mock.art || {}).map(k => [k, true])), pack: { w: p.boosterW, h: p.boosterH, crimp: p.crimp, cards: p.cards, packs: p.packs, color: p.boxColor }, box: boxDims(p.packs) });
     sc.bg = fl.bg; sc.glow = sc.glow || fl.glow; return sc;
   }
   /* the camera follows an opening: the view that frames everything is worked out at several moments beforehand, smoothed, then read along the way. Nothing leaves the picture, and the view never jumps */
@@ -257,7 +257,7 @@
     const c = MK.r.canvas, asp = Math.max(0.3, c.clientWidth / Math.max(1, c.clientHeight)), id = mkProd()[0], d = fmtDims(), sig = [id, asp.toFixed(2), c.clientHeight, d.w, d.h, JSON.stringify(mkOpts()), JSON.stringify(project.pack)].join("|"); if (MK.trk && MK.trk.sig === sig) return MK.trk; const n = MK_OPEN[id] ? 24 : 0, raw = [];
     /* the object is framed in the part of the picture the buttons leave free: 46 px at the top, 82 at the bottom */
     const hp = Math.max(200, c.clientHeight), k = Math.max(0.55, (hp - 128) / hp), off = (82 - 46) / 2 / hp, fov = 360 / Math.PI * Math.atan(k * Math.tan(MK.view.fov * Math.PI / 360));
-    for (let i = 0; i <= n; i++) { const sc = mkBuildAt({ open: n ? i / n : 1, page: 0 }), f = Mock3T.fit(sc, sc.cam.yaw, sc.cam.pitch, fov, asp / k, MK.r.boxOf, 1.07), p = sc.cam.pitch * Math.PI / 180, y = sc.cam.yaw * Math.PI / 180, s = off * 2 * f.dist * Math.tan(MK.view.fov * Math.PI / 360);
+    for (let i = 0; i <= n; i++) { const sc = mkBuildAt({ open: n ? i / n : 1, page: 0, dry: true }), f = Mock3T.fit(sc, sc.cam.yaw, sc.cam.pitch, fov, asp / k, MK.r.boxOf, 1.07), p = sc.cam.pitch * Math.PI / 180, y = sc.cam.yaw * Math.PI / 180, s = off * 2 * f.dist * Math.tan(MK.view.fov * Math.PI / 360);
       raw.push([sc.cam.yaw, sc.cam.pitch, f.dist, f.t[0] + s * Math.sin(p) * Math.sin(y), f.t[1] - s * Math.cos(p), f.t[2] + s * Math.sin(p) * Math.cos(y), f.r]); }
     MK.trk = { sig, n, pts: trackSmooth(raw) }; return MK.trk;
   }
@@ -283,7 +283,7 @@
     loadLabel(); MK.texReady.clear(); const sc = mockGeometry(); if (MK.prepFor !== pr[0]) { MK.prepFor = pr[0]; mkPrep(true); }
     if (resetView || MK.viewFor !== pr[0]) { Object.assign(MK.view, MK.home); mkMoReset(); MK.goal = null; MK.viewFor = pr[0]; MK.userMoved = false; }
     $("#mkTitle").textContent = pr[1]; $("#mkCaption").textContent = sc.caption; mkStatic(); MK.texDirty = true; MK.dirty = true;
-    renderMkProducts(); renderMkSlots(); renderMkPicker(); renderMkFields(); renderMkLights(); mkTabsSync();
+    renderMkProducts(); renderMkSlots(); renderMkPicker(); renderMkFields(); renderMkLights(); mkTabsSync(); if (typeof nameFields === "function") nameFields($("#page-maquettes"));
   }
   const mkRenderTex = (frame, doc, key, cam, lt, aspectWH, w, h) => faceDraw(MK.r, frame, doc, key, cam.eye, lt, aspectWH, w, h);
   /* one face of a card, drawn by the card engine with the light and the point of view of the 3D scene, then handed to the 3D engine. sw: a light passing over the card, from 0 to 1 */
@@ -477,7 +477,7 @@
     if (id === "acryl3") sel("Socle lumineux", [["", "Sans socle"], ["#ffffff", "LED blanches"], ["#66b3ff", "LED bleues"], ["#ff5fd0", "LED roses"], ["#ffcf70", "LED ambrées"]], o.led || "", v => { o.led = v; });
     if (id === "display") { sel("Format du display", [["12", "12 boosters"], ["24", "24 boosters"], ["36", "36 boosters"]].concat([12, 24, 36].includes(+p.packs) ? [] : [[String(p.packs), p.packs + " boosters"]]), String(p.packs), v => { p.packs = +v; $("#packsPerBox").value = p.packs; }); sel("Cartes posées devant", [["", "Trois cartes"], ["0", "Aucune"]], o.cards === "0" ? "0" : "", v => { o.cards = v; }); }
     if (id === "binder") { const np = MockScenes.binderGrid(o)[0] * MockScenes.binderGrid(o)[1]; sel("Pochettes par page", [["4", "4 pochettes (2 × 2)"], ["9", "9 pochettes (3 × 3)"], ["12", "12 pochettes (4 × 3)"]], String(o.grid || "9"), v => { o.grid = v; MK.anim.page = MK.anim.pageGoal = 0; }); sel("Feuillets", [1, 2, 3].map(k => [String(k), `${k} feuillet${k > 1 ? "s" : ""}, ${k * 2 * np} cartes`]), String(clamp(Math.round(o.sheets || 2), 1, 3)), v => { o.sheets = +v; MK.anim.page = MK.anim.pageGoal = 0; }); }
-    if (id === "acryl1" || id === "acryl3") sel("Épaisseur du bloc", [["12", "12 mm"], ["20", "20 mm"], ["25.4", "25,4 mm (1 pouce)"]], String(o.thick || (id === "acryl3" ? 20 : 12)), v => { o.thick = +v; });
+    if (id === "acryl1" || id === "acryl3") sel("Épaisseur du bloc", [["12", "12 mm"], ["20", "20 mm"], ["25.4", "25,4 mm (1 pouce)"]].concat(id === "acryl1" ? [["6.35", "6,35 mm (1/4 pouce), biseauté"], ["12.7", "12,7 mm (1/2 pouce), biseauté"]] : []), String(o.thick || (id === "acryl3" ? 20 : 12)), v => { o.thick = +v; });
     if (id === "frame1" || id === "frame3") {
       sel("Format du cadre", [["s", "Compact"], ["m", "Standard"], ["l", "Grand, marges larges"]], o.size || "m", v => { o.size = v; });
       sel("Moulure", [["", "À gorge, profil étagé"], ["wide", "Large, à gorge"], ["flat", "Plate moderne"], ["float", "Caisse américaine"]], o.profile || "", v => { o.profile = v; });
@@ -490,7 +490,7 @@
     if (id === "booster" || id === "blister" || id === "display" || id === "etb" || id === "casebox" || id === "deckbox") {
       inp("Titre", "text", p.title, v => { p.title = v; $("#packTitle").value = v; }, { maxLength: 24 }); inp("Sous-titre", "text", p.sub, v => { p.sub = v; $("#packSub").value = v; }, { maxLength: 32 }); inp("Couleur", "color", p.boxColor, v => { p.boxColor = v; $("#boxColor").value = v; });
       if (id === "booster" || id === "display" || id === "blister") sel("Finition du sachet", [["h-oil", "Film holographique"], ["h-silver", "Métallisé argent"], ["h-secret", "Holo diagonales"], ["h-cosmic", "Holo cosmos"], ["h-mosaic", "Holo mosaïque"], ["h-starfoil", "Holo starfoil"], ["i-none", "Mat imprimé"]], p.finish, v => { p.finish = v; if ([...$("#packFinish").options].some(op => op.value === v)) $("#packFinish").value = v; });
-      if (id !== "casebox") inp("Cartes par booster", "number", p.cards, v => { p.cards = Math.max(1, +v || 1); $("#cardsPerPack").value = p.cards; }, { min: 1, max: 60 });
+      if (id !== "casebox") inp("Cartes par booster (toujours 12)", "number", PACK_CARDS, () => { }, { readOnly: true, title: "Un booster contient toujours 12 cartes" });
       if (id === "display") inp("Boosters par display", "number", p.packs, v => { p.packs = Math.max(1, +v || 1); $("#packsPerBox").value = p.packs; }, { min: 1, max: 60 });
     }
     if (kv.children.length) el.append(kv);
@@ -625,15 +625,17 @@
   { const st = lsGet("layrys-dock"); const d = $("#atelierDock"), b = $("#dockToggle"); const min = st === "min" || (st !== "open" && innerHeight < 1000 && innerWidth > 980); d.classList.toggle("is-min", min); b.setAttribute("aria-expanded", String(!min)); b.setAttribute("aria-label", min ? "Déplier le tiroir" : "Replier le tiroir"); b.title = b.getAttribute("aria-label"); }
 
   /* ---- booster composition: how often a card comes out, how many copies to print ---- */
-  const PULL_DEFAULT = { "Commune": 6, "Peu commune": 3, "Rare": 1, "Super rare": 0.33, "Ultra rare": 0.17, "Secrète": 0.03, "Hyper rare": 0.014 };
+  const PULL_DEFAULT = { "Commune": 7, "Peu commune": 3, "Rare": 1.456, "Super rare": 0.33, "Ultra rare": 0.17, "Secrète": 0.03, "Hyper rare": 0.014 };
   function pullState() { const p = project.pack; p.pull = p.pull || {}; p.pull.rates = p.pull.rates || {}; p.pull.displays = p.pull.displays || 100; return p.pull; }
   function renderPull() {
     const el = $("#pullTable"); if (!el) return; const p = project.pack, st = pullState(); const groups = new Map(); for (const c of project.cards) { const r = c.rarity || "Sans rareté"; groups.set(r, (groups.get(r) || 0) + 1); }
     const order = RARITIES.map(r => r[0]), rank = n => (order.indexOf(n) < 0 ? 99 : order.indexOf(n)); const names = [...groups.keys()].sort((a, b) => rank(a) - rank(b));
     if (document.activeElement !== $("#pullCards")) $("#pullCards").value = p.cards; if (document.activeElement !== $("#pullDisplays")) $("#pullDisplays").value = st.displays;
     el.innerHTML = ""; let total = 0, worst = 0; const fr = (v, d = 1) => (+(+v).toFixed(d)).toLocaleString("fr-FR"); const per = renderPull.copies = new Map();
+    /* twelve cards in all: as long as its own line has not been typed in, the most common rarity makes up the number */
+    const usual = name => st.rates[name] !== undefined ? st.rates[name] : PULL_DEFAULT[name] !== undefined ? PULL_DEFAULT[name] : 1, others = names.slice(1).reduce((a, x) => a + usual(x), 0);
     for (const name of names) {
-      const n = groups.get(name); const rate = st.rates[name] !== undefined ? st.rates[name] : (PULL_DEFAULT[name] !== undefined ? PULL_DEFAULT[name] : (names.length === 1 ? p.cards : 1)); total += rate;
+      const n = groups.get(name); const rate = name === names[0] && st.rates[name] === undefined ? +Math.max(0, p.cards - others).toFixed(3) : usual(name); total += rate;
       const every = rate > 0 ? n / rate : Infinity, copies = rate > 0 ? st.displays * p.packs * rate / n : 0; let H = 0; for (let i = 1; i <= n; i++) H += 1 / i; if (rate > 0) worst = Math.max(worst, every * H); per.set(name, Math.ceil(copies));
       const row = document.createElement("div"); row.className = "pull__row"; const a = document.createElement("div"); const nb = document.createElement("b"); nb.textContent = name; const ns = document.createElement("span"); ns.textContent = `${n} carte${n > 1 ? "s" : ""} dans la série`; a.append(nb, ns);
       const inp = document.createElement("input"); inp.type = "number"; inp.min = "0"; inp.max = "60"; inp.step = "0.01"; inp.value = rate; inp.setAttribute("aria-label", `Cartes ${name} par booster`); inp.addEventListener("change", () => { st.rates[name] = Math.max(0, +inp.value || 0); renderPull(); autosave(); });
@@ -647,7 +649,6 @@
     project.cards.forEach((c, i) => { const l = mainLayer(c); const fin = l && PRESET_BY_ID[l.presetId] ? PRESET_BY_ID[l.presetId].label : ""; const procs = [...new Set(c.front.layers.filter(x => x.visible && PRESET_BY_ID[x.presetId] && x.presetId !== "i-none").map(x => PRESET_BY_ID[x.presetId].label))].join(" + "); rows.push([pad3(i + 1), c.name, c.rarity || "", cardQty(c), fin, procs, c.notes || ""]); });
     saveFile(`layris-${slugify(project.title)}-liste.csv`, new Blob(["﻿" + rows.map(r => r.map(esc).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })); toast("Liste des cartes exportée");
   }
-  $("#pullCards").addEventListener("change", e => { project.pack.cards = clamp(Math.round(+e.target.value || 1), 1, 60); const c = $("#cardsPerPack"); if (c) c.value = project.pack.cards; renderPull(); autosave(); });
   $("#pullDisplays").addEventListener("change", e => { pullState().displays = clamp(Math.round(+e.target.value || 1), 1, 100000); renderPull(); autosave(); });
   $("#csvBtn").addEventListener("click", () => exportCsv());
   $("#pullApply").addEventListener("click", () => { renderPull(); const per = renderPull.copies || new Map(); for (const c of project.cards) { const v = per.get(c.rarity || "Sans rareté"); if (v != null) c.qty = Math.min(999999, Math.max(0, Math.round(v))); } renderSeries(false); autosave(); toast("Quantités reportées dans la colonne Exemplaires"); });

@@ -43,8 +43,16 @@
       $("#galRestore").hidden = !project.hiddenArts.length; $("#galRestore").textContent = `Réafficher les exemples masqués (${project.hiddenArts.length})`;
     }
   }
-  function openGallery() { $("#gallery").hidden = false; renderLib(); $("#galClose").focus(); }
-  function closeGallery() { $("#gallery").hidden = true; }
+  /* a dialog keeps the focus while it is open, and gives it back to what opened it */
+  let dialogFrom = null;
+  function dialogIn(first) { dialogFrom = document.activeElement; if (first) first.focus({ preventScroll: true }); }
+  function dialogOut() { const f = dialogFrom; dialogFrom = null; if (f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); }
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Tab" || !dialogOpen()) return; const box = $("#maskEditor").hidden ? $("#gallery") : $("#maskEditor"), all = [...box.querySelectorAll("button, input, select, textarea, a[href], [tabindex]")].filter(q => !q.disabled && q.tabIndex >= 0 && q.offsetParent !== null); if (!all.length) return;
+    const a = document.activeElement, i = all.indexOf(a); if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === all.length - 1)) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+  }, true);
+  function openGallery() { if ($("#gallery").hidden) dialogIn(null); $("#gallery").hidden = false; renderLib(); $("#galClose").focus(); }
+  function closeGallery() { if ($("#gallery").hidden) return; $("#gallery").hidden = true; dialogOut(); }
   $("#libOpen").addEventListener("click", openGallery); $("#galClose").addEventListener("click", closeGallery); $("#galSearch").addEventListener("input", renderLib);
   $("#galRestore").addEventListener("click", () => { project.hiddenArts = []; refreshLayers(); autosave(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#gallery").hidden) closeGallery(); });
@@ -52,6 +60,6 @@
     const body = $("#galBody");
     body.addEventListener("dragover", e => { if (pageDrag || !hasFiles(e)) return; e.preventDefault(); body.classList.add("dropping"); });
     body.addEventListener("dragleave", () => body.classList.remove("dropping"));
-    body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("dropping"); const own = pageDrag; pageDrag = false; if (own) return; importImages([...e.dataTransfer.files].filter(f => f.type.startsWith("image/"))); });
+    body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("dropping"); const own = pageDrag; pageDrag = false; if (own) return; importImages(e.dataTransfer.files); });
   })();
   $("#themeBtn").addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
