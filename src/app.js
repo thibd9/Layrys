@@ -811,10 +811,13 @@
   const DIELINE_OPTS = [["card", "Carte"], ["booster", "Booster"], ["display", "Display"], ["etb", "Coffret"], ["deckbox", "Deck box"]];
   const boxOf = k => k === "display" ? [project.dieline.boxW, project.dieline.boxH, project.dieline.boxD] : k === "etb" ? [191, 165, 89] : [72, 95, 45];
   function snapshotArtwork(doc, px, bleed) { if (!T) return null; const d = fmtDims(); const c = renderDocMM(doc, d.w, d.h, bleed, px / ((d.w + 2 * bleed) / 25.4), { view: 0 }); return c ? c.toDataURL("image/jpeg", 0.85) : null; }
+  /* the display of the plan: the shape of the mock-up, at the sizes of the plan */
+  function displayPlan() { const p = project.pack; return { ...MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs: p.packs }, ((project.mock.opts || {}).display || {}).cols), ...MockScenes.displayShape(...boxOf("display").map(v => Math.max(5, v))) }; }
   function currentDieline(withArt) {
     const d = fmtDims(); const pr = project.print; const k = project.dieline.kind; const p = project.pack; const hasBack = project.back.layers.some(l => l.visible && l.src);
     if (k === "card") { let img = null; if (withArt === "sheet") { const s = plSheet(); img = s[0]; currentDieline.said = s[1]; } else if (withArt) img = snapshotArtwork(project.front, 300, pr.bleed); return cardDieline(d.w, d.h, d.r, pr.bleed, pr.safe, { image: img, screen: withArt === "sheet" || currentDieline.screen }); }
-    if (withArt === "sheet") withArt = true;
+    const quick = withArt === "sheet"; if (quick) withArt = true;
+    if (k === "display") { const D = displayPlan(), dpi = quick ? 130 : 300; return displayDieline(D, pr.bleed, pr.safe, { image: withArt ? flatDisplayCanvas(D, displayFaces(D, dpi / MM_PER_IN), pr.bleed, dpi, p.boxColor).toDataURL("image/jpeg", quick ? 0.85 : 0.92) : null }); }
     const art = withArt ? snapshotDoc(project.front, 300, [0.5, 0.5], [0, 0]) : null;
     if (k === "booster") return boosterDieline(p.boosterW, p.boosterH, p.crimp, p.fin, pr.bleed, pr.safe, { image: art, back: withArt && hasBack ? snapshotDoc(project.back, 300, [0.5, 0.5], [0, 0]) : null });
     const dims = boxOf(k); return tuckBoxDieline(dims[0], dims[1], dims[2], pr.bleed, pr.safe, { image: art, sideColor: withArt ? p.boxColor : null, title: withArt ? p.title : null });
@@ -825,7 +828,7 @@
     $("#dlTitle").textContent = { card: "Carte", booster: "Booster déplié", display: "Display déplié", etb: "Coffret déplié", deckbox: "Deck box dépliée" }[k];
     $("#dlFoot").textContent = `Feuille ${r.wmm.toFixed(0)} × ${r.hmm.toFixed(0)} mm · fond perdu ${project.print.bleed} mm · sécurité ${project.print.safe} mm · SVG ≈ ${(r.svg.length / 1024).toFixed(0)} Ko`;
     $("#dlDims").textContent = k === "card" ? `${d.w} × ${d.h} mm` : k === "booster" ? `${p.boosterW} × ${p.boosterH} mm` : `${dims[0]} × ${dims[1]} × ${dims[2]} mm`;
-    $("#dlDimsNote").textContent = k === "card" ? `Format fini, angles r ${d.r} mm, épaisseur 0,33 mm. Fichier avec fond perdu : ${d.w + 2 * project.print.bleed} × ${d.h + 2 * project.print.bleed} mm.` : k === "booster" ? `Dimensions du sachet mesuré à plat. Film ${2 * p.boosterW + p.fin} × ${p.boosterH} mm.` : "Boîte à rabats (straight tuck end), dimensions intérieures.";
+    $("#dlDimsNote").textContent = k === "card" ? `Format fini, angles r ${d.r} mm, épaisseur 0,33 mm. Fichier avec fond perdu : ${d.w + 2 * project.print.bleed} × ${d.h + 2 * project.print.bleed} mm.` : k === "booster" ? `Dimensions du sachet mesuré à plat. Film ${2 * p.boosterW + p.fin} × ${p.boosterH} mm.` : k === "display" ? "Une seule pièce, collée aux quatre coins. Le dessus se relève, se détache le long de la prédécoupe et se plie en deux : c'est le fronton. Dimensions prises aux plis, sans l'épaisseur du carton." : "Boîte à rabats (straight tuck end), dimensions intérieures.";
     const stack = (p.cards * 0.33).toFixed(2).replace(".", ","); const fits = k === "booster" ? (p.boosterW - 2 * 3 >= d.w && p.boosterH - 2 * p.crimp - 2 >= d.h) : true;
     $("#stackNote").textContent = `Pile : ${p.cards} × 0,33 mm = ${stack} mm. Format des cartes : ${d.w} × ${d.h} mm.` + (k === "booster" ? (fits ? ` La pile tient avec ${((p.boosterW - d.w) / 2).toFixed(1).replace(".", ",")} mm de jeu par côté.` : " Attention : le sachet est trop petit pour les cartes.") : "");
     $("#dlBooster").hidden = k !== "booster"; $("#dlBox").hidden = k !== "display";
@@ -851,6 +854,7 @@
   async function exportFlat() { await anReady([project.front, project.back]);
     if (!T) { toast("WebGL indisponible"); return; } const d = fmtDims(), pr = project.print, p = project.pack, k = project.dieline.kind; let c;
     if (k === "card") c = artworkCanvas(project.front, d.w, d.h, pr.bleed, pr.dpi);
+    else if (k === "display") { await mkArtReady(DISPLAY_ART); const D = displayPlan(); c = flatDisplayCanvas(D, displayFaces(D, 150 / MM_PER_IN), pr.bleed, 150, p.boxColor); }
     else { const front = artworkCanvas(project.front, d.w, d.h, 0, 150); const back = project.back.layers.some(l => l.visible && l.src) ? artworkCanvas(project.back, d.w, d.h, 0, 150) : null;
       if (k === "booster") c = flatBoosterCanvas(front, back, p.boosterW, p.boosterH, p.crimp, p.fin, pr.bleed, 150, p.boxColor); else { const dims = boxOf(k); c = flatBoxCanvas(front, dims[0], dims[1], dims[2], pr.bleed, 150, p.boxColor, p.title); } }
     if (c) saveFile(`visuel-a-plat_${planSlug(k)}.png`, await toBlob(c));

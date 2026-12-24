@@ -168,8 +168,9 @@
     /* height of a slab's label: 21 mm for the plain styles; the LAYRIS label keeps its own proportions (2.72 to 1), as far as the room above the card allows */
     const labelH = (so, W, H) => { const [SW, SH] = slabDims(so, W, H); return (so.label || "layris") === "layris" ? Math.round(Math.max(21, Math.min((SW - 9) / 2.72, SH / 2 - 6 - (-13.25 + (H + 4.6) / 2) - 1.2)) * 10) / 10 : 21; };
     /* a display as shops receive it: a box lying flat, the boosters lying in it in piles, two side by side. Its top is one sheet cut in advance: raised and folded in two, it becomes the header, with a rounded tab standing above the fold.
-       TW width, hb length (the height of a booster and a little play), TD height of the tray, a where the sheet folds, tab its height above the fold and half its width. The sizes come from those of the boosters: the makers give none */
-    const displayDims = (pk, want) => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = Math.min(N, clampN(+want || 0, 0, 3) || (N <= 36 ? 2 : 3)), rows = Math.ceil(N / cols), step = 4.4, TW = Math.round(cols * (pk.w || 67) + 6), hb = Math.round((pk.h || 117) + 6); return { N, cols, rows, step, TW, hb, TD: Math.round(rows * step + 2.4), a: hb / 2, tab: Math.round(hb * 0.34), tw: TW * 0.41, fw: Math.min(23, TW * 0.165) }; };
+       TW width, hb length (the height of a booster and a little play), TD height of the tray, a where the sheet folds, tab and tw the height of the tab above the fold and half its width, tr its corners, fw the width of the side flaps, tg the tongue that shuts the box. The sizes come from those of the boosters: the makers give none. The cutting plan is drawn from the same shape */
+    const displayShape = (TW, hb, TD) => ({ TW, hb, TD, a: hb / 2, tab: Math.round(hb * 0.34), tw: TW * 0.41, tr: Math.min(9, hb * 0.1, TW * 0.12), fw: Math.min(23, TW * 0.165), tg: Math.max(3, Math.min(15, TD - 2)) });
+    const displayDims = (pk, want) => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = Math.min(N, clampN(+want || 0, 0, 3) || (N <= 36 ? 2 : 3)), rows = Math.ceil(N / cols), step = 4.4, TW = Math.round(cols * (pk.w || 67) + 6), hb = Math.round((pk.h || 117) + 6); return { N, cols, rows, step, ...displayShape(TW, hb, Math.round(rows * step + 2.4)) }; };
     const binderGrid = o => (o && String(o.grid) === "4") ? [2, 2] : (o && String(o.grid) === "12") ? [4, 3] : [3, 3];
     const binderDims = (W, H, cols = 3, rows = 3) => { const g = 4, pw = W + 4, ph = H + 5, mL = 22; const PW = cols * pw + (cols + 1) * g + mL, PH = rows * ph + (rows + 1) * g; return { g, pw, ph, mL, PW, PH, CW: PW + 14, CH: PH + 16, S: 36 }; };
 
@@ -477,7 +478,7 @@
         }
         if (bl) cam = { yaw: -22, pitch: 7 };
       } else if (id === "display") {
-        const DD = displayDims(E.pack, o.cols), { N, cols, rows, step, TW: BW, hb: L, TD: BH, a, tab, tw, fw } = DD, PW = E.pack.w, PH = E.pack.h, colr = HEX(E.pack.color); floor(0, 640);
+        const DD = displayDims(E.pack, o.cols), { N, cols, rows, step, TW: BW, hb: L, TD: BH, a, tab, tw, tr, fw, tg } = DD, PW = E.pack.w, PH = E.pack.h, colr = HEX(E.pack.color); floor(0, 640);
         const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.closed ? 0 : 1), 0, 1), withCards = o.cards !== "0" && !o.closed, z0 = withCards ? -(H + 18) / 2 : 0, G = frame(ROOT, 0, 0, z0);
         const board = solid([0.8, 0.79, 0.77], 0.05, 1, [1.6, 0.05]), outer = solid(colr, 0.25, 1, [1.2, 0.05]), edge = solid(colr.map(v => v * 0.9 + 0.05), 0.12), cut = solid(colr.map(v => v * 0.55 + 0.27), 0.05) /* the printed paper is folded over the edges of the tray; only the sheet cut in advance shows its board */, art = (k, uv) => ({ kind: 0, tex: E.tex(k), p: [0.6, 0, 0, 0], ...(uv ? { uv } : {}) });
         const plate = (f, key, pts, m, d = 0.5) => { const k = "dp" + key + [BW, L, BH].join("_"); E.mesh(k, () => Mock3D.prismMesh(pts, d, 0.08)); const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), size = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; for (const g of ["front", "back", "side"]) item(k, g, f, { size, ...m[g] }); };
@@ -493,9 +494,9 @@
         /* the top. It turns around the back edge, then folds in two towards the front: its printed side, which looked up, now looks at us, and the tab cut in it stands above the fold.
            The tongue that kept it shut slides out behind the front wall, hanging straight down, and ends flat behind the header */
         const up = 98 * sm2(sg(t, 0.03, 0.44)) + 6 * Math.sin(Math.PI * sg(t, 0.4, 0.62)) * (1 - sg(t, 0.4, 0.62)), fold = 176 * sm2(sg(t, 0.4, 0.8)) - 5 * Math.sin(Math.PI * sg(t, 0.78, 0.94)) * (1 - sg(t, 0.78, 0.94)), LF = frame(G, 0, BH + 0.3, -L / 2 + 0.25, 0, 90 - up, 0), HF = frame(LF, 0, a, 0, 0, fold, 0), c = L - a - 0.3, g = 0.3;
-        plate(LF, "strip", [[-BW / 2, 0, 0], [BW / 2, 0, 0], [BW / 2, a - 0.1, 0], [tw + g, a - 0.1, 0], [tw + g, a - tab - g, 9], [-tw - g, a - tab - g, 9], [-tw - g, a - 0.1, 0], [-BW / 2, a - 0.1, 0]], { front: board, back: art("boxtop", [1, 0, -1, (a - 0.1) / L]), side: cut });
-        plate(HF, "head", [[-tw, -tab, 9], [tw, -tab, 9], [tw, 0.1, 0], [BW / 2, 0.1, 0], [BW / 2, c, 0], [-BW / 2, c, 0], [-BW / 2, 0.1, 0], [-tw, 0.1, 0]], { front: board, back: art("boxtop", [1, (a - tab) / L, -1, (c + tab) / L]), side: cut });
-        plate(frame(HF, 0, c - 1.65, 0.6, 0, Math.min(177, 90 + up), 0), "tuck", [[-BW / 2 + 3, 0, 0], [BW / 2 - 3, 0, 0], [BW / 2 - 5, 15, 5], [-BW / 2 + 5, 15, 5]], { front: board, back: outer, side: cut }, 0.4);
+        plate(LF, "strip", [[-BW / 2, 0, 0], [BW / 2, 0, 0], [BW / 2, a - 0.1, 0], [tw + g, a - 0.1, 0], [tw + g, a - tab - g, tr], [-tw - g, a - tab - g, tr], [-tw - g, a - 0.1, 0], [-BW / 2, a - 0.1, 0]], { front: board, back: art("boxtop", [1, 0, -1, (a - 0.1) / L]), side: cut });
+        plate(HF, "head", [[-tw, -tab, tr], [tw, -tab, tr], [tw, 0.1, 0], [BW / 2, 0.1, 0], [BW / 2, c, 0], [-BW / 2, c, 0], [-BW / 2, 0.1, 0], [-tw, 0.1, 0]], { front: board, back: art("boxtop", [1, (a - tab) / L, -1, (c + tab) / L]), side: cut });
+        plate(frame(HF, 0, c - 1.65, 0.6, 0, Math.min(177, 90 + up), 0), "tuck", [[-BW / 2 + 3, 0, 0], [BW / 2 - 3, 0, 0], [BW / 2 - 5, tg, 5], [-BW / 2 + 5, tg, 5]], { front: board, back: outer, side: cut }, 0.4);
         /* three cards slide in from the front, one after another */
         if (withCards) { const zc = z0 + L / 2 + 15 + H / 2; [[-(W + 12.5), zc - 2, 14], [2, zc + 5, -7], [W + 14.5, zc - 3, 11]].forEach(([x, z, r], i) => { const u = sg(t, 0.42 + i * 0.09, 0.8 + i * 0.09), s = 1 - Math.pow(1 - u, 3); if (u <= 0) return; const cx = mix(x * 1.4, x, s), cz = mix(z + 330, z, s), ro = mix(r + 70 * (i % 2 ? -1 : 1), r, s); flex(frame(ROOT, cx, T / 2 + 0.06, cz, ro, -90, 0), 0, 0, 0, i, null, { free: u < 0.75 }); }); }
         contact(0, z0, BW, L, 0, 0.6, 5); ext = [BW * 1.55, (BH + 104) * 1.6]; cam = { yaw: -20, pitch: 31 };
@@ -568,5 +569,5 @@
       }
       return { items: Q, slots: slots.filter(Boolean).length ? slots : [], pack: scenePack, ext, cam, target, caption, floorY, shadowR: Math.max(ext[0], ext[1]) * 1.15 };
     }
-    return { build, SLABS, slabDims, labelH, displayDims, binderDims, binderGrid, kit: { frame, ROOT, flipF, pt, dir } };
+    return { build, SLABS, slabDims, labelH, displayDims, displayShape, binderDims, binderGrid, kit: { frame, ROOT, flipF, pt, dir } };
   })();

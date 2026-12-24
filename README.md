@@ -118,6 +118,6 @@ Sans carte graphique (accélération coupée dans le navigateur), l'app s'en ape
 | `thumbs.js` | vignettes des maquettes, refaites par `tools/gen_thumbs.js` avec le moteur 3D de l'app |
 | `create.js`, `help.js`, `stack.js`, `tour.js`, `gallery.js` | cadre et texte, aides, pile de calques, guide, bibliothèque |
 | `home.js` | accueil (carte rendue en direct, les quatre espaces, cartes de la série) et barre latérale |
-| `dielines.js`, `pdf.js`, `print.js` | plans de découpe et fichiers d'impression |
+| `dielines.js`, `pdf.js`, `print.js` | plans de découpe (le display : une pièce, dessus prédécoupé en fronton) et fichiers d'impression |
 
 Les dossiers `src/v7`, `src/v10`, `src/v11` contiennent d'anciennes versions dont `gen_body.py` reprend encore des fragments.

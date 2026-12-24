@@ -41,6 +41,16 @@
     x.fillText(title, (xs[2] + W / 2) * s, (oy - D / 2) * s); x.fillText(title, (xs[4] + W / 2) * s, (oy + H + D / 2) * s);
     return c;
   }
+  /* the display laid flat with its visuals, bleed included. The glue tabs stay bare: ink keeps the glue from holding */
+  function flatDisplayCanvas(D, F, bleed, dpi, color) {
+    const B = displayBlank(D), s = dpi / MM_PER_IN, [c, x] = cv(pxOf(B.w + 2 * bleed, dpi), pxOf(B.h + 2 * bleed, dpi)), { W, L, H } = B; x.fillStyle = "#ffffff"; x.fillRect(0, 0, c.width, c.height); x.scale(s, s); x.translate(bleed, bleed); x.imageSmoothingQuality = "high"; x.fillStyle = color;
+    for (const [a, b, w, h] of [[B.x2 - 2, -bleed, W + 4, H + bleed], [-bleed, B.y1 - bleed, B.w + 2 * bleed, L + 2 * bleed], [B.x2 - 2, B.y2, W + 4, H], [B.x2 - bleed, B.y3, W + 2 * bleed, L + D.tg + bleed]]) x.fillRect(a, b, w, h);
+    /* a face at its size, its image first stretched past the edges that are cut (left, right, top) */
+    const put = (im, cx, cy, w, h, turn, l, r, t) => { x.save(); x.translate(cx, cy); x.rotate(turn * Math.PI / 180); if (l || r || t) x.drawImage(im, -w / 2 - l, -h / 2 - t, w + l + r, h + t); x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); };
+    const fy = (B.f0 + B.f1) / 2, fh = B.f1 - B.f0; put(F.flap, B.x1 / 2, fy, D.fw, fh, 180, 0, bleed, bleed); put(F.flap, B.x4 + D.fw / 2, fy, D.fw, fh, 180, bleed, 0, bleed);
+    put(F.side, B.x1 + H / 2, B.y1 + L / 2, L, H, -90, bleed, bleed, 0); put(F.side, B.x3 + H / 2, B.y1 + L / 2, L, H, 90, bleed, bleed, 0); put(F.front, B.cx, H / 2, W, H, 0, 2, 2, bleed); put(F.top, B.cx, B.y3 + L / 2, W, L, 0, bleed, bleed, 0);
+    return c;
+  }
   /* ---- local uncompressed zip (no external library), ported from the Prisme reference ---- */
   const utf8 = new TextEncoder();
   const crcTable = Array.from({ length: 256 }, (_, v) => { for (let i = 0; i < 8; i++) v = (v & 1) ? (0xedb88320 ^ (v >>> 1)) : (v >>> 1); return v >>> 0; });
@@ -195,10 +205,10 @@
       const bW = pk.boosterW, bH = pk.boosterH, crimp = pk.crimp, fin = pk.fin;
       files.push(["plans/plan-de-decoupe_booster.svg", boosterDieline(bW, bH, crimp, fin, bleed, safe).svg]);
       const bf = flatBoosterCanvas(frontArt, backArt, bW, bH, crimp, fin, bleed, 150, pk.boxColor); files.push(["plans/visuel-a-plat_booster_150dpi.png", await bytesOf(await toBlob(bf))]);
-      const [W, H, D] = boxOf("display"); files.push(["plans/plan-de-decoupe_display.svg", tuckBoxDieline(W, H, D, bleed, safe).svg]);
-      const bx = flatBoxCanvas(frontArt, W, H, D, bleed, 150, pk.boxColor, pk.title); files.push(["plans/visuel-a-plat_display_150dpi.png", await bytesOf(await toBlob(bx))]);
-      lines.push(`PACKAGING`, `  Booster (sachet soudé) : face ${bW} × ${bH} mm, sertissages ${crimp} mm haut et bas, soudure dorsale ${fin} mm, film à plat ${2 * bW + fin} × ${bH} mm`, `  Display : boîte à rabats ${W} × ${H} × ${D} mm pour ${pk.packs} boosters de ${pk.cards} cartes (gabarit straight tuck end, collage ${Math.min(15, W * 0.2)} mm)`, ``); }
-      lines.push(`Plans : trait continu noir = coupe, magenta = fond perdu, pointillé vert = zone de sécurité, pointillé bleu = pli. Fichiers SVG à l'échelle 1:1 en millimètres.`, ``, `PDF prêt à imprimer : une page couleur par face et une page par masque de procédé, boîtes TrimBox (format fini) et BleedBox (fond perdu), traits de coupe, repères de montage, barres de contrôle CMJN, ligne de marquage.`);
+      const [W, H, D] = boxOf("display"), DP = displayPlan(); files.push(["plans/plan-de-decoupe_display.svg", displayDieline(DP, bleed, safe).svg]);
+      await mkArtReady(DISPLAY_ART); const bx = flatDisplayCanvas(DP, displayFaces(DP, 150 / MM_PER_IN), bleed, 150, pk.boxColor); files.push(["plans/visuel-a-plat_display_150dpi.png", await bytesOf(await toBlob(bx))]);
+      lines.push(`PACKAGING`, `  Booster (sachet soudé) : face ${bW} × ${bH} mm, sertissages ${crimp} mm haut et bas, soudure dorsale ${fin} mm, film à plat ${2 * bW + fin} × ${bH} mm`, `  Display : boîte d'une seule pièce ${W} × ${H} × ${D} mm pour ${pk.packs} boosters de ${pk.cards} cartes, collée aux quatre coins (pattes de ${fmtMM(displayBlank(DP).g)} mm, sans impression). Dessus prédécoupé en fronton : pli à ${fmtMM(DP.a)} mm de l'arrière, fronton de ${fmtMM(DP.tw * 2)} × ${fmtMM(DP.tab)} mm au-dessus du pli`, ``); }
+      lines.push(`Plans : trait continu noir = coupe, magenta = fond perdu, pointillé vert = zone de sécurité, pointillé bleu = pli, tireté orange = prédécoupe (perforation). Fichiers SVG à l'échelle 1:1 en millimètres.`, ``, `PDF prêt à imprimer : une page couleur par face et une page par masque de procédé, boîtes TrimBox (format fini) et BleedBox (fond perdu), traits de coupe, repères de montage, barres de contrôle CMJN, ligne de marquage.`);
       if (multi) lines.push(`Planche d'imposition : toutes les cartes montées sur feuille ${project.impose.sheet}, verso en colonnes inversées pour l'impression recto verso.`);
       lines.push(`Fichiers « _reperes.png » : mêmes visuels avec traits de coupe et repères, pour contrôle à l'écran.`, ``, `Note : les rendus holographiques de l'application sont des simulations ; seuls les visuels, masques et PDF de ce dossier sont destinés à l'imprimeur.`);
     } finally { ui.busy = false; ui.dirty = true; }

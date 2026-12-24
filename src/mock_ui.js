@@ -61,9 +61,11 @@
   }
   function mkArtImg(key) {
     const src = (project.mock.art || {})[key]; if (!src) return null; let e = MK.art.get(key);
-    if (!e || e.src !== src) { e = { src, im: new Image(), ok: false }; MK.art.set(key, e); e.im.onload = () => { e.ok = true; if (ui.page === "maquettes" && MK.r) { mkStatic(); MK.texDirty = true; MK.dirty = true; } }; e.im.src = src; }
+    if (!e || e.src !== src) { e = { src, im: new Image(), ok: false }; MK.art.set(key, e); e.im.onload = () => { e.ok = true; if (ui.page === "maquettes" && MK.r) { mkStatic(); MK.texDirty = true; MK.dirty = true; } else if (ui.page === "plans" && project.dieline.kind === "display") renderDieline(); }; e.im.src = src; }
     return e.ok ? e.im : null;
   }
+  /* before an export: the imported visuals must be there */
+  const mkArtReady = keys => Promise.all(keys.map(k => { if (!(project.mock.art || {})[k] || mkArtImg(k)) return null; const e = MK.art.get(k); return e.im.decode().then(() => { e.ok = true; }, () => {}); }));
   /* the image fills the face; it is cropped around its centre when the proportions differ */
   function coverTo(im, wmm, hmm, pw, ph) { const [c, x] = cv(pw, ph); const ta = wmm / hmm, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height; let sw = iw, sh = ih, sx = 0, sy = 0; if (iw / ih > ta) { sw = ih * ta; sx = (iw - sw) / 2; } else { sh = iw / ta; sy = (ih - sh) / 2; } x.imageSmoothingQuality = "high"; x.drawImage(im, sx, sy, sw, sh, 0, 0, pw, ph); return c; }
   const faceTex = (key, wmm, hmm, fallback, pw = 1024, ph = 1024) => { const im = mkArtImg(key); return im ? coverTo(im, wmm, hmm, pw, ph) : fallback(); };
@@ -87,23 +89,29 @@
     if (ml && ml.src) try { const im = ml.src, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.max(w / iw, h / ih); x.drawImage(im, (iw - w / k) / 2, (ih - h / k) * fy, w / k, h / k, 0, 0, w, h); } catch (e) {}
   }
   function dispShade(x, w, y0, y1, a) { const c = project.pack.boxColor, g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, c + "00"); g.addColorStop(0.55, c + "b8"); g.addColorStop(1, c + (a || "f5")); x.fillStyle = g; x.fillRect(0, y0, w, y1 - y0); }
-  function dispText(x, t, cx, cy, size, max, wt = 800, a = 1) { x.font = `${wt} ${size}px ${wt === 800 ? "Unbounded, Sora" : "Figtree"}, sans-serif`; x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 12; x.fillStyle = `rgba(255,255,255,${a})`; x.fillText(t, cx, cy, max); x.shadowBlur = 0; }
+  function dispText(x, t, cx, cy, size, max, wt = 800, a = 1) { x.font = `${wt} ${size}px ${wt === 800 ? "Unbounded, Sora" : "Figtree"}, sans-serif`; x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 1.64 * x.getTransform().a; x.fillStyle = `rgba(255,255,255,${a})`; x.fillText(t, cx, cy, max); x.shadowBlur = 0; }
   const dispFit = (x, t, size, max, wt = 800) => { x.font = `${wt} 100px ${wt === 800 ? "Unbounded, Sora" : "Figtree"}, sans-serif`; return Math.min(size, max * 100 / Math.max(1, x.measureText(t).width)); }; /* the size at which a line fits: letters are never squeezed */
   const dispVeil = (x, w, h, a) => { x.fillStyle = project.pack.boxColor + a; x.fillRect(0, 0, w, h); };
   /* the top of the box. Open, it is the header: the title is on the tab (above D.a, where it folds), the count along the foot */
-  function displayTop(D) {
-    const p = project.pack, w = D.TW, h = D.hb, sub = p.sub && !/^boosters?$/i.test(p.sub.trim()) ? p.sub : "", y = D.a - D.tab * (sub ? 0.7 : 0.76); return dispFace(w, h, 1024, 1024, x => {
+  function displayTop(D, pw = 1024, ph = 1024) {
+    const p = project.pack, w = D.TW, h = D.hb, sub = p.sub && !/^boosters?$/i.test(p.sub.trim()) ? p.sub : "", y = D.a - D.tab * (sub ? 0.55 : 0.68); return dispFace(w, h, pw, ph, x => {
       dispFill(x, w, h, 0); const c = p.boxColor, g = x.createLinearGradient(0, 0, 0, D.a * 0.8); g.addColorStop(0, c + "f0"); g.addColorStop(0.6, c + "b4"); g.addColorStop(1, c + "00"); x.fillStyle = g; x.fillRect(0, 0, w, D.a * 0.8); dispShade(x, w, h * 0.66, h, "f2");
       const S = dispFit(x, p.title, Math.min(12.5, w * 0.1), D.tw * 1.75); dispText(x, p.title, w / 2, y, S, w); if (sub) dispText(x, sub, w / 2, y - S * 0.92, S * 0.34, D.tw * 1.7, 600, 0.9);
       dispText(x, `DISPLAY DE ${D.N} BOOSTERS`, w / 2, h - 15, Math.min(6.6, w * 0.05), w - 16); dispText(x, `${p.cards} cartes par booster`, w / 2, h - 7.6, Math.min(4, w * 0.034), w - 16, 600, 0.85); });
   }
   /* the front and the sides, long and low: the name in the middle, two short labels on either side of it */
-  function displayBand(D, w, side) {
+  function displayBand(D, w, side, pw = 1024, ph = 512) {
     const p = project.pack, h = D.TD, n = Math.min(9.5, h * 0.24), lab = (t, u, cx) => { dispText(x0, t, cx, h * 0.5 - n * 0.3 * u.length, n, w * 0.2); u.forEach((q, i) => dispText(x0, q, cx, h * 0.5 + n * (0.92 - 0.3 * u.length + 0.42 * i), dispFit(x0, q, n * 0.34, w * 0.19, 700), w, 700, 0.9)); }; let x0 = null;
-    return dispFace(w, h, 1024, 512, x => { x0 = x; dispFill(x, w, h, side ? 0.9 : 0.72); dispVeil(x, w, h, side ? "a4" : "84"); dispText(x, p.title, w / 2, h * 0.52, dispFit(x, p.title, Math.min(15, h * 0.33), w * 0.5), w); lab(String(D.N), ["BOOSTERS"], w * 0.13); if (side) lab(String(D.N * p.cards), ["CARTES"], w * 0.87); else lab(String(p.cards), ["CARTES", "PAR BOOSTER"], w * 0.87); });
+    return dispFace(w, h, pw, ph, x => { x0 = x; dispFill(x, w, h, side ? 0.9 : 0.72); dispVeil(x, w, h, side ? "a4" : "84"); dispText(x, p.title, w / 2, h * 0.52, dispFit(x, p.title, Math.min(15, h * 0.33), w * 0.5), w); lab(String(D.N), ["BOOSTERS"], w * 0.13); if (side) lab(String(D.N * p.cards), ["CARTES"], w * 0.87); else lab(String(p.cards), ["CARTES", "PAR BOOSTER"], w * 0.87); });
   }
   /* the two flaps that hold the boosters down: the colour of the box, the illustration barely showing */
-  function displayFlap(D) { const w = D.fw, h = D.hb; return dispFace(w, h, 256, 1024, x => { dispFill(x, w, h, 0.5); dispVeil(x, w, h, "a4"); }); }
+  function displayFlap(D, pw = 256, ph = 1024) { const w = D.fw, h = D.hb; return dispFace(w, h, pw, ph, x => { dispFill(x, w, h, 0.5); dispVeil(x, w, h, "a4"); }); }
+  /* the faces of the display for the printer's plan, q pixels per millimetre: the ones the mock-up wears, imported visuals included */
+  const DISPLAY_ART = ["display.top", "display.front", "display.side"];
+  function displayFaces(D, q) {
+    const n = v => Math.max(2, Math.round(v * q)), f = (key, w, h, draw) => faceTex(key, w, h, () => draw(n(w), n(h)), n(w), n(h));
+    return { top: f("display.top", D.TW, D.hb, (a, b) => displayTop(D, a, b)), front: f("display.front", D.TW, D.TD, (a, b) => displayBand(D, D.TW, false, a, b)), side: f("display.side", D.hb, D.TD, (a, b) => displayBand(D, D.hb, true, a, b)), flap: displayFlap(D, n(D.fw), n(D.hb)) };
+  }
 
   function matDefault() {
     const p = project.pack; const [c, x] = cv(1024, 512); const g = x.createLinearGradient(0, 0, 1024, 512); g.addColorStop(0, "#15121f"); g.addColorStop(1, p.boxColor); x.fillStyle = g; x.fillRect(0, 0, 1024, 512); const ml = mainLayer(curCard());

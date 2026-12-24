@@ -1,5 +1,5 @@
   /* ================= Dielines (gabarits de découpe) — all dimensions in millimetres ================= */
-  const DL = { cut: "#111111", bleed: "#e0115f", safe: "#1a9c4b", fold: "#2457c5", label: "#444" };   /* same colours as GUIDE in pdf.js */
+  const DL = { cut: "#111111", bleed: "#e0115f", safe: "#1a9c4b", fold: "#2457c5", perf: "#e8590c", label: "#444" };   /* same colours as GUIDE in pdf.js */
   function svgDoc(wmm, hmm, inner, title) {
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${wmm}mm" height="${hmm}mm" viewBox="0 0 ${wmm} ${hmm}" font-family="Manrope, Arial, sans-serif">
 <title>${title}</title>
@@ -8,9 +8,9 @@ ${inner}
 </svg>`;
   }
   const fmtMM = v => (Math.round(v * 100) / 100).toString().replace(".", ",");
-  function legend(x, y) {
+  function legend(x, y, perf) {
     const row = (dy, col, dash, txt) => `<line x1="${x}" y1="${y + dy}" x2="${x + 10}" y2="${y + dy}" stroke="${col}" stroke-width="0.35"${dash ? ` stroke-dasharray="${dash}"` : ""}/><text x="${x + 12}" y="${y + dy + 1.1}" font-size="3" fill="${DL.label}">${txt}</text>`;
-    return `<g>${row(0, DL.cut, "", "Coupe : le bord de la pièce finie")}${row(5, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(10, DL.safe, "1.6 1.2", "Zone de sécurité : textes et éléments importants")}${row(15, DL.fold, "2 1", "Pli / rainage")}</g>`;
+    return `<g>${row(0, DL.cut, "", "Coupe : le bord de la pièce finie")}${row(5, DL.bleed, "", "Fond perdu : le visuel doit aller jusqu'ici")}${row(10, DL.safe, "1.6 1.2", "Zone de sécurité : textes et éléments importants")}${row(15, DL.fold, "2 1", "Pli / rainage")}${perf ? row(20, DL.perf, "3 0.8", perf) : ""}</g>`;
   }
   function dimLabel(x1, y1, x2, y2, txt) {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const vert = Math.abs(x2 - x1) < 0.01;
@@ -53,6 +53,41 @@ ${inner}
     g += dimLabel(ox, oy - 8, ox + Wf, oy - 8, `film ${fmtMM(Wf)} mm`) + dimLabel(ox - 8, oy, ox - 8, oy + Hf, `${fmtMM(Hf)} mm`) + dimLabel(ox + half, oy + Hf + 6, ox + half + W, oy + Hf + 6, `recto ${fmtMM(W)} mm`);
     g += legend(M, oy + Hf + bleed + 12);
     return { svg: svgDoc(wmm, hmm, g, `Plan de découpe booster ${fmtMM(W)} × ${fmtMM(H)} mm`), wmm, hmm, panels };
+  }
+  /* a line through corners [x, y, rounding], as an SVG path */
+  function cornerPath(P, open) {
+    const n = P.length, f = v => +v.toFixed(3), un = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l, l]; }; let s = "";
+    P.forEach((p, i) => { const c = i ? "L" : "M", q = P[(i + n - 1) % n], z = P[(i + 1) % n], r = open && (!i || i === n - 1) ? 0 : p[2] || 0; if (!r) { s += `${c}${f(p[0])} ${f(p[1])}`; return; }
+      const u = un(p, q), v = un(p, z), h = Math.tan(Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / 2), t = Math.min(r / h, u[2] * 0.49, v[2] * 0.49), k = f(t * h);
+      s += `${c}${f(p[0] + u[0] * t)} ${f(p[1] + u[1] * t)}A${k} ${k} 0 0 ${u[1] * v[0] - u[0] * v[1] > 0 ? 1 : 0} ${f(p[0] + v[0] * t)} ${f(p[1] + v[1] * t)}`; });
+    return s + (open ? "" : "Z");
+  }
+  /* --- display lying flat, cut from one sheet and glued at its four corners. Seen from its printed side, from top to bottom: front | bottom | back | top with its tongue; the sides stand on either side of the bottom, each with the flap that holds the boosters.
+     The top is cut in advance: raised, then folded in two, it is the header, its tab standing above the fold. D: the shape given by MockScenes.displayShape. Millimetres from the corner of the sheet --- */
+  function displayBlank(D) {
+    const W = D.TW, L = D.hb, H = D.TD, x1 = D.fw, x2 = x1 + H, x3 = x2 + W, x4 = x3 + H, x5 = x4 + D.fw, y1 = H, y2 = H + L, y3 = y2 + H, y4 = y3 + L, y5 = y4 + D.tg, g = Math.min(14, (D.fw + H) * 0.7), k = Math.min(4, H * 0.25), cx = (x2 + x3) / 2, yf = y3 + D.a, yt = yf - D.tab;
+    const f0 = y1 + 1.6, f1 = y2 - 6.4, half = [[x3, 0], [x3 + g, k * 0.7, 1], [x3 + g, y1 - k, 1], [x3, y1], [x4, y1], [x4, f0], [x5, f0 + Math.min(15.4, L * 0.13), 5], [x5, f1 - 8, 5], [x5 - 3, f1, 2.5], [x4, f1], [x4, y2], [x3, y2], [x3 + g, y2 + k, 1], [x3 + g, y3 - k * 0.7, 1], [x3, y3], [x3, y4], [x3 - 3, y4], [x3 - 5, y5, 5]];
+    const mir = half.map(([x, y, r]) => [2 * cx - x, y, r]).reverse(), h = (y, a, b) => [a, y, b, y], v = (x, a, b) => [x, a, x, b];
+    return { w: x5, h: y5, W, L, H, x1, x2, x3, x4, x5, y1, y2, y3, y4, y5, g, cx, yf, yt, f0, f1, tw: D.tw, tr: D.tr,
+      cut: cornerPath([...half, ...mir]), perf: cornerPath([[cx - D.tw, yf], [cx - D.tw, yt, D.tr], [cx + D.tw, yt, D.tr], [cx + D.tw, yf]], true),
+      folds: [h(y1, x2, x3), h(y2, x2, x3), h(y3, x2, x3), h(y4, x2 + 3, x3 - 3), v(x2, 0, y3), v(x3, 0, y3), v(x1, f0, f1), v(x4, f0, f1), h(yf, x2, cx - D.tw), h(yf, cx + D.tw, x3)],
+      panels: [["face avant", x2, 0, W, H], ["fond", x2, y1, W, L], ["arrière", x2, y2, W, H], ["dessus", x2, y3, W, L], ["côté", x1, y1, H, L], ["côté", x3, y1, H, L]].map(([name, x, y, w, h]) => ({ name, x, y, w, h })) };
+  }
+  /* where the print must reach: every part a little larger than its cut */
+  const blankBleed = (B, b) => { const s = [[B.x3 + B.g + b, -b], [B.x3 + B.g + b, B.y1 - b], [B.x5 + b, B.y1 - b], [B.x5 + b, B.y2 + b], [B.x3 + B.g + b, B.y2 + b], [B.x3 + B.g + b, B.y3 + b], [B.x3 + b, B.y3 + b], [B.x3 + b, B.y5 + b]]; return cornerPath([...s, ...s.map(([x, y]) => [2 * B.cx - x, y]).reverse()]); };
+  function displayDieline(D, bleed, safe, opts = {}) {
+    const B = displayBlank(D), M = 24, ox = M + bleed, oy = M + bleed, wmm = B.w + 2 * bleed + 2 * M, hmm = B.h + 2 * bleed + 2 * M + 26, perf = "Prédécoupe : se détache à la main et forme le fronton", { W, L, H } = B;
+    const line = ([a, b, c, d]) => `<line x1="${+a.toFixed(3)}" y1="${+b.toFixed(3)}" x2="${+c.toFixed(3)}" y2="${+d.toFixed(3)}" stroke="${DL.fold}" stroke-width="0.35" stroke-dasharray="2 1"/>`, text = (x, y, t, turn) => `<text x="${x}" y="${y}" font-size="3" fill="${DL.label}" text-anchor="middle"${turn ? ` transform="rotate(${turn} ${x} ${y})"` : ""}>${t}</text>`;
+    let g = opts.image ? `<image href="${opts.image}" x="${-bleed}" y="${-bleed}" width="${B.w + 2 * bleed}" height="${B.h + 2 * bleed}" preserveAspectRatio="none"/><g fill="none" stroke="#fff" stroke-opacity="0.65" stroke-width="0.9" stroke-linejoin="round"><path d="${B.cut}"/><path d="${B.perf}"/>${B.folds.map(f => `<path d="M${f[0]} ${f[1]}L${f[2]} ${f[3]}"/>`).join("")}</g>` : ""; /* over the visuals, a pale edge keeps every line readable, whatever the colour under it */
+    g += `<path d="${blankBleed(B, bleed)}" fill="none" stroke="${DL.bleed}" stroke-width="0.35"/><path d="${B.cut}" fill="none" stroke="${DL.cut}" stroke-width="0.4" stroke-linejoin="round"/>` + B.folds.map(line).join("");
+    for (const p of B.panels) if (/avant|côté|dessus/.test(p.name) && Math.min(p.w, p.h) > 2 * safe + 2) g += `<rect x="${p.x + safe}" y="${p.y + safe}" width="${p.w - 2 * safe}" height="${p.h - 2 * safe}" fill="none" stroke="${DL.safe}" stroke-width="0.3" stroke-dasharray="1.5 1"/>`;
+    if (B.tw > safe + 2) g += `<path d="${cornerPath([[B.cx - B.tw + safe, B.yf], [B.cx - B.tw + safe, B.yt + safe, Math.max(1, B.tr - safe)], [B.cx + B.tw - safe, B.yt + safe, Math.max(1, B.tr - safe)], [B.cx + B.tw - safe, B.yf]], true)}" fill="none" stroke="${DL.safe}" stroke-width="0.3" stroke-dasharray="1.5 1"/>`;
+    g += `<path d="${B.perf}" fill="none" stroke="${DL.perf}" stroke-width="${opts.image ? 0.7 : 0.45}" stroke-dasharray="3 0.8"/>`;
+    /* the names: on the bare sheet everywhere, over the visuals only where nothing is printed */
+    if (!opts.image) { for (const p of B.panels) { if (Math.min(p.w, p.h) < 8) continue; const turn = p.name === "côté" ? (p.x < B.x2 ? -90 : 90) : 0; g += text(p.x + p.w / 2, p.name === "dessus" ? B.y4 - 14 : p.y + p.h / 2 + 1, p.name.toUpperCase(), turn); } g += text(B.cx, (B.yt + B.yf) / 2 + 1, "FRONTON") + text(B.cx, (B.y4 + B.y5) / 2 + 1, "languette") + text(B.x1 / 2, B.y1 + L / 2, "rabat", -90) + text(B.x4 + B.x1 / 2, B.y1 + L / 2, "rabat", 90); }
+    if (H >= 16) for (const [x, y] of [[B.x2 - B.g / 2, H / 2], [B.x3 + B.g / 2, H / 2], [B.x2 - B.g / 2, B.y2 + H / 2], [B.x3 + B.g / 2, B.y2 + H / 2]]) g += text(x, y, "collage", x < B.cx ? -90 : 90);
+    const e = bleed + 6; g += dimLabel(B.x2, -e, B.x3, -e, `L ${fmtMM(W)} mm`) + dimLabel(B.x3 + B.g + e, 0, B.x3 + B.g + e, H, `H ${fmtMM(H)} mm`) + dimLabel(B.x5 + e, B.y1, B.x5 + e, B.y2, `P ${fmtMM(L)} mm`) + dimLabel(B.x3 + e, B.y3, B.x3 + e, B.yf, `pli à ${fmtMM(D.a)} mm`) + dimLabel(B.x2 - e, B.yt, B.x2 - e, B.yf, `fronton ${fmtMM(D.tab)} mm`);
+    return { svg: svgDoc(+wmm.toFixed(2), +hmm.toFixed(2), `<g transform="translate(${ox} ${oy})">${g}</g>${legend(M, oy + B.h + bleed + 10, perf)}`, `Plan de découpe display ${fmtMM(W)} × ${fmtMM(L)} × ${fmtMM(H)} mm, fronton prédécoupé`), wmm, hmm, panels: B.panels };
   }
   /* --- straight tuck end box: glue | side | front | side | back ; tuck on front (top) and back (bottom); dust flaps on sides --- */
   function tuckBoxDieline(W, H, D, bleed, safe, opts = {}) {
