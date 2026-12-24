@@ -3,8 +3,8 @@
   const PACK_CARDS = 12;
   /* the formats the studio prints, and no others */
   const FORMATS = [
-    { id:"tcg", game:"TCG / Poker", pub:"Format standard", w:63, h:88, r:3, group:"std", pack:{ cards:PACK_CARDS, packs:36, note:"format standard des cartes à collectionner ; la composition des boosters se règle dans Série" }, finishes:[] },
-    { id:"jp", game:"Japonais", pub:"Petit format", w:59, h:86, r:2.5, group:"std", pack:{ cards:PACK_CARDS, packs:30, note:"petit format japonais" }, finishes:[] },
+    { id:"tcg", game:"TCG / Poker", pub:"Format standard", w:63, h:88, r:3, group:"std", pack:{ cards:PACK_CARDS, packs:24, note:"format standard des cartes à collectionner ; la composition des boosters se règle dans Série" }, finishes:[] },
+    { id:"jp", game:"Japonais", pub:"Petit format", w:59, h:86, r:2.5, group:"std", pack:{ cards:PACK_CARDS, packs:24, note:"petit format japonais" }, finishes:[] },
     { id:"bridge", game:"Bridge", pub:"Format étroit", w:56, h:87, r:3, group:"other", pack:{ cards:PACK_CARDS, packs:12, note:"format étroit" }, finishes:[] },
     { id:"tarot", game:"Tarot", pub:"Grand format", w:70, h:120, r:4, group:"other", pack:{ cards:PACK_CARDS, packs:6, note:"grand format, tarots et oracles" }, finishes:[] },
     { id:"square", game:"Carré", pub:"Format carré", w:70, h:70, r:5, group:"other", pack:{ cards:PACK_CARDS, packs:1, note:"cartes carrées" }, finishes:[] },

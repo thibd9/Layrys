@@ -317,11 +317,21 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <p class="note" id="stMultiNote" hidden></p>
             <details class="disc" id="stMoveMore" open><summary>Régler le mouvement</summary><div class="inner">
               <div class="kv"><label class="field">Rythme<select id="stRhythm" data-sto="rhythm"></select></label><label class="field">Sens<select id="stDir" data-sto="dir"></select></label></div>
+              <label class="field">Cadence<select id="stCad" data-sto="cad"></select></label>
+              <div class="slider small"><span>Répétitions dans le film</span><output id="o-stRep">1</output><input type="range" id="stRep" data-sto="rep" min="1" max="4" step="1" value="1"></div>
               <div class="slider small"><span>Pause à la fin</span><output id="o-stHold">0 s</output><input type="range" id="stHold" data-sto="hold" min="0" max="4" step="0.5" value="0"></div>
               <div class="slider small"><span>Ampleur</span><output id="o-stAmp">100 %</output><input type="range" id="stAmp" data-sto="amp" min="20" max="180" step="5" value="100"></div>
               <div class="slider small"><span>Espacement des cartes</span><output id="o-stGap">100 %</output><input type="range" id="stGap" data-sto="gap" min="100" max="160" step="5" value="100"></div>
+              <div class="slider small"><span>Ouverture de l'éventail</span><output id="o-stOpen">100 %</output><input type="range" id="stOpen" data-sto="open" min="40" max="130" step="5" value="100"></div>
+              <div class="slider small"><span>Décalage entre les cartes</span><output id="o-stLag">100 %</output><input type="range" id="stLag" data-sto="lag" min="40" max="160" step="5" value="100"></div>
               <div class="slider small"><span>Imprécision des piles</span><output id="o-stMess">30 %</output><input type="range" id="stMess" data-sto="mess" min="0" max="100" step="5" value="30"></div>
               <div class="kv"><div class="slider small"><span>Souplesse</span><output id="o-stFlex">100 %</output><input type="range" id="stFlex" data-sto="flex" min="0" max="220" step="5" value="100"></div><div class="slider small"><span>Courbure naturelle</span><output id="o-stCurl">18 %</output><input type="range" id="stCurl" data-sto="curl" min="0" max="100" step="2" value="18"></div></div>
+              <div class="stmore" id="stPoseMore">
+                <div class="kv"><div class="slider small"><span>Tours en plus</span><output id="o-stTurns">0</output><input type="range" id="stTurns" data-sto="turns" min="0" max="5" step="1" value="0"></div><div class="slider small"><span>Hauteur</span><output id="o-stLift">0 %</output><input type="range" id="stLift" data-sto="lift" min="0" max="35" step="1" value="0"></div></div>
+                <div class="kv"><div class="slider small"><span>Orientation</span><output id="o-stYawO">0°</output><input type="range" id="stYawO" data-sto="yawO" min="-60" max="60" step="1" value="0"></div><div class="slider small"><span>Inclinaison</span><output id="o-stPitO">0°</output><input type="range" id="stPitO" data-sto="pitO" min="-30" max="30" step="1" value="0"></div></div>
+                <div class="kv"><div class="slider small"><span>Penchée</span><output id="o-stRolO">0°</output><input type="range" id="stRolO" data-sto="rolO" min="-25" max="25" step="1" value="0"></div><div class="slider small"><span>Balancement</span><output id="o-stSway">0 %</output><input type="range" id="stSway" data-sto="sway" min="0" max="100" step="5" value="0"></div></div>
+                <div class="slider small"><span>Allers-retours du balancement</span><output id="o-stSwayN">2</output><input type="range" id="stSwayN" data-sto="swayN" min="1" max="6" step="1" value="2"></div>
+              </div>
               <div class="row"><button type="button" class="link-btn muted" data-strst="move" hidden>Revenir aux réglages de départ</button></div>
             </div></details>
             <label class="check"><input type="checkbox" id="stSeqOn"> Enchaîner plusieurs mouvements</label>
@@ -358,6 +368,9 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="kv"><div class="slider small"><span>Focale</span><output id="o-stFocal">48 mm</output><input type="range" id="stFocal" data-sto="focal" min="24" max="110" step="1" value="48"></div><div class="slider small"><span>Angle de côté</span><output id="o-stSide2">0°</output><input type="range" id="stSide2" data-sto="side" min="-70" max="70" step="1" value="0"></div></div>
             <label class="field">Mouvement de caméra<select id="stCm" data-sto="cm"></select></label>
             <div class="slider small"><span>Ampleur du mouvement de caméra</span><output id="o-stCmA">100 %</output><input type="range" id="stCmA" data-sto="cmA" min="20" max="200" step="5" value="100"></div>
+            <div class="slider small"><span>Allers-retours de la caméra</span><output id="o-stCmN">1</output><input type="range" id="stCmN" data-sto="cmN" min="1" max="4" step="1" value="1"></div>
+            <div class="slider small"><span>Coup de zoom au moment fort</span><output id="o-stPunch">0 %</output><input type="range" id="stPunch" data-sto="punch" min="0" max="100" step="5" value="0"></div>
+            <label class="field">Début et fin du film<select id="stFade" data-sto="fade"></select></label>
             <details class="disc"><summary>Composition</summary><div class="inner"><div class="kv"><div class="slider small"><span>Décalage horizontal</span><output id="o-stOffx">0 %</output><input type="range" id="stOffx" data-sto="offx" min="-30" max="30" step="1" value="0"></div><div class="slider small"><span>Décalage vertical</span><output id="o-stOffy">0 %</output><input type="range" id="stOffy" data-sto="offy" min="-30" max="30" step="1" value="0"></div></div><div class="slider small"><span>Horizon penché</span><output id="o-stRoll">0°</output><input type="range" id="stRoll" data-sto="roll" min="-20" max="20" step="1" value="0"></div></div></details>
             <div class="row"><button type="button" class="link-btn muted" data-strst="cam" hidden>Revenir aux réglages de départ</button></div>
             <p class="q" style="margin:4px 0 0">Images par seconde de la vidéo</p>
@@ -392,8 +405,11 @@ T = '''<script>(function(){try{var d=document.documentElement,t=localStorage.get
             <div class="crsub" id="stTiBox" hidden><p class="q" style="margin:0">Titre</p>
               <label class="field">Texte<input type="text" id="stTiText" data-sto="tiText" maxlength="60" placeholder="Nom de la carte"></label><label class="field">Ligne du dessous<input type="text" id="stTiSub" data-sto="tiSub" maxlength="60" placeholder="Nom de la série"></label>
               <div class="kv"><label class="field">Police<select id="stTiFont" data-sto="tiFont"></select></label><label class="field">Place<select id="stTiPos" data-sto="tiPos"></select></label></div>
+              <label class="field">Apparition<select id="stTiAnim" data-sto="tiAnim"></select></label>
               <div class="row"><label class="check"><input type="checkbox" id="stTiOwn" data-sto="tiOwn"> Choisir la couleur</label><label class="stcol"><input type="color" id="stTiCol" data-sto="tiCol" value="#ffffff" aria-label="Couleur du titre"></label></div>
             </div>
+            <label class="field">Teinte de l'image<select id="stGrade" data-sto="grade"></select></label>
+            <div class="kv"><div class="slider small"><span>Saturation</span><output id="o-stSat">100 %</output><input type="range" id="stSat" data-sto="sat" min="0" max="180" step="5" value="100"></div><div class="slider small"><span>Contraste</span><output id="o-stCon">100 %</output><input type="range" id="stCon" data-sto="con" min="70" max="145" step="5" value="100"></div></div>
             <div class="slider small"><span>Intensité des effets</span><output id="o-stFxAmt">100 %</output><input type="range" id="stFxAmt" min="40" max="170" step="5" value="100"></div>
             <div class="row"><button type="button" class="link-btn muted" data-strst="fx" hidden>Revenir aux réglages de départ</button></div>
           </div>

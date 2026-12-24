@@ -57,6 +57,7 @@
     ] },
     { id: "studio", name: "Studio", page: "studio", steps: [
       { target: "#stAnims", pre: () => stTab("move"), title: "Choisis un mouvement", text: "Une carte, plusieurs cartes ou un deck entier : clique sur un mouvement pour le voir joué avec tes cartes.", todo: "Clique sur un mouvement", act: "click", auto: true },
+      { target: "#stFx", pre: () => stTab("fx"), title: "Ajoute un effet", text: "Coche un effet pour le voir tout de suite. Le petit bouton de réglage à côté de son nom ouvre ses options : quantité, taille, vitesse, couleurs.", todo: "Coche un effet", act: "input" },
       { target: tourBox("#stPlay", "#stSeek"), title: "Lance, mets en pause", text: "Le bouton lance ou arrête l'animation, la barre permet d'aller à un instant précis.", todo: "Clique sur lecture ou pause", act: "input" },
       { target: "#stFull", title: "Passe en plein écran", text: "L'animation prend tout l'écran. Pour revenir : le bouton « Quitter le plein écran », la touche Échap ou la touche F.", todo: "Clique, regarde, puis reviens", act: "click" },
       { target: tourBox("#stRec", "#stShot"), title: "Exporte la vidéo ou une image", text: "« Créer la vidéo » calcule l'animation image par image, « Image PNG » garde l'instant affiché.", todo: "Clique pour exporter, ou passe", act: "click" },

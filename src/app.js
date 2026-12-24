@@ -57,8 +57,8 @@
     edge: "", coatKind: "gloss", coat: 60, grain: 50, grainV: 60, grainT: 0, grainTV: 0, grainFront: true, grainBack: true,
     print: { bleed: 3, safe: 3, dpi: 300, core: "black core" },
     protect: { mode: "none", sleeveFinish: "clear", sleeveTint: "transparent", grade: "10", mention: "GEM MINT", title: "2026 LAYRIS", binderColor: "#1c1f29" },
-    pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 36, cards: PACK_CARDS, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
-    dieline: { kind: "card", boxW: 135, boxH: 122, boxD: 74, showArt: true },
+    pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 24, cards: PACK_CARDS, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
+    dieline: { kind: "card", boxW: 134, boxH: 121, boxD: 51, showArt: true },
     backStyle: { style: "official", c1: "#1c2f6b", c2: "#e8b44a", text: "", v: 2, ...BACK_OPT },
     support: "booster", variants: { booster: "metal", display: "24", sleeve: "clair", onetouch: "cristal", single: "sombre", fan: "3", stack: "blanc", frame: "noir", table: "bois" },
   };
@@ -377,7 +377,7 @@
     if (project.formatId === "custom") for (const [k, label] of [["w", "Largeur (mm)"], ["h", "Hauteur (mm)"], ["r", "Rayon (mm)"]]) { const lab = document.createElement("label"); lab.className = "field"; lab.textContent = label; const inp = document.createElement("input"); inp.type = "number"; inp.step = "0.5"; inp.min = "5"; inp.max = "400"; inp.value = project.custom[k]; inp.addEventListener("change", () => { { const v = +inp.value; project.custom[k] = inp.value = clamp(isFinite(v) && inp.value !== "" ? v : project.custom[k], k === "r" ? 0 : 20, k === "r" ? 20 : 400); } applyFormat(); commit(); }); lab.append(inp); cu.append(lab); }
     const f = fmt(); $("#fmtNote").textContent = `${f.game} · ${f.pack.note || ""}`;
   }
-  function selectFormat(id) { project.formatId = id; const f = fmt(); project.pack.packs = f.pack.packs; project.pack.cards = f.pack.cards; packSync(); applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
+  function selectFormat(id) { project.formatId = id; const f = fmt(); boxFollow(() => { project.pack.packs = f.pack.packs; }); project.pack.cards = f.pack.cards; packSync(); applyFormat(); renderFormats(); mockInvalidate(true); if (ui.page === "plans") renderDieline(); commit(); }
   function applyCardWidth() {
     const d = fmtDims(); const a = d.w / d.h; const bw = bench.clientWidth || 640; const bh = Math.max(170, (bench.clientHeight || 620) - (bw < 620 ? 128 : 96)); /* on a phone the buttons of the stage sit above the card */
     let w = Math.min(bw - (ui.page === "image" ? 128 : 70), bench.classList.contains("is-fs") ? 1600 : (a >= 1 ? 620 : 520), bh * a);
@@ -795,8 +795,11 @@
     return { id: "pack", layers: [l], stock: p.boxColor, coat: 0.5 };
   }
   /* closed display boxes as published: 36 packs 133 x 121 x 75 (retail listing), 30 packs 208 x 127 x 74 (maker), 24 packs 145 x 116 x 64 (retail listing). Smaller counts have no published size */
-  function boxDims(packs) { if (packs >= 36) return [133, 121, 75]; if (packs >= 30) return [208, 127, 74]; if (packs >= 24) return [145, 116, 64]; if (packs >= 16) return [95, 110, 62]; return [85, 105, 75]; }
-  for (const [id, key, num] of [["packTitle", "title", 0], ["packSub", "sub", 0], ["packsPerBox", "packs", 1], ["boxColor", "boxColor", 0], ["packFinish", "finish", 0]]) $("#" + id).addEventListener("change", e => { project.pack[key] = num ? Math.max(1, +e.target.value || 1) : e.target.value; autosave(); if (ui.page === "plans") { renderDieline(); renderPreflight(); } });
+  /* the display of the cutting plan is the one of the mock-up: same boosters, same columns, same size. As long as nobody typed other sizes, it follows the number of boosters */
+  function boxDims(packs) { const p = project.pack, D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs }, ((project.mock.opts || {}).display || {}).cols); return [D.TW, D.hb, D.TD]; }
+  const boxIs = a => { const k = project.dieline; return k.boxW === a[0] && k.boxH === a[1] && k.boxD === a[2]; };
+  function boxFollow(change) { const own = !boxIs(boxDims(project.pack.packs)) && !boxIs([135, 122, 74]); change(); if (own) return; const [w, h, d] = boxDims(project.pack.packs), k = project.dieline; k.boxW = w; k.boxH = h; k.boxD = d; packSync(); }
+  for (const [id, key, num] of [["packTitle", "title", 0], ["packSub", "sub", 0], ["packsPerBox", "packs", 1], ["boxColor", "boxColor", 0], ["packFinish", "finish", 0]]) $("#" + id).addEventListener("change", e => { if (key === "packs") boxFollow(() => { project.pack.packs = Math.max(1, +e.target.value || 1); }); else project.pack[key] = num ? Math.max(1, +e.target.value || 1) : e.target.value; autosave(); if (ui.page === "plans") { renderDieline(); renderPreflight(); } });
 
   /* ---- dielines ---- */
   const DIELINE_OPTS = [["card", "Carte"], ["booster", "Booster"], ["display", "Display"], ["etb", "Coffret"], ["deckbox", "Deck box"]];
@@ -829,7 +832,7 @@
   const planSlug = k => slugify((DIELINE_OPTS.find(o => o[0] === k) || DIELINE_OPTS[0])[1]); /* the name read on the button is the name of the file */
   function planKind() { const n = (DIELINE_OPTS.find(o => o[0] === project.dieline.kind) || DIELINE_OPTS[0])[1].toLowerCase(); for (const el of $$("[data-plankind]")) el.textContent = n; }
   function renderDielineOpts() { const el = $("#dielineOpts"); el.innerHTML = ""; for (const [id, name] of DIELINE_OPTS) { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", String(project.dieline.kind === id)); b.addEventListener("click", () => { project.dieline.kind = id; renderDielineOpts(); renderDieline(); planKind(); autosave(); }); el.append(b); } }
-  for (const [id, obj, key] of [["bleed", "print", "bleed"], ["safe", "print", "safe"], ["dpi", "print", "dpi"], ["boosterW", "pack", "boosterW"], ["boosterH", "pack", "boosterH"], ["crimp", "pack", "crimp"], ["fin", "pack", "fin"], ["boxW", "dieline", "boxW"], ["boxH", "dieline", "boxH"], ["boxD", "dieline", "boxD"]]) $("#" + id).addEventListener("change", e => { const v = +e.target.value; if (!isFinite(v) || e.target.value === "" || v < 0) { e.target.value = project[obj][key]; return; } project[obj][key] = v; autosave(); if (key === "bleed") { coverKeep(); invalidateThumbs(); ui.dirty = true; } if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } resize(); });
+  for (const [id, obj, key] of [["bleed", "print", "bleed"], ["safe", "print", "safe"], ["dpi", "print", "dpi"], ["boosterW", "pack", "boosterW"], ["boosterH", "pack", "boosterH"], ["crimp", "pack", "crimp"], ["fin", "pack", "fin"], ["boxW", "dieline", "boxW"], ["boxH", "dieline", "boxH"], ["boxD", "dieline", "boxD"]]) $("#" + id).addEventListener("change", e => { const v = +e.target.value; if (!isFinite(v) || e.target.value === "" || v < 0) { e.target.value = project[obj][key]; return; } if (key === "boosterW" || key === "boosterH") boxFollow(() => { project.pack[key] = v; }); else project[obj][key] = v; autosave(); if (key === "bleed") { coverKeep(); invalidateThumbs(); ui.dirty = true; } if (ui.page === "plans") { renderDieline(); renderPreflight(); renderPrintPanel(); } resize(); });
   for (const b of $$("#dlArtSeg [data-art]")) b.addEventListener("click", () => { project.dieline.showArt = b.dataset.art === "1"; renderDieline(); autosave(); });
   $("#boxAuto").addEventListener("click", () => { const [w, h, d] = boxDims(project.pack.packs); project.dieline.boxW = w; project.dieline.boxH = h; project.dieline.boxD = d; packSync(); renderDieline(); autosave(); });
   for (const b of $$("#plMode [data-plmode]")) b.addEventListener("click", () => { ui.plMode = b.dataset.plmode; renderDieline(); renderPrintPanel(); });

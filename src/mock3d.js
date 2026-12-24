@@ -90,7 +90,34 @@
       B.group("side"); return B.done();
     }
 
-    return { slabMesh, pillowMesh, ringMesh, frameMesh, polyMesh, stitchMesh, matMesh, overlockMesh, V: { sub, add, mul, dot, cross, norm } };
+    /* a plate cut to any outline: corners [x, y, rounding] turning anticlockwise, thickness d, a small chamfer along its edges. For the parts that are not plain rectangles: a hinged lid, its lugs, a notch for the thumb */
+    function ears(P) { const n = P.length, L = [...P.keys()], out = [], cr = (a, b, c) => (P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[b][1] - P[a][1]) * (P[c][0] - P[a][0]); let guard = n * n;
+      while (L.length > 3 && guard-- > 0) { let cut = -1, best = -1; for (let i = 0; i < L.length; i++) { const a = L[(i + L.length - 1) % L.length], b = L[i], c = L[(i + 1) % L.length], A = cr(a, b, c); if (A <= 1e-9) continue; if (L.some(k => k !== a && k !== b && k !== c && cr(a, b, k) >= -1e-9 && cr(b, c, k) >= -1e-9 && cr(c, a, k) >= -1e-9)) continue; const q = A / (Math.hypot(P[c][0] - P[a][0], P[c][1] - P[a][1]) + 1e-6) ** 2; if (q > best) { best = q; cut = i; } } if (cut < 0) cut = 0; const m = L.length; out.push(L[(cut + m - 1) % m], L[cut], L[(cut + 1) % m]); L.splice(cut, 1); }
+      out.push(L[0], L[1], L[2]); return out; }
+    function prismMesh(out, d, bev) {
+      const B = builder(), hz = d / 2, n = out.length, P = [], un = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+      out.forEach((p, i) => { const q = out[(i + n - 1) % n], s = out[(i + 1) % n], u = un(q, p), v = un(p, s), nu = [u[1], -u[0]], nv = [v[1], -v[0]], turn = u[0] * v[1] - u[1] * v[0], half = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / 2; let r = p[2] || 0; const t = Math.min(r * Math.tan(half), Math.hypot(p[0] - q[0], p[1] - q[1]) * 0.49, Math.hypot(s[0] - p[0], s[1] - p[1]) * 0.49); r = t / Math.max(1e-6, Math.tan(half));
+        if (r < 0.03 || half < 0.02) { P.push({ x: p[0], y: p[1], a: nu, b: nv }); return; } const sg = turn > 0 ? 1 : -1, c = [p[0] - u[0] * t - nu[0] * r * sg, p[1] - u[1] * t - nu[1] * r * sg], a0 = Math.atan2(nu[1] * sg, nu[0] * sg), k = Math.max(2, Math.ceil(half * 2 / 0.32)); for (let j = 0; j <= k; j++) { const a = a0 + sg * 2 * half * j / k, m = [Math.cos(a), Math.sin(a)]; P.push({ x: c[0] + m[0] * r, y: c[1] + m[1] * r, a: [m[0] * sg, m[1] * sg], b: [m[0] * sg, m[1] * sg] }); } });
+      const b = Math.max(0, Math.min(bev || 0, hz * 0.9)), xs = P.map(p => p.x), ys = P.map(p => p.y), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, I = P.map(p => { const m = [p.a[0] + p.b[0], p.a[1] + p.b[1]], l = (m[0] * m[0] + m[1] * m[1]) / 2 || 1; return [p.x - m[0] / l * b, p.y - m[1] / l * b]; }), T = ears(I);
+      for (const s of [1, -1]) { const v = I.map(p => B.vert(p[0], p[1], s * hz, 0, 0, s, s > 0 ? (p[0] - x0) / w : 1 - (p[0] - x0) / w, (p[1] - y0) / h)); for (let i = 0; i < T.length; i += 3) { if (s > 0) B.tri(v[T[i]], v[T[i + 1]], v[T[i + 2]]); else B.tri(v[T[i]], v[T[i + 2]], v[T[i + 1]]); } B.group(s > 0 ? "front" : "back"); }
+      const lev = b > 0 ? [[hz, 1, 0.7, 0.7], [hz - b, 0, 0.7, 0.7], [hz - b, 0, 1, 0], [-hz + b, 0, 1, 0], [-hz + b, 0, 0.7, -0.7], [-hz, 1, 0.7, -0.7]] : [[hz, 0, 1, 0], [-hz, 0, 1, 0]], at = (i, k, z) => k ? [I[i][0], I[i][1], z] : [P[i].x, P[i].y, z];
+      for (let k = 0; k < lev.length; k += 2) for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length, [z1, i1, nk, nz] = lev[k], [z2, i2] = lev[k + 1], a = P[i].b, c = P[j].a; B.quad(B.vert(...at(i, i1, z1), a[0] * nk, a[1] * nk, nz, 0, 0), B.vert(...at(i, i2, z2), a[0] * nk, a[1] * nk, nz, 0, 1), B.vert(...at(j, i2, z2), c[0] * nk, c[1] * nk, nz, 1, 1), B.vert(...at(j, i1, z1), c[0] * nk, c[1] * nk, nz, 1, 0)); }
+      B.group("side"); return B.done();
+    }
+    /* one of the two sheets of a holder, formed: welded flat along its sides and its foot, lifted by a step around the pocket, and open at the top, where it parts from the other sheet.
+       o: side (1 front, -1 back), t thickness, wb width of the weld, bt weld at the foot, z0 height of the weld, z1 height of the pocket, fl how far the mouth gapes, fh over what height, cut how much lower its top is, nw and nd a notch for the thumb, r corners.
+       Heights are given from the middle of the holder; the mesh is laid out from z1, so that the nearer sheet is drawn last */
+    const sheetZ = (w, h, o, x, y) => { const s3 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, k = s3((w / 2 - Math.abs(x) - o.wb + 0.7) / 1.4) * s3((y + h / 2 - o.bt + 0.7) / 1.4), q = x / (w / 2 - o.wb), top = h / 2 - (o.cut || 0); return o.z0 + (o.z1 - o.z0) * k + (o.fl || 0) * Math.pow(s3((y - top + o.fh) / o.fh), 1.3) * Math.max(0, 1 - q * q) * k; };
+    function sheetMesh(w, h, o) {
+      const B = builder(), s = o.side, xs = [], vs = [], top = h / 2 - (o.cut || 0), e = o.wb, half = [0, Math.max(0.2, e - 0.7), e - 0.25, e + 0.25, e + 0.7, e + 1.6, e + 4]; for (const v of half) xs.push(-w / 2 + v); const m = w / 2 - half[half.length - 1]; for (let i = 1; i < 30; i++) xs.push(-m + 2 * m * i / 30); if (o.nw) for (let i = -12; i <= 12; i++) xs.push(o.nw * Math.sin(Math.PI / 2 * i / 12)); xs.sort((a, b) => a - b); for (let i = xs.length - 1; i > 0; i--) if (xs[i] - xs[i - 1] < 0.02) xs.splice(i, 1); for (const v of [...half].reverse()) xs.push(w / 2 - v);
+      const topAt = x => { const u = o.nw ? Math.min(1, Math.abs(x) / o.nw) : 1; return top - (o.nd || 0) * Math.sqrt(Math.max(0, 1 - u * u)) * Math.min(1, (1 - u) * 6 + 0.25 * u); }, r = Math.max(0.05, o.r || 0.6); for (const v of [0, 0.15 * r, 0.5 * r, r, Math.max(r + 0.1, o.bt - 0.7), o.bt - 0.1, o.bt + 0.4, o.bt + 0.9, o.bt + 3]) vs.push(v / h); for (const v of [0.12, 0.25, 0.4, 0.52, 0.62, 0.7, 0.77, 0.83, 0.88, 0.92, 0.95, 0.975]) vs.push(v); vs.push(1 - r * 0.5 / h, 1); vs.sort((a, b) => a - b);
+      const hw = y => { const dy = Math.min(y + h / 2, o.cut ? 1e3 : top - y + (o.nd || 0)); return dy >= r ? w / 2 : w / 2 - r + Math.sqrt(Math.max(0, r * r - (r - Math.max(0, dy)) ** 2)); };
+      const pos = (x, v) => { const y = -h / 2 + (topAt(x) + h / 2) * v, l = hw(y), xx = Math.max(-l, Math.min(l, x)); return [xx, y, s * (sheetZ(w, h, o, xx, y) - o.z1)]; }, nor = (x, y) => { const d = 0.12, a = -(sheetZ(w, h, o, x + d, y) - sheetZ(w, h, o, x - d, y)) / (2 * d), b = -(sheetZ(w, h, o, x, y + d) - sheetZ(w, h, o, x, y - d)) / (2 * d), l = Math.hypot(a, b, 1); return [a / l, b / l, s / l]; };
+      for (const inner of [0, 1]) { const G = vs.map(v => xs.map(x => { const p = pos(x, v), n = nor(p[0], p[1]); return B.vert(p[0], p[1], p[2] - (inner ? s * o.t : 0), inner ? -n[0] : n[0], inner ? -n[1] : n[1], inner ? -n[2] : n[2], s > 0 ? p[0] / w + 0.5 : 0.5 - p[0] / w, p[1] / h + 0.5); })); for (let j = 0; j + 1 < vs.length; j++) for (let i = 0; i + 1 < xs.length; i++) { const a = G[j][i], b = G[j][i + 1], c = G[j + 1][i + 1], d = G[j + 1][i]; if ((s > 0) !== !!inner) B.quad(a, b, c, d); else B.quad(a, d, c, b); } B.group(inner ? "inner" : "front"); }
+      const strip = (pts, nx) => { let was = null; for (const p of pts) { const n = nx(p), q = [B.vert(p[0], p[1], p[2] + s * ((o.rt || o.t) - o.t) / 2, n[0], n[1], 0, 0, 1), B.vert(p[0], p[1], p[2] - s * ((o.rt || o.t) + o.t) / 2, n[0], n[1], 0, 0, 0)]; if (was) { B.quad(was[0], was[1], q[1], q[0]); B.quad(was[0], q[0], q[1], was[1]); } was = q; } }; strip(xs.map(x => pos(x, 1)), () => [0, 1]); { let was = null; for (const x of xs) { const a = pos(x, 1), l = 0.42, z = a[2] + s * 0.03, q = [B.vert(a[0], a[1], z, 0, 0.6, s * 0.8, 0, 1), B.vert(a[0], a[1] - l, z, 0, 0.6, s * 0.8, 0, 0)]; if (was) { if (s > 0) B.quad(was[1], q[1], q[0], was[0]); else B.quad(was[1], was[0], q[0], q[1]); } was = q; } } /* the edge as it is seen from the front */ B.group("rim"); strip(vs.map(v => pos(-w / 2, v)), () => [-1, 0]); strip(xs.map(x => pos(x, 0)), () => [0, -1]); strip([...vs].reverse().map(v => pos(w / 2, v)), () => [1, 0]); B.group("edge"); return B.done();
+    }
+
+    return { slabMesh, prismMesh, sheetMesh, sheetZ, pillowMesh, ringMesh, frameMesh, polyMesh, stitchMesh, matMesh, overlockMesh, V: { sub, add, mul, dot, cross, norm } };
   })();
 
   /* ================= MockScenes: product geometry ================= */
@@ -122,7 +149,8 @@
     /* clear objects: see clear3.js. LOOK is the material the user asked for; own: this part keeps the material it is really made of */
     let LOOK = { look: "", col: "" };
     const clr = (m, k = {}) => ({ kind: 2, layer: 4, cl: { m, look: k.own ? "" : LOOK.look, col: k.own || !LOOK.look ? "" : LOOK.col, ...k }, cast: k.cast === undefined ? 0.2 : k.cast });
-    const pane = (matte) => clr("glass", matte ? { own: true, blur: 0.5, veil: 0.05 } : { own: true });
+    /* the sheet in front of a frame. As sold today: clear acrylic, which hardly mirrors the lamps; "shine" is a sheet of plain glass, with its reflections */
+    const pane = kind => kind === "shine" ? clr("glass", { own: true }) : clr("glass", kind === "matte" ? { own: true, blur: 0.5, veil: 0.05, lamp: 0.12 } : { own: true, lamp: 0.1 });
     const solid = (rgb, gloss = 0.15, a = 1, noise, metal = 0) => ({ kind: 1, layer: a < 1 ? 4 : 2, color: [rgb[0], rgb[1], rgb[2], a], p: [gloss, noise ? noise[0] : 0, noise ? noise[1] : 0, metal], cast: a < 1 ? 0.35 : 1 });
     const metal = (rgb, gloss = 0.8) => solid(rgb, gloss, 1, null, 1);
     /* wood. straight: a plank, grain along its length; otherwise a frame, grain along each side */
@@ -131,15 +159,15 @@
     const STEEL = [0.82, 0.84, 0.88], GOLD = [0.96, 0.78, 0.36];
     /* outer dimensions of bare graded slabs: width, height, thickness, corner radius, name.
        Independent measurements (Card Capsule, Slabster, PreGrade Cards), not manufacturer specifications. CollectAura, PCA and CCC are not listed: their dimensions are not verified. */
-    const SLABS = { psa: [80.25, 135.75, 6.25, 3.2, "PSA"], bgs: [83, 130.75, 8.5, 2.6, "Beckett BGS"], cgc: [80.25, 135, 7.5, 3.4, "CGC"], sgc: [86.25, 138.5, 8.5, 2.6, "SGC"], tag: [79.4, 133.35, 7.25, 3, "TAG"], psaT: [80.25, 135.75, 10.25, 3.2, "PSA épais"], cgcT: [80.25, 135, 12.5, 3.4, "CGC épais"] };
-    const slabDims = (o, W, H) => { let F = SLABS[o.format] || SLABS.psa; if (o.format === "custom") F = [clampN(+o.cw || 80.25, 60, 160), clampN(+o.ch || 135.75, 90, 240), clampN(+o.cd || 6.25, 3, 25), 3, "sur mesure"]; return [Math.max(F[0], W + 14), Math.max(F[1], H + 40), F[2], F[3], F[4]]; };
+    /* the last value: the depth of the stacking ridge, included in the thickness (same measurements; not given for the thick holders, taken from the thin ones) */
+    const SLABS = { psa: [80.25, 135.75, 6.25, 3.2, "PSA", 0.81], bgs: [83, 130.75, 8.5, 2.6, "Beckett BGS", 0.56], cgc: [80.25, 135, 7.5, 3.4, "CGC", 0.56], sgc: [86.25, 138.5, 8.5, 2.6, "SGC", 1.38], tag: [80, 134.75, 7.25, 3, "TAG", 0.81], psaT: [80.25, 135.75, 10.25, 3.2, "PSA épais", 0.81], cgcT: [80.25, 135, 12.5, 3.4, "CGC épais", 0.56] };
+    const slabDims = (o, W, H) => { let F = SLABS[o.format] || SLABS.psa; if (o.format === "custom") F = [clampN(+o.cw || 80.25, 60, 160), clampN(+o.ch || 135.75, 90, 240), clampN(+o.cd || 6.25, 3, 25), 3, "sur mesure", 0.5]; return [Math.max(F[0], W + 14), Math.max(F[1], H + 40), F[2], F[3], F[4], F[5]]; };
 
-    /* counter display: packs in 2 or 3 columns; the lid is as deep as the tray, it folds back to become the header */
-    /* a display as it ships: the boosters stand in columns, one behind the other. 36 packs: two columns of 18 (133 x 121 x 75 mm for 66 mm packs); 30: three of 10; 24: two of 12.
+    /* a display as it ships: the boosters stand in columns, one behind the other. 12 packs: one column; 24: two of 12; 36: two of 18 (133 x 121 x 75 mm for 66 mm packs); 30: three of 10.
        Width = the columns, height = a pack plus 4 mm, depth = 4 mm a pack (a measured ten-card pack) plus the board. The height of the lip left at the front is not published */
     /* height of a slab's label: 21 mm for the plain styles; the LAYRIS label keeps its own proportions (2.72 to 1), as far as the room above the card allows */
     const labelH = (so, W, H) => { const [SW, SH] = slabDims(so, W, H); return (so.label || "layris") === "layris" ? Math.round(Math.max(21, Math.min((SW - 9) / 2.72, SH / 2 - 6 - (-13.25 + (H + 4.6) / 2) - 1.2)) * 10) / 10 : 21; };
-    const displayDims = pk => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = N === 36 || N <= 24 ? 2 : 3, rows = Math.ceil(N / cols), step = 4; return { N, cols, rows, step, TW: Math.round(cols * (pk.w - 0.5) + 1), TD: Math.max(30, Math.round(rows * step + 3)), hf: 25, hb: Math.round((pk.h || 117) + 4) }; };
+    const displayDims = (pk, want) => { const N = clampN(Math.round(pk.packs || 24), 1, 60), cols = Math.min(N, clampN(+want || 0, 0, 3) || (N <= 12 ? 1 : N === 36 || N <= 24 ? 2 : 3)), rows = Math.ceil(N / cols), step = 4; return { N, cols, rows, step, TW: Math.round(cols * (pk.w - 0.5) + 1), TD: Math.max(30, Math.round(rows * step + 3)), hf: 25, hb: Math.round((pk.h || 117) + 4) }; };
     const binderGrid = o => (o && String(o.grid) === "4") ? [2, 2] : (o && String(o.grid) === "12") ? [4, 3] : [3, 3];
     const binderDims = (W, H, cols = 3, rows = 3) => { const g = 4, pw = W + 4, ph = H + 5, mL = 22; const PW = cols * pw + (cols + 1) * g + mL, PH = rows * ph + (rows + 1) * g; return { g, pw, ph, mL, PW, PH, CW: PW + 14, CH: PH + 16, S: 36 }; };
 
@@ -151,9 +179,12 @@
         const key = "s" + [w, h, d, r, bev].map(v => (+v).toFixed(2)).join("_"); E.mesh(key, () => Mock3D.slabMesh(w, h, d, r, bev)); const sf = frame(f, x, y, z);
         for (const g of ["front", "back", "side"]) { const m = mats[g] || mats.all; if (m) item(key, g, sf, m.kind === 2 && !m.cl.shell ? { ...m, box: [w, h, d, r] } : { size: [w, h], rad: r, ...m }); }
         /* a clear plate lets most of the light through, less at its edges, which send it elsewhere: a pale shadow with a darker outline. The veil lies in the middle of the thickness, behind the face of the card it holds */
-        const cm = mats.all || mats.side; if (cm && cm.kind === 2 && !cm.cl.shell && d > 1.2 && Math.min(w, h) > 12) { const rk = "sh" + [w, h, r].map(v => (+v).toFixed(1)).join("_"), bd = Math.min(1.6, Math.min(w, h) * 0.06); E.mesh(rk, () => Mock3D.frameMesh(w - 0.6, h - 0.6, 1, Math.max(0.5, r), bd, Math.max(0.3, r - bd))); for (const g of ["front", "back", "side"]) item(rk, g, sf, { kind: 16, layer: 2, cast: 1, p: [1, 0, 0, 0], cl: cm.cl, box: [w, h, d, r] }); const vk = "sv" + [w, h, r].map(v => (+v).toFixed(1)).join("_"); E.mesh(vk, () => Mock3D.slabMesh(w - 0.8, h - 0.8, 0.04, Math.max(0.4, r - 0.4), 0)); item(vk, "front", sf, { kind: 16, layer: 2, cast: 1, p: [0, 0, 0, 0], cl: cm.cl, box: [w, h, d, r] }); }
+        const cm = mats.all || mats.side; if (cm && cm.kind === 2 && !cm.cl.shell && d > 1.2 && Math.min(w, h) > 12) shade(sf, w, h, d, r, cm);
         return sf;
       };
+      const shade = (sf, w, h, d, r, cm) => { const rk = "sh" + [w, h, r].map(v => (+v).toFixed(1)).join("_"), bd = Math.min(1.6, Math.min(w, h) * 0.06); E.mesh(rk, () => Mock3D.frameMesh(w - 0.6, h - 0.6, 1, Math.max(0.5, r), bd, Math.max(0.3, r - bd))); for (const g of ["front", "back", "side"]) item(rk, g, sf, { kind: 16, layer: 2, cast: 1, p: [1, 0, 0, 0], cl: cm.cl, box: [w, h, d, r] }); const vk = "sv" + [w, h, r].map(v => (+v).toFixed(1)).join("_"); E.mesh(vk, () => Mock3D.slabMesh(w - 0.8, h - 0.8, 0.04, Math.max(0.4, r - 0.4), 0)); item(vk, "front", sf, { kind: 16, layer: 2, cast: 1, p: [0, 0, 0, 0], cl: cm.cl, box: [w, h, d, r] }); };
+      /* the same for a plate cut to an outline. box: the rectangle in which the light is followed */
+      const prism = (f, x, y, z, key, pts, d, bev, m, box) => { E.mesh(key, () => Mock3D.prismMesh(pts, d, bev)); const sf = frame(f, x, y, z); for (const g of ["front", "back", "side"]) item(key, g, sf, m.kind === 2 && !m.cl.shell ? { ...m, box } : { ...m, size: [box[0], box[1]] }); return sf; };
       /* the card held inside a clear solid: its edges show it, mirrored */
       const inside = (slot, cx, cy, cz) => slot < 0 ? {} : { card: [cx, cy, W / 2, H / 2], cz: cz || 0, tex: [E.tex("s" + slot + "f"), E.tex("s" + slot + "b")] };
       /* a holder made of two halves, whole or taken apart (exploded view): the halves slide away from the card along its axis */
@@ -179,36 +210,42 @@
       /* a solid modelled in Blender: one material per named face ("wall" stands for the four sides) */
       const model = (f, name, size, mats, flat) => { const key = "b" + name + (size ? size.map(v => (+v).toFixed(2)).join("_") : "") + (flat ? "f" : ""); E.mesh(key, () => Shapes.get(name, size, flat)); const dim = size || Shapes.size(name); for (const g of ["cap", "under", "pz", "nz", "px", "nx", "front", "back", "turn", "side", "rim", "top", "edge", "inner"]) { const m = mats[g] || (/^[pn][xz]$/.test(g) ? mats.wall : null); if (m) item(key, g, f, { size: [/x$/.test(g) ? dim[2] : dim[0], /^[pn][xz]$/.test(g) ? dim[1] : dim[2]], ao: 1, ...(m.kind === 1 && /inner|edge|side|rim|turn/.test(g) && m.p[1] ? { ...m, p: [m.p[0], 0, 0, m.p[3]] } : m) }); } return f; };
       const cyl = (f, x, y, z, dia, len, m) => slab(f, x, y, z, dia, dia, len, dia / 2, Math.min(0.4, len * 0.3), { all: m });
-      /* magnetic holder (one-touch), after the maker's sheet for the 35 pt holder: 73 x 109.5 x 7.9 mm outside (2-7/8 x 4-5/16 x 5/16 in), 64 x 90 mm well, for a standard card */
-      const oneTouch = (f, x, y, z, slot) => {
-        const OW = W + 10, OH = H + 21.5, OD = 7.9, cy = -2.2, ww = W + 0.6, wh = H + 1.2; const bf = frame(f, x, y, z);
-        /* two moulded halves that meet in the middle; what shows of the mould is the wall of the well, the step around the lid and the seat of the magnet */
-        halves(bf, OW, OH, OD, 2.4, 0.5, one => ["ps", { ...(one ? inside(slot, 0, cy) : {}), at: [0, cy, W / 2, H / 2], win: 0.6, seam: one ? 1 : 0, steps: [[[0, cy, ww / 2 + 0.45, wh / 2 + 0.45], [2, 0.42, 0.55, 0], one ? OD / 2 - 0.4 : 0.6], [[0, 0, OW / 2 - 2.1, OH / 2 - 2.1], [1.6, 0.3, -0.4, 0]], [[0, OH / 2 - 5.2, 2.5, 2.5], [2.5, 0.28, 0.5, 0]]] }]);
-        /* magnet: a gold disc with a dark core, set in the top bar */
-        const my = OH / 2 - 5.2, mz = EX > 0.004 ? 34 * EX + OD / 4 : 0; for (const s of mz ? [1, -1] : [1]) cyl(bf, 0, my, s * mz, 2.7, mz ? 1.6 : 3.4, metal(GOLD, 0.9));
-        for (const s of [1, -1]) { const mf = mz ? mz + 0.86 : 1.76, ff = s > 0 ? frame(bf, 0, 0, mf) : flipF(frame(bf, 0, 0, -mf)); quad(ff, 0, my, 0, 2.5, 2.5, { ...metal([0.98, 0.83, 0.42], 0.95), rad: 1.25, layer: 3, cast: 0 }); quad(ff, 0, my, 0.03, 0.95, 0.95, { ...solid([0.33, 0.24, 0.1], 0.5), rad: 0.475, layer: 3, cast: 0 }); }
-        if (slot >= 0) card(bf, 0, cy, 0, slot); return [OW, OH, OD];
+      /* magnetic case, after the photographs and the sheet of the 35 pt case of Ultimate Guard: 73 x 110.5 x 7.5 mm for a 63 x 88 mm card. A base that carries the seat of the card (its corners relieved, so that
+         nothing presses on those of the card), two lugs at its foot, and a lid held at the foot between the lugs, at the head by a magnet. The lid opens forward, turning on its lower edge, then comes away.
+         Read off the photographs: the lugs (6.5 mm wide), the tongue of the lid (47 mm), the notch at the top (17 mm), the magnet (5.8 mm in an 11 mm well), its place 6.6 mm under the edge */
+      const otDims = () => [W + 10, H + 22.5, 7.5], openT = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.open ? 1 : 0), 0, 1);
+      const oneTouch = (f, x, y, z, slot, t = 0) => {
+        const [OW, OH, OD] = otDims(), cy = -1.2, a = OW / 2, b = OH / 2, d = OD / 2 - 0.04, my = b - 6.6, bf = frame(f, x, y, z), ex = EX * 30, u1 = sm2(sg(t, 0, 0.5)), u2 = sm2(sg(t, 0.42, 1)), th = 27 * u1 - 7 * u2, k = [OW, OH, OD].map(v => v.toFixed(1)).join("_"), sd = (slot >= 0 ? slot : 0) * 3.7;
+        const well = [[0, my, 5.5, 5.5], [5.5, 0.4, 0.4, 0]], mag = (F, mz) => { cyl(F, 0, my, mz, 5.8, 1.5, metal([0.6, 0.62, 0.64], 0.5)); };
+        const base = prism(bf, 0, 0, -OD / 4 - ex * 0.5, "otb" + k, [[-a, -b, 1], [a, -b, 1], [a, b, 2.4], [-a, b, 2.4]], d, 0.3, clr("ps", { ...inside(slot, 0, cy, d / 2 - 0.1), at: [0, cy, W / 2, H / 2], win: 0.8, seed: 1 + sd, steps: [[[0, cy, W / 2 + 1.1, H / 2 + 1.3], [-1, 0.42, 0.5, 0]], well] }), [OW, OH, d, 2.4]); mag(base, d / 2 - 0.85);
+        for (const s of [1, -1]) prism(bf, s * (a - 3.25), -b + 1.55, OD / 4 - 0.15 - ex * 0.5, "otl" + k, [[-3.25, -1.55, 0.7], [3.25, -1.55, 0.7], [3.25, 1.55, 0.5], [-3.25, 1.55, 0.5]], d - 0.35, 0.25, clr("ps", { seed: 9 + s + sd }), [6.5, 3.1, d - 0.35, 0.6]);
+        const lf = frame(bf, 0, -b + 15 * u2, OD / 2 + 32 * u2 + ex, 0, th, 0), g = a - 13;
+        const lid = prism(lf, 0, b, -OD / 4, "ott" + k, [[-g, -b, 0.6], [g, -b, 0.6], [g + 0.8, -b + 2.1, 0.4], [a - 6.9, -b + 2.1, 0.4], [a - 6.9, -b + 3.35, 0.4], [a, -b + 3.35, 0.6], [a, b, 2.4], [8.5, b, 0.5], [8, b - 1.5, 0.5], [-8, b - 1.5, 0.5], [-8.5, b, 0.5], [-a, b, 2.4], [-a, -b + 3.35, 0.6], [-a + 6.9, -b + 3.35, 0.4], [-a + 6.9, -b + 2.1, 0.4], [-g - 0.8, -b + 2.1, 0.4]], d, 0.3, clr("ps", { ...(t < 0.004 && ex < 0.1 ? inside(slot, 0, cy, -d / 2 + 0.1) : {}), at: [0, cy, W / 2, H / 2], win: 0.8, seed: 4 + sd, steps: [well, [[0, b - 2.6, 9.6, 1.1], [0.5, 0.3, 0.3, 0]]] }), [OW, OH, d, 2.4]); mag(lid, -d / 2 + 0.85);
+        shade(base, OW, OH, d, 2.4, clr("ps")); if (t > 0.02 || ex > 1) shade(lid, OW, OH, d, 2.4, clr("ps"));
+        if (slot >= 0) card(bf, 0, cy, -T / 2 - 0.05, slot); return [OW, OH, OD];
       };
-      /* soft sleeve, rigid toploader or semi-rigid holder, centred on its frame; slot < 0 leaves it empty */
-      /* outside sizes for a 63 x 88 mm card: soft sleeve 66.7 x 92.1 (2-5/8 x 3-5/8 in), semi-rigid 84.1 x 123.8 with a 12.7 mm lip (Card Saver 1), toploader 76.2 x 103.2 with a 69.9 x 98.4 pocket (BCW 3 x 4).
-         Thicknesses are not published: 1.0 for the semi-rigid is a retail figure, 1.5 for the toploader is two 0.305 mm panels plus a 35 pt gap */
-      const holderDims = kind => kind === "sleeve" ? [W + 3.7, H + 4.1, 0.55] : kind === "semi" ? [W + 21.1, H + 35.8, 1] : [W + 13.2, H + 15.2, 1.5];
-      const holder = (f, x, y, z, kind, slot) => {
-        const [TW, TH, TD] = holderDims(kind); const matte = kind === "sleeve" && o.finish === "matte"; let fr, bk, base;
-        const ownB = (E.art && E.art["sleeve.back"]) || (o.tint && o.tint !== "clear"), pocket = (inset, bottom, top) => (w, h) => [[[0, (bottom - top) / 2, w / 2 - inset, h / 2 - (bottom + top) / 2], [1.2, 0.34, 0.5, 0]]]; let sf;
-        if (kind === "sleeve") { base = 1.2; fr = clr("film", { own: true, blur: matte ? 0.4 : 0, veil: matte ? 0.05 : 0.012, band: [0, 10, TW / 2 - 1.5, TH / 2 + 8.8], steps: pocket(1.5, 1.2, -3) }); bk = (E.art && E.art["sleeve.back"]) ? { kind: 0, tex: E.tex("sleeveb"), p: [matte ? 0.15 : 0.7, 0, 0, 0] } : (o.tint && o.tint !== "clear") ? solid(HEX(o.tint), matte ? 0.04 : 0.4) : fr;
-          sf = slab(f, x, y, z, TW, TH, TD, 0.9, 0, { front: fr, back: bk, side: ownB ? solid(o.tint && o.tint !== "clear" ? HEX(o.tint) : [0.5, 0.5, 0.54], 0.3) : fr }); if (o.double) { const inn = clr("film", { own: true, shell: 1, blur: 0.05, steps: pocket(0.7, 0.6, -3) }); slab(sf, 0, -TH / 2 + base + H / 2 + 0.4, 0, W + 1.4, H + 1.4, 0.42, 0.6, 0, { front: { ...inn, box: [W + 1.4, H + 1.4, 0, 0.6] } }); } }
-        /* semi-rigid: a thin supple shell whose front stops 12.7 mm lower than its back, so that the card can be pushed out. Toploader: two panels of rigid PVC welded on three sides; PVC is slightly blue, which shows in its edges */
-        else if (kind === "semi") { base = 3.2; sf = slab(f, x, y, z, TW, TH, TD, 3, 0.15, { all: clr("pvc", { own: true, wave: 0.05, dense: 0.8, band: [0, 10, TW / 2 - 2, TH / 2 + 8.4], steps: pocket(2, 1.6, 12.7), ...inside(slot, 0, -TH / 2 + base + H / 2) }) }); }
-        else { base = 4.8; sf = slab(f, x, y, z, TW, TH, TD, 2.5, 0.2, { all: clr("pvc", { own: true, col: "", band: [0, 10, TW / 2 - 3.15, TH / 2 + 6.85], steps: (w, h) => [[[0, 3, w / 2 - 3.15, h / 2 + 0.2], [1.4, 0.5, 0.42, 0]], [[0, 0, w / 2 - 0.9, h / 2 - 0.9], [1.8, 0.3, 0.3, 0]]], ...inside(slot, 0, -TH / 2 + base + H / 2) }) }); }
-        if (slot >= 0) card(sf, 0, -TH / 2 + base + H / 2, 0, slot); return [TW, TH, TD];
+      /* soft sleeve, rigid toploader or semi-rigid holder, centred on its frame; slot < 0 leaves it empty. Each is made of its two real sheets, welded on three sides and open at the top; u: how far the card is out of it */
+      /* outside sizes for a 63 x 88 mm card: soft sleeve 66.7 x 92.1 (2-5/8 x 3-5/8 in), semi-rigid 84.1 x 123.8, front 12.7 mm lower than the back, 9 mil sheets (Card Saver 1), toploader 76.2 x 103.2 with a 69.9 x 98.4 pocket (BCW 3 x 4), two 0.305 mm panels and a 35 pt gap.
+         How far the mouth parts is not published */
+      const holderDims = kind => kind === "sleeve" ? [W + 3.7, H + 4.1, 0.55] : kind === "semi" ? [W + 21.1, H + 35.8, 0.95] : [W + 13.2, H + 15.2, 1.5];
+      const HOLD = { sleeve: { m: "film", t: 0.05, rt: 0.16, wb: 1, bt: 1, z0: 0.06, z1: 0.27, fl: 2.9, fh: 34, r: 0.8 }, semi: { m: "pvc", t: 0.229, rt: 0.3, wb: 2, bt: 1.6, z0: 0.24, z1: 0.47, fl: 2.2, fh: 56, r: 3 }, toploader: { m: "pvc", t: 0.305, rt: 0.42, wb: 3.15, bt: 3.4, z0: 0.32, z1: 0.75, fl: 1.7, fh: 46, r: 2.5 } }; /* rt: how wide the cut edge is drawn, so that it still shows at the size of the screen */
+      const pocket = (f, kind, w, h, k, mats) => { for (const s of [-1, 1]) { const p = { ...HOLD[kind], ...k, side: s, ...(s < 0 ? { cut: 0, nw: 0, nd: 0 } : {}) }, key = "h" + [kind, w, h, s, p.cut || 0, p.nd || 0, p.fl].join("_"), m = s > 0 ? mats.front : mats.back; E.mesh(key, () => Mock3D.sheetMesh(w, h, p)); const pf = frame(f, 0, 0, s * p.z1);
+          item(key, "front", pf, m.kind === 2 ? { ...m } : { size: [w, h], ...m }); if (m.kind !== 2) item(key, "inner", pf, { ...mats.inner }); item(key, "rim", pf, m.kind === 2 ? mats.rim : { ...mats.inner }); item(key, "edge", pf, m.kind === 2 ? mats.rim : { ...mats.inner }); } };
+      const holder = (f, x, y, z, kind, slot, u = 0) => {
+        const [TW, TH, TD] = holderDims(kind), h0 = HOLD[kind], matte = kind === "sleeve" && o.finish === "matte", sf = frame(f, x, y, z), tinted = o.tint && o.tint !== "clear", base = h0.bt + 0.55, rise = u * (H * 0.8 + (kind === "semi" ? 20 : 0));
+        const own = k => clr(h0.m, { own: true, shell: 1, ...k }), sheet1 = own(kind === "sleeve" ? { blur: matte ? 0.4 : 0, veil: matte ? 0.07 : 0.03 } : { veil: 0.035 }), rim = own({ rim: 1 }); let bk = sheet1, inner = null;
+        if (kind === "sleeve" && ((E.art && E.art["sleeve.back"]) || tinted)) { bk = E.art && E.art["sleeve.back"] ? { kind: 0, tex: E.tex("sleeveb"), p: [matte ? 0.15 : 0.7, 0, 0, 0] } : solid(HEX(o.tint), matte ? 0.04 : 0.4); inner = solid(tinted ? HEX(o.tint) : [0.5, 0.5, 0.54], matte ? 0.03 : 0.2); }
+        const notch = kind === "toploader" && o.notch !== "0" ? { nw: 13, nd: 6.5 } : kind === "semi" ? { cut: 12.7 } : {}; pocket(sf, kind, TW, TH, notch, { front: sheet1, back: bk, inner, rim }); shade(sf, TW, TH, TD, h0.r, clr(h0.m));
+        if (kind === "sleeve" && o.double) { const iw = W + 1.5, ih = H + 1.6; pocket(frame(sf, 0, -TH / 2 + base + ih / 2 - 0.5 + rise, 0), "sleeve", iw, ih, { z0: 0.05, z1: 0.215, t: 0.03, wb: 0.4, bt: 0.4, fl: 0.02, r: 0.6 }, { front: own({ blur: 0.05 }), back: own({ blur: 0.05 }), rim }); }
+        if (slot >= 0) card(sf, 0, -TH / 2 + base + H / 2 + rise, 0, slot); return [TW, TH, TD];
       };
-      /* graded slab: a clear body recessed inside a raised rim, the label sealed inside its compartment above the card well. guard: silicone bumper, magnetic metal frame or soft sleeve */
-      const graded = (f, x, y, z, slot, so, lean = 0, guard = "") => {
-        const [SW, SH, SD, SR] = slabDims(so, W, H); const LH = labelH(so, W, H); const cy = -13.25, ly = SH / 2 - 6 - LH / 2; const gy = guard === "bumper" ? 1.7 : guard === "metal" ? 2.5 : 0;
-        const bf = frame(frame(f, x, y, z, 0, lean, 0), 0, SH / 2 + gy, 0);
-        /* two injected halves welded all round (a frosted line), a raised rim, a window for the label and the well of the card */
-        halves(bf, SW, SH, SD, SR, 0.55, one => ["ps", { ...(one ? inside(slot, 0, cy) : {}), at: [0, cy, W / 2, H / 2], at2: [0, ly, (SW - 9) / 2, LH / 2], win: 0.8, seam: one ? 1 : 0, steps: [[[0, 0, SW / 2 - 2.7, SH / 2 - 2.7], [Math.max(0.8, SR - 1.7), 0.42, -0.6, 0]], [[0, cy, (W + 4.6) / 2, (H + 4.6) / 2], [2.6, 0.36, 0.5, 0], one ? SD / 2 - 0.4 : 0.5], [[0, ly, (SW - 9) / 2 + 0.5, LH / 2 + 0.5], [1.4, 0.3, 0.45, 0], one ? SD / 2 - 0.5 : 0.5], [[0, 0, SW / 2 - 1.5, SH / 2 - 1.5], [Math.max(0.8, SR - 1), 0.22, 0, 0.3]]] }]);
+      /* graded slab. What is measured as its thickness includes the ridge that lets slabs stack: 0.81 mm on a PSA, whose body is therefore 5.44 mm. The ridge runs on the front face, a little inside the edge.
+         The label is sealed inside its compartment above the card well. guard: silicone bumper, magnetic metal frame or soft sleeve; lite: many slabs in the picture, the ridge is then drawn and not modelled */
+      const graded = (f, x, y, z, slot, so, lean = 0, guard = "", lite = false) => {
+        const [SW, SH, SD, SR, , rd] = slabDims(so, W, H); const LH = labelH(so, W, H); const cy = -13.25, ly = SH / 2 - 6 - LH / 2; const gy = guard === "bumper" ? 1.7 : guard === "metal" ? 2.5 : 0;
+        const bf = frame(frame(f, x, y, z, 0, lean, 0), 0, SH / 2 + gy, 0), SB = SD - rd, bd = frame(bf, 0, 0, -rd / 2);
+        halves(bd, SW, SH, SB, SR, 0.4, one => ["ps", { ...(one ? inside(slot, 0, cy, rd / 2) : {}), at: [0, cy, W / 2, H / 2], at2: [0, ly, (SW - 9) / 2, LH / 2], win: 0.8, seam: one ? 1 : 0, seed: 1 + slot * 3.7, steps: [[[0, cy, (W + 4.6) / 2, (H + 4.6) / 2], [2.6, 0.36, 0.5, 0], one ? SB / 2 - 0.4 : 0.5], [[0, ly, (SW - 9) / 2 + 0.5, LH / 2 + 0.5], [1.4, 0.3, 0.45, 0], one ? SB / 2 - 0.5 : 0.5], [[0, 0, SW / 2 - 3.4, SH / 2 - 3.4], [Math.max(0.8, SR - 1.7), lite ? 0.36 : 0.2, -0.6, 0]], ...(lite ? [[[0, 0, SW / 2 - 1.3, SH / 2 - 1.3], [Math.max(0.8, SR - 1), 0.3, 0, 0]]] : [])] }]);
+        if (!lite) ring(bf, 0, 0, SD / 2 - rd / 2 + EX * 34, SW - 2.4, SH - 2.4, rd, Math.max(1, SR - 0.8), 1.9, Math.max(0.6, SR - 2), clr("ps", { shell: 1 }));
         if (so.format === "sgc") quad(bf, 0, 0, -0.3, SW - 6.5, SH - 6.5, { ...solid([0.03, 0.03, 0.035], 0.1), rad: 2 });
         /* the label is inside the slab, on both faces of a thin insert */
         for (const s of [1, -1]) quad(s > 0 ? frame(bf, 0, 0, 0.45) : flipF(frame(bf, 0, 0, -0.62)), 0, ly, 0, SW - 9, LH, { kind: 7, tex: E.tex(s > 0 ? "label" + slot : "labelb" + slot), rad: 1.2, cull: true, layer: 3 });
@@ -216,9 +253,9 @@
         if (guard === "bumper") {
           const c1 = HEX(so.gcolor || "#d0202a"), fin = so.gfinish || "", bm = solid(c1, fin.indexOf("glit") >= 0 ? 0.42 : 0.24);
           if (fin) { const c2 = fin.indexOf("grad") >= 0 ? HEX(so.gcolor2 || "#7a3fd0") : c1; bm.p = [bm.p[0], pt(bf, 0, -(SH + 3.4) / 2, 0)[1], 1 / (SH + 3.4), 0]; bm.uv = [c2[0], c2[1], c2[2], fin === "grad" ? 2 : fin === "glit" ? 3 : 4]; }
-          ring(bf, 0, 0, 0, SW + 3.4, SH + 3.4, SD + 1.8, 4.2, 4.3, 2.7, bm);
+          ring(bf, 0, 0, 0, SW + 3.4, SH + 3.4, SD + 1.4, 4.2, 4.3, 2.7, bm);
         }
-        else if (guard === "metal") { const mc = HEX(so.gcolor || "#1b1b1f"); ring(bf, 0, 0, 0, SW + 5, SH + 5, SD + 2.2, 3.2, 5.6, 1.6, metal([mc[0] * 0.8 + 0.12, mc[1] * 0.8 + 0.12, mc[2] * 0.8 + 0.12], 0.75)); for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) cyl(bf, sx * (SW / 2 - 0.2), sy * (SH / 2 - 0.2), 0, 3, SD + 3, metal(STEEL, 0.85)); }
+        else if (guard === "metal") { const mc = HEX(so.gcolor || "#1b1b1f"); ring(bf, 0, 0, 0, SW + 5, SH + 5, SD + 1.8, 3.2, 5.6, 1.6, metal([mc[0] * 0.8 + 0.12, mc[1] * 0.8 + 0.12, mc[2] * 0.8 + 0.12], 0.75)); for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) cyl(bf, sx * (SW / 2 - 0.2), sy * (SH / 2 - 0.2), 0, 3, SD + 2.4, metal(STEEL, 0.85)); }
         else if (guard === "sleeve") slab(bf, 0, 2, 0, SW + 3.5, SH + 8, SD + 0.9, 2.2, 0, { all: clr("film", { own: true, shell: 1 }) });
         return [SW, SH, SD, gy];
       };
@@ -293,19 +330,20 @@
         caption = t < 0.5 ? "Classeur à anneaux, fermé" : `Classeur à anneaux · ${sheets} feuillet${sheets > 1 ? "s" : ""} de ${2 * NP} pochettes · double page ${K + 1} / ${sheets + 1}`;
       } else if (id === "sleeve" || id === "toploader" || id === "semi") {
         const [TW, TH, TD] = holderDims(id); floor(0, 320); const fx = v => String(+v.toFixed(1)).replace(".", ",");
-        holder(frame(ROOT, 0, TH / 2 + 0.3, 0, 0, -5, 0), 0, 0, 0, id, 0); contact(0, 0, TW, TD + 1.5, 0, 0.42, 1.8); ext = [TW * 1.7, TH * 1.45]; target = [0, TH * 0.5, 0];
+        holder(frame(ROOT, 0, TH / 2 + 0.3, 0, 0, -7, 0), 0, 0, 0, id, 0, eio(openT)); contact(0, 0, TW, TD + 1.5, 0, 0.42, 1.8); ext = [TW * 1.7, TH * 1.45]; target = [0, TH * 0.5, 0]; cam = { yaw: -24, pitch: mix(20, 13, openT) }; /* seen from above, so that the mouth shows */
         caption = id === "sleeve" ? `Pochette souple · ${fx(TW)} × ${fx(TH)} mm` : id === "semi" ? `Étui semi-rigide · ${fx(TW)} × ${fx(TH)} mm · envoi en gradation` : `Toploader rigide · ${fx(TW)} × ${fx(TH)} mm`;
       } else if (id === "onetouch") {
-        const OW = W + 10, OH = H + 21.5, OD = 7.9; floor(0, 300);
-        oneTouch(frame(ROOT, 0, OH / 2 + 0.2, 0, 0, -4, 0), 0, 0, 0, 0); contact(0, 0, OW * 0.98, OD + 2, 0, 0.5); ext = [OW * 1.7, OH * 1.45]; target = [0, OH * 0.5, 0]; cam = { yaw: -22, pitch: 8 };
-        caption = `Boîtier magnétique · ${String(OW).replace(".", ",")} × ${String(OH).replace(".", ",")} × 7,9 mm · logement ${Math.round(W + 0.6)} × ${Math.round(H + 1.2)} mm`;
+        const [OW, OH, OD] = otDims(); floor(0, 300);
+        oneTouch(frame(ROOT, 0, OH / 2 + 0.35, 0, 0, -4, 0), 0, 0, 0, 0, openT); contact(0, 0, OW * 0.98, OD + 2, 0, 0.42); ext = [OW * 1.7, OH * 1.45]; target = [0, OH * 0.5, 0]; cam = { yaw: mix(-26, -34, openT), pitch: mix(9, 12, openT) };
+        caption = `Boîtier magnétique${openT > 0.5 ? " ouvert" : ""} · ${String(OW).replace(".", ",")} × ${String(OH).replace(".", ",")} × 7,5 mm · couvercle à charnière`;
       } else if (id === "stand") {
-        const top = o.inside === "toploader"; const [OW, OH, OD] = top ? holderDims("toploader") : [W + 10, H + 21.5, 7.9]; const model = o.model || "easel"; floor(0, 340); const ac = acryl(); let name = "";
+        const top = o.inside === "toploader"; const [OW, OH, OD] = top ? holderDims("toploader") : otDims(); const model = o.model || "easel"; floor(0, 340); const ac = acryl(); let name = "";
         /* the holder leans back by a degrees, its bottom edge centred at height y0 and depth z0 */
         const put = (y0, z0, a) => { const HF = frame(ROOT, 0, y0 + (OH / 2) * Math.cos(a * D), z0 - (OH / 2) * Math.sin(a * D), 0, -a, 0); if (top) holder(HF, 0, 0, 0, "toploader", 0); else oneTouch(HF, 0, 0, 0, 0); return HF; };
         if (model === "block") {
-          const bw = OW + 26, bd = 36, bh = 16; slab(frame(ROOT, 0, bh / 2, 0, 0, -90, 0), 0, 0, 0, bw, bd, bh, 4, 1.1, acryl({ steps: [[[0, -1.4, (OW + 1.6) / 2, (OD + 1.4) / 2], [1, 0.5, 0.7, 0]]] }));
-          put(bh - 9, 2.4, 8); contact(0, 0, bw, bd, 0, 0.45); name = "Socle en acrylique à rainure";
+          /* the plate stands sold for graded cards and magnetic cases: 82 x 36 x 8.4 mm, a groove, a lean of 5 degrees (retail listings) */
+          const bw = OW + 9, bd = 36, bh = 8.4, dp = 4.6; slab(frame(ROOT, 0, bh / 2, 0, 0, -90, 0), 0, 0, 0, bw, bd, bh, 3, 0.7, acryl({ seed: 3, steps: [[[0, 0, bw / 2 + 4, (OD + 1.2) / 2], [0.4, 0.42, 0.7, 0]], [[0, 0, bw / 2 + 4, (OD + 0.4) / 2], [0.4, 0.3, 0.7, 0], dp]] }));
+          put(bh - dp, 0.2, 5); contact(0, 0, bw, bd, 0, 0.4); name = "Socle plat à rainure · 82 × 36 × 8,4 mm";
         } else if (model === "wood") {
           const wd = { all: woodM([0.66, 0.47, 0.28], 0.22, 0.36, true) }, bw = OW + 16; slab(frame(ROOT, 0, 2, -3, 0, -90, 0), 0, 0, 0, bw, 50, 4, 2.5, 0.6, wd); slab(frame(ROOT, 0, 12, -18, 0, -90, 0), 0, 0, 0, bw, 22, 16, 2.5, 1, wd); slab(frame(ROOT, 0, 8.5, 13.5, 0, -90, 0), 0, 0, 0, bw, 13, 9, 2.5, 1, wd);
           put(4.2, 7 - OD / 2 - 0.4 + 1, 12); contact(0, -3, bw, 50, 0, 0.5); name = "Chevalet en bois";
@@ -321,14 +359,16 @@
           const HF = put(bh - 1.5, 2, 6); for (const s of [1, -1]) quad(s > 0 ? frame(HF, 0, 0, OD / 2 + 0.5) : flipF(frame(HF, 0, 0, -OD / 2 - 0.5)), 0, -OH * 0.2, 0, OW, OH * 0.6, { kind: 10, layer: 4, color: [led[0], led[1], led[2], 1], p: [0.42, 2.2, 1, 0], clip: 0, cast: 0 });
           const lg = [0.2 + led[0] * 0.5, 0.2 + led[1] * 0.5, 0.2 + led[2] * 0.5]; for (const it of Q) if (it.layer >= 2 && it.kind !== 3 && it.kind !== 5) it.glow = lg; contact(0, 0, bw, bd, 0, 0.5); name = "Socle lumineux à LED";
         } else {
-          /* folded acrylic easel: base plate, front ledge, back rest parallel to the holder */
-          const a = 16, bw = OW + 16, bd = 64; slab(frame(ROOT, 0, 1.5, -10, 0, -90, 0), 0, 0, 0, bw, bd, 3, 5, 0.6, ac); slab(ROOT, 0, 3 + 5, 20.5, bw, 10, 3, 1.4, 0.6, ac);
-          const HF = put(3.2, 18.6 - OD / 2 - 0.3, a); slab(HF, 0, -OH * 0.14, -OD / 2 - 1.8, OW * 0.66, OH * 0.72, 3, 5, 0.6, ac); contact(0, -10, bw, bd, 0, 0.45); name = "Chevalet en acrylique plié";
+          /* one strip of clear plastic folded into an easel: a lip, a ledge, a rest behind the holder, a leg down to the table. 86 mm high, 54 mm deep, 57 mm wide (the small stand of BCW; its thickness is not published) */
+          const a = 14, bw = 57, th = 2.2, ca = Math.cos(a * D), sa = Math.sin(a * D), y0 = 6.4, z0 = 10, HF = put(y0, z0, a), zr = -OD / 2 - 0.25 - th / 2, yb = -OH / 2 - (y0 - 1.6 + zr * sa) / ca, L = 84 / ca, yt = yb + L, pl = k => acryl({ seed: k });
+          slab(HF, 0, yb + L / 2, zr, bw, L, th, 1.2, 0.35, pl(1)); slab(frame(HF, 0, -OH / 2 - 0.12 - th / 2, (zr + OD / 2 + 0.5) / 2 + th / 2, 0, -90, 0), 0, 0, 0, bw, OD + 0.6, th, 0.6, 0.3, pl(2)); slab(HF, 0, -OH / 2 - th + 5, OD / 2 + 0.35 + th / 2 + 0.05, bw, 10, th, 1.2, 0.35, pl(3));
+          const tp = pt(HF, 0, yt, zr - th * 0.7), ft = [0, th / 2 + 0.25, z0 + OD / 2 + 3 - 54], dy = tp[1] - ft[1], dz = tp[2] - ft[2], ll = Math.hypot(dy, dz); slab({ o: [0, (tp[1] + ft[1]) / 2, (tp[2] + ft[2]) / 2], x: [1, 0, 0], y: [0, dy / ll, dz / ll], z: [0, -dz / ll, dy / ll] }, 0, 0, 0, bw, ll - 0.6, th, 1.2, 0.35, pl(4));
+          contact(0, ft[2], bw, 3, 0, 0.35, 1.4); contact(0, z0 - 3, bw, 4, 0, 0.35, 1.4); name = "Chevalet transparent · 57 × 86 × 54 mm";
         }
         ext = [OW * 1.9, OH * 1.45]; target = [0, OH * 0.5, 0]; cam = { yaw: -24, pitch: 10 }; caption = `${name} · ${top ? "toploader" : "boîtier magnétique"}`;
       } else if (id === "slab") {
         const [SW, SH, SD, , name] = slabDims(o, W, H); const st = o.stand === true ? "acryl" : (o.stand || ""); floor(0, 340); let lean = -3, by = 0;
-        if (st === "acryl") { lean = -12; by = 4; const ac = acryl(); slab(frame(ROOT, 0, 6, -5, 0, -90, 0), 0, 0, 0, 90, 36, 12, 3, 0.8, ac); contact(0, -5, 90, 36, 0, 0.45); }
+        if (st === "acryl") { const th = SD + (o.guard ? 2.4 : 0), bw = Math.max(82, SW + (o.guard ? 8 : 1.75)); lean = -5; by = 3.8; slab(frame(ROOT, 0, 4.2, -5, 0, -90, 0), 0, 0, 0, bw, 36, 8.4, 3, 0.7, acryl({ seed: 3, steps: [[[0, -5.2, bw / 2 + 4, (th + 1.2) / 2], [0.4, 0.42, 0.7, 0]]] })); contact(0, -5, bw, 36, 0, 0.4); }
         else if (st === "wood") { lean = -12; by = 4; const wd = { all: woodM([0.66, 0.47, 0.28], 0.22, 0.36, true) }; slab(frame(ROOT, 0, 2, -3, 0, -90, 0), 0, 0, 0, 90, 48, 4, 2.5, 0.6, wd); slab(frame(ROOT, 0, 4 + 8, -17, 0, -90, 0), 0, 0, 0, 90, 20, 16, 2.5, 1, wd); slab(frame(ROOT, 0, 4 + 4.5, 12.5, 0, -90, 0), 0, 0, 0, 90, 13, 9, 2.5, 1, wd); contact(0, -3, 90, 48, 0, 0.5); }
         const [, , , gy] = graded(ROOT, 0, by, 0, 0, o, lean, o.guard || ""); if (!st) contact(0, 0, SW * 0.98, SD + (o.guard ? 2 : 0), 0, 0.5);
         const fx = v => String(+v.toFixed(2)).replace(".", ","); ext = [Math.max(SW, st ? 96 : SW) * 1.6, (SH + gy * 2) * 1.3]; target = [0, SH * 0.5, 0];
@@ -344,7 +384,7 @@
         const [SW, SH, SD, , name] = slabDims(o, W, H); const gp = 9, bar = 16, dep = 24; const IW = 3 * SW + 4 * gp, IH = 3 * SH + 4 * gp, FW = IW + 2 * bar, FH = IH + 2 * bar; const fc = HEX(o.frame || "#16161a"); const wood = /^#(8a5a33|b98d5b)$/i.test(o.frame || ""); const G = frame(ROOT, 0, FH / 2, 0, 0, -4, 0); floor(-1, 820);
         ring(G, 0, 0, 0, FW, FH, dep, 2, bar, 0.5, (wood ? woodM(fc, 0.3, 0.36) : solid(fc, 0.35)));
         quad(G, 0, 0, -dep / 2 + 3, IW + 1, IH + 1, solid(HEX(o.mat || "#15161a"), 0.03, 1, [2.6, 0.07])); quad(flipF(frame(G, 0, 0, -dep / 2 + 0.5)), 0, 0, 0, IW + 1, IH + 1, solid([0.2, 0.17, 0.14], 0.02, 1, [0.6, 0.25]));
-        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) graded(frame(G, (c - 1) * (SW + gp), (1 - r) * (SH + gp) - SH / 2, -dep / 2 + 3.6 + SD / 2), 0, 0, 0, r * 3 + c, o, 0);
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) graded(frame(G, (c - 1) * (SW + gp), (1 - r) * (SH + gp) - SH / 2, -dep / 2 + 3.6 + SD / 2), 0, 0, 0, r * 3 + c, o, 0, "", true);
         contact(0, -8, FW, dep, 0, 0.5, 3); ext = [FW * 1.25, FH * 1.18]; target = [0, FH / 2, 0]; cam = { yaw: -20, pitch: 6 };
         caption = `Cadre mural 3 × 3 · ${Math.round(FW)} × ${Math.round(FH)} mm · 9 slabs format ${name}`;
       } else if (id === "led14") {
@@ -359,30 +399,30 @@
           quad(G, 0, y0 - 3.4, dep / 2 - 5.45, IW - 8, 1.5, strip); quad(frame(G, 0, y0 - 4.45, dep / 2 - 8, 0, 90, 0), 0, 0, 0, IW - 8, 3.4, strip);
           quad(G, 0, y0 - rowH / 2, -dep / 2 + 2.3, IW, rowH, wash(0.5, 1.3)); quad(G, 0, y0 - rowH * 0.31, dep / 2 - 12, IW, rowH * 0.62, wash(0.1, 2.2));
           quad(frame(G, 0, y0 - rowH + 0.3, -1, 0, -90, 0), 0, 0, 0, IW, dep - 8, wash(0.16, 0.6));
-          for (let c = 0; c < 7; c++) graded(frame(G, (c - 3) * (SW + gp), y0 - rowH + 0.4, -3), 0, 0, 0, r * 7 + c, o, -4);
+          for (let c = 0; c < 7; c++) graded(frame(G, (c - 3) * (SW + gp), y0 - rowH + 0.4, -3), 0, 0, 0, r * 7 + c, o, -4, "", true);
         }
         quad(G, 0, 0, dep / 2 - 1.5, IW, IH, { ...pane(), cast: 0 }); contact(0, 0, FW, dep, 0, 0.5, 3);
         const lg = [0.25 + led[0] * 0.6, 0.25 + led[1] * 0.6, 0.25 + led[2] * 0.6]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg;
         ext = [FW * 1.12, FH * 1.25]; target = [0, FH / 2, 0]; cam = { yaw: -16, pitch: 5 }; caption = `Vitrine LED · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · 14 slabs format ${name}`;
       } else if (id === "acryl1" || id === "acryl3" || id === "screw4") {
-        const tri = id === "acryl3", s4 = id === "screw4", px = W + 18; /* single block: 94 x 130 mm, 12 mm thick as sold (a retail listing); 25.4 mm is the one-inch block. Bevelled blocks: 76.2 x 127 mm for 1/4 in, 88.9 x 147.6 mm for 1/2 in (BCW); the width of their bevel is not published. The triple block has no published size */
+        const tri = id === "acryl3", s4 = id === "screw4", px = W + 14; /* the half-inch block as sold: 90 x 145 x 12 mm, bevelled, a screw in each corner (Ultra Pro, after a retail listing); 25.4 mm is the one-inch block. Bevelled blocks of BCW: 76.2 x 127 mm for 1/4 in, 88.9 x 147.6 mm for 1/2 in; the width of their bevel is not published. The triple block has no published size: same height, same margins */
         /* 4-screw holder: the maker's sheet of the recessed one gives 79.4 x 130.2 x 6.35 mm for a standard card, polystyrene, brass screws */
-        const th0 = +o.thick || (tri ? 20 : 12), bvl = !s4 && !tri && (th0 === 6.35 || th0 === 12.7) ? th0 : 0, BW = s4 ? W + 16.4 : tri ? 3 * W + 4 * 18 : bvl === 6.35 ? W + 13.2 : bvl ? W + 25.9 : W + 31, BH = s4 ? H + 42.2 : bvl === 6.35 ? H + 39 : bvl ? H + 59.6 : H + (tri ? 52 : 42), BD = s4 ? 6.35 : bvl || clampN(th0, 10, 40); const lit = o.led && !s4 ? HEX(o.led) : null, bh2 = lit ? 15 : 0; floor(-BH / 2 - bh2, tri ? 460 : 340);
+        const th0 = +o.thick || 12, bvl = !s4 && !tri && (th0 === 6.35 || th0 === 12.7) ? th0 : 0, BW = s4 ? W + 16.4 : tri ? 3 * W + 2 * 14 + 27 : bvl === 6.35 ? W + 13.2 : bvl ? W + 25.9 : W + 27, BH = s4 ? H + 42.2 : bvl === 6.35 ? H + 39 : bvl ? H + 59.6 : H + 57, BD = s4 ? 6.35 : bvl || clampN(th0, 10, 40); const lit = o.led && !s4 ? HEX(o.led) : null, bh2 = lit ? 15 : 0; floor(-BH / 2 - bh2, tri ? 460 : 340);
         /* two polished plates, each hollowed by half a card, held by the screws */
-        const cxs = tri ? [-px, 0, px] : [0]; const bf = ROOT; halves(bf, BW, BH, BD, s4 ? 2.5 : bvl ? 1 : 1.5, s4 ? 0.5 : bvl ? bvl * 0.3 : 0.9, one => [s4 ? "ps" : "pmma", { ...(one ? inside(tri ? 1 : 0, 0, 0) : {}), at: [0, 0, tri ? BW / 2 - 14 : W / 2, H / 2], win: 1.2, seam: one ? 1 : 0, pipe: lit ? lit.map(v => v * 0.55) : null, steps: cxs.map(cx => [[cx, 0, W / 2 + 0.7, H / 2 + 0.7], [R + 0.7, 0.3, 0.4, 0], one ? BD / 2 - 0.2 : 0.3]) }]);
+        const cxs = tri ? [-px, 0, px] : [0]; const bf = ROOT; halves(bf, BW, BH, BD, s4 ? 2.5 : bvl ? 1 : 1.2, s4 ? 0.45 : bvl ? bvl * 0.3 : 2.2, one => [s4 ? "ps" : "pmma", { ...(one ? inside(tri ? 1 : 0, 0, 0) : {}), at: [0, 0, tri ? BW / 2 - 14 : W / 2, H / 2], win: 1.2, seam: one ? 1 : 0, seed: 2, pipe: lit ? lit.map(v => v * 0.55) : null, steps: cxs.map(cx => [[cx, 0, W / 2 + 0.7, H / 2 + 0.7], [R + 0.7, 0.3, 0.4, 0], one ? BD / 2 - 0.2 : 0.3]) }]);
         if (lit) { slab(frame(ROOT, 0, -BH / 2 - bh2 / 2, 0, 0, -90, 0), 0, 0, 0, BW + 12, BD + 20, bh2, 3, 1, { all: solid([0.04, 0.04, 0.05], 0.5) }); quad(frame(ROOT, 0, -BH / 2 + 0.25, 0, 0, -90, 0), 0, 0, 0, BW - 3, BD - 3, { kind: 10, color: [lit[0], lit[1], lit[2], 1], p: [1.6, 0, 0, 0], clip: 0, cast: 0, layer: 3 }); for (const s of [1, -1]) quad(s > 0 ? frame(bf, 0, 0, BD / 2 + 0.3) : flipF(frame(bf, 0, 0, -BD / 2 - 0.3)), 0, -BH * 0.19, 0, BW, BH * 0.62, { kind: 10, layer: 4, color: [lit[0], lit[1], lit[2], 1], p: [0.5, 2.2, 1, 0], clip: 0, cast: 0 }); quad(bf, 0, -BH / 2 + 1.2, BD / 2 + 0.35, BW - 2, 2.4, { kind: 10, layer: 4, color: [lit[0], lit[1], lit[2], 1], p: [1.5, 0, 0, 0], clip: 0, cast: 0 }); }
         cxs.forEach((cx, i) => { card(bf, cx, 0, 0, i); });
-        const sx = BW / 2 - (s4 ? 6.4 : bvl ? 7 + bvl * 0.3 : 9), sy = BH / 2 - (s4 ? 6.4 : bvl ? 7 + bvl * 0.3 : 9), SM = s4 ? [0.86, 0.66, 0.32] : STEEL, hd = s4 ? 6.4 : bvl === 6.35 ? 7 : 9, hs = EX > 0.004 ? BD / 2 + EX * 62 : 0; for (const [x, y] of (tri ? [[-sx, sy], [0, sy], [sx, sy], [-sx, -sy], [0, -sy], [sx, -sy]] : [[-sx, sy], [sx, sy], [-sx, -sy], [sx, -sy]])) {
-          if (hs) for (const s of [1, -1]) cyl(bf, x, y, s * (hs - BD * 0.22), 3, BD * 0.45, metal(SM, 0.85)); else cyl(bf, x, y, 0, 3, BD - 0.4, metal(SM, 0.85));
-          for (const s of [1, -1]) { const hz = hs || BD / 2; cyl(bf, x, y, s * (hz + 0.55), hd, 1.5, metal(SM, 0.92)); const hf = s > 0 ? frame(bf, x, y, hz + 1.34) : flipF(frame(bf, x, y, -hz - 1.34)); quad(hf, 0, 0, 0, hd, hd, { kind: 4, layer: 3, color: [SM[0], SM[1], SM[2], 1], cull: true }); }
+        /* a slotted screw goes through the front plate and bites in the back one: a low head in front, nothing behind */
+        const sx = BW / 2 - (s4 ? 5.6 : bvl ? 6 + bvl * 0.3 : 8), sy = BH / 2 - (s4 ? 5.6 : bvl ? 6 + bvl * 0.3 : 8), SM = s4 || o.screws === "brass" ? [0.86, 0.66, 0.32] : o.screws === "black" ? [0.07, 0.07, 0.08] : STEEL, hd = s4 ? 5.6 : bvl === 6.35 ? 5.6 : 6.8, hs = EX > 0.004 ? BD / 2 + EX * 62 : 0, sl = BD * 0.78; for (const [x, y] of (tri ? [[-sx, sy], [0, sy], [sx, sy], [-sx, -sy], [0, -sy], [sx, -sy]] : [[-sx, sy], [sx, sy], [-sx, -sy], [sx, -sy]])) {
+          const hz = hs || BD / 2, k = ((x * 7 + y * 3) % 5) * 31; cyl(bf, x, y, hz - sl / 2, 2.6, sl, metal(SM, 0.7)); quad(frame(bf, x, y, hz + 0.03, 0, 0, k), 0, 0, 0, hd, hd, { kind: 4, layer: 3, color: [SM[0], SM[1], SM[2], 1], cull: true });
         }
         contact(0, 0, BW + (lit ? 12 : 0), BD + (lit ? 20 : 0), 0, 0.5); ext = tri ? [BW * 1.22, BH * 1.5] : [BW * 1.5, BH * 1.3]; target = [0, -bh2 / 2, 0]; cam = { yaw: tri ? -20 : -24, pitch: 8 };
-        caption = s4 ? `Boîtier à quatre vis · ${String(BW).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × 6,35 mm · vis en laiton` : tri ? `Bloc acrylique triple · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 6 vis inox · format indicatif` : `Bloc en plexiglas${bvl ? " biseauté" : ""} · ${String(+BW.toFixed(1)).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × ${String(BD).replace(".", ",")} mm · 4 vis inox`; if (lit) { caption += " · socle lumineux"; const lg = [0.2 + lit[0] * 0.5, 0.2 + lit[1] * 0.5, 0.2 + lit[2] * 0.5]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg; }
+        caption = s4 ? `Boîtier à quatre vis · ${String(BW).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × 6,35 mm · vis à fente` : tri ? `Bloc acrylique triple · ${BW} × ${BH} × ${String(BD).replace(".", ",")} mm · 6 vis · format indicatif` : `Bloc en plexiglas${bvl ? " biseauté" : ""} · ${String(+BW.toFixed(1)).replace(".", ",")} × ${String(+BH.toFixed(1)).replace(".", ",")} × ${String(BD).replace(".", ",")} mm · 4 vis`; if (lit) { caption += " · socle lumineux"; const lg = [0.2 + lit[0] * 0.5, 0.2 + lit[1] * 0.5, 0.2 + lit[2] * 0.5]; for (const it of Q) if ((it.layer === undefined || it.layer >= 2) && it.kind !== 3 && it.kind !== 5) it.glow = lg; }
       } else if (id === "frame1" || id === "frame3") {
         /* picture frame: a moulding with a real profile (outer rail, cove, inner lip), fillet, glass behind the rabbet, bevel-cut mat, kraft back with its hanger */
         const tri = id === "frame3"; const prof = o.profile || "step"; const bar = prof === "float" ? 9 : prof === "wide" ? 23 : 15, dep = tri ? 34 : prof === "float" ? 32 : 26;
         const fc = HEX(o.frame || "#16161a"), mc = HEX(o.mat || (tri ? "#2b2f36" : "#ece7dc")); const wood = /^#(8a5a33|b98d5b|6b2f1f)$/i.test(o.frame || ""), gilt = /^#(c9a24a|b9bec7)$/i.test(o.frame || "");
-        const holdW = W + 10, holdH = H + 21.5; const sz = o.size === "s" ? 0 : o.size === "l" ? 2 : 1; const gapT = [10, 16, 28][sz], padT = [16, 24, 42][sz]; const IW = tri ? 3 * holdW + 4 * gapT : W + [44, 78, 126][sz], IH = tri ? holdH + 2 * padT : H + [54, 92, 150][sz];
+        const holdW = W + 10, holdH = H + 22.5; const sz = o.size === "s" ? 0 : o.size === "l" ? 2 : 1; const gapT = [10, 16, 28][sz], padT = [16, 24, 42][sz]; const IW = tri ? 3 * holdW + 4 * gapT : W + [44, 78, 126][sz], IH = tri ? holdH + 2 * padT : H + [54, 92, 150][sz];
         const FW = IW + 2 * bar, FH = IH + 2 * bar; const G = frame(ROOT, 0, 0, 0, 0, -5, 0); floor(-FH / 2 - 1, tri ? 560 : 380);
         const tone = k => [fc[0] * k, fc[1] * k, fc[2] * k], mat = k => gilt ? metal([fc[0] * 0.85 * k + 0.08, fc[1] * 0.85 * k + 0.08, fc[2] * 0.85 * k + 0.08], 0.72) : (wood ? woodM(tone(k), 0.3, 0.36) : solid(tone(k), 0.35));
         let lipZ = dep / 2;                                                     // front of the innermost part of the moulding
@@ -404,7 +444,7 @@
           if (o.plate && (IH - wh) / 2 >= 20) slab(G, 0, -wh / 2 - (IH - wh) / 4 - 1, mz + 0.5, 38, 9.5, 0.9, 1.2, 0.25, { front: { kind: 0, tex: E.tex("plate"), p: [0.9, 0, 0, 0] }, side: metal(GOLD, 0.8) });
         }
         const gz = prof === "flat" ? dep / 2 - 2.5 : prof === "float" ? mz + 9 : tri ? lipZ - 1.4 : mz + 1.3;
-        if (o.glass !== "none" && prof !== "float") quad(G, 0, 0, gz, IW, IH, { ...pane(o.glass === "matte"), cast: 0 });
+        if (o.glass !== "none" && prof !== "float") quad(G, 0, 0, gz, IW, IH, { ...pane(o.glass), cast: 0 });
         contact(0, -FH * 0.044, FW, dep, 0, 0.5); ext = [FW * 1.22, FH * (tri ? 1.6 : 1.25)]; cam = { yaw: tri ? -22 : -18, pitch: 6 };
         const pn = prof === "flat" ? "moulure plate" : prof === "float" ? "caisse américaine" : prof === "wide" ? "moulure large à gorge" : "moulure à gorge";
         caption = (tri ? `Cadre triptyque · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · 3 boîtiers magnétiques` : `Carte encadrée · ${Math.round(FW)} × ${Math.round(FH)} × ${dep} mm · passe-partout biseauté${o.mat2 ? " double" : ""}`) + " · " + pn;
@@ -435,7 +475,7 @@
         }
         if (bl) cam = { yaw: -22, pitch: 7 };
       } else if (id === "display") {
-        const PW = E.pack.w, PH = E.pack.h; const { N, cols, rows, step, TW: TWd, TD, hf, hb } = displayDims(E.pack); const colr = HEX(E.pack.color), dark = [colr[0] * 0.5, colr[1] * 0.5, colr[2] * 0.5]; floor(0, 600);
+        const PW = E.pack.w, PH = E.pack.h; const { N, cols, rows, step, TW: TWd, TD, hf, hb } = displayDims(E.pack, o.cols); const colr = HEX(E.pack.color), dark = [colr[0] * 0.5, colr[1] * 0.5, colr[2] * 0.5]; floor(0, 600);
         const t = clampN(E.anim && E.anim.open !== undefined ? E.anim.open : (o.closed ? 0 : 1), 0, 1), withCards = o.cards !== "0" && !o.closed;
         const G = frame(ROOT, 0, 0, withCards ? -36 : 0), inner = solid([dark[0] * 0.6 + 0.2, dark[1] * 0.6 + 0.2, dark[2] * 0.6 + 0.2], 0.05, 1, [1.6, 0.05]), outer = solid(colr, 0.25, 1, [1.2, 0.05]); const art = (k, uv) => ({ kind: 0, tex: E.tex(k), p: [0.6, 0, 0, 0], ...(uv ? { uv } : {}) });
         /* the tray: four walls that never move; the front one is a low lip. The lid carries the rest of the front, cut along the perforation */
@@ -447,7 +487,7 @@
         slab(LF, 0, TD / 2, 0, TWd, TD, 1, 0.3, 0, { front: art("boxf"), back: art("boxtop", [1, 0, -1, 1]), side: outer });
         const beta = mix(90, -164, sm2(sg(t, 0.2, 0.68))); slab(frame(frame(LF, 0, TD + 0.1, 0, 0, beta, 0), 0, fl / 2, 0), 0, 0, 0, TWd, fl, 0.8, 0.3, 0, { front: inner, back: art("boxfront", [1, 0, -1, fl / hb]), side: outer });
         /* the boosters are in the box from the start, standing, each row leaning a little on the next; one of the front row is pulled up at the end */
-        const up = sm2(sg(t, 0.62, 0.92)), room = TD - 2.4, st = Math.min(step, (room - 3.6) / Math.max(1, rows)); for (let k = 0; k < N; k++) { const c = k % cols, r = Math.floor(k / cols), pick = r === 0 && c === cols - 1; const pf = pillow(frame(G, (c - (cols - 1) / 2) * (PW - 0.9), 1.2 + (pick ? 34 * up : 0), TD / 2 - 3.2 - r * st, 0, 0, 0), 0, PH / 2, 0, PW - 1.4, PH, Math.min(3.8, st - 0.15), E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack || pick) scenePack = pf; }
+        const up = sm2(sg(t, 0.62, 0.92)), room = TD - 2.4, st = Math.min(step, (room - 3.6) / Math.max(1, rows)); for (let k = 0; k < N; k++) { const c = k % cols, r = Math.floor(k / cols), pick = r === 0 && c === cols - 1; const pf = pillow(frame(G, (c - (cols - 1) / 2) * (PW - 0.9), 1.2 + (pick ? (cols > 1 ? 24 : 11) * up : 0), TD / 2 - 3.2 - r * st, 0, 0, 0), 0, PH / 2, 0, PW - 1.4, PH, Math.min(3.8, st - 0.15), E.pack.crimp, false, E.tex("packf"), E.tex("packb"), true); if (!scenePack || pick) scenePack = pf; }
         /* three cards slide in from the front, one after another */
         if (withCards) { const zc = -36 + TD / 2 + 20 + H / 2; [[-(W + 12.5), zc - 2, 14], [2, zc + 5, -7], [W + 14.5, zc - 3, 11]].forEach(([x, z, r], i) => { const u = sg(t, 0.42 + i * 0.09, 0.8 + i * 0.09), s = 1 - Math.pow(1 - u, 3); if (u <= 0) return; const cx = mix(x * 1.4, x, s), cz = mix(z + 330, z, s), ro = mix(r + 70 * (i % 2 ? -1 : 1), r, s); flex(frame(ROOT, cx, T / 2 + 0.06, cz, ro, -90, 0), 0, 0, 0, i, null, { free: u < 0.75 }); }); }
         contact(0, G.o[2], TWd, TD, 0, 0.6, 5); ext = [TWd * 1.6, hb * 2]; cam = { yaw: -22, pitch: 21 };

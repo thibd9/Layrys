@@ -21,8 +21,8 @@ La barre latérale montre toutes les pages, rangées par groupe (Carte, Jeu, Pr�
 
 **Présenter**
 
-- **Maquettes** : booster, display, slab gradé, toploader, boîtiers à aimant ou à vis, blocs et vitrines en plexiglas, cadre, classeur, en 3D et aux cotes réelles. Neuf matières au choix (comme en vrai, plexiglas, verre, plastique injecté, givré, fumé, teinté, fluo, irisé), vue éclatée, neuf ambiances de lumière, flou d'arrière-plan, photo haute définition. L'étiquette de gradation LAYRIS porte un vrai code-barres et un vrai QR code, et s'exporte en PDF à la taille réelle pour l'imprimer.
-- **Studio** : 93 mouvements de présentation (une carte, chocs et rebonds, trois cartes, plusieurs cartes, deck) et un mouvement personnalisé par poses, dans la même scène 3D que les maquettes. Chacun se règle : rythme, sens, pause, ampleur, écart entre les cartes, précision des piles, souplesse, courbure. Choix des cartes sur scène, enchaînements, focale et mouvement de caméra, composition, 19 fonds, huit sols, lumière réglable (direction, hauteur, chaleur, deux lumières de couleur), 22 effets dont un titre libre, tous réglés sur le mouvement (poussière, onde, étincelles et secousse partent au moment exact d'un choc), ambiances toutes faites ou enregistrées, image PNG et vidéo calculée image par image à 24, 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
+- **Maquettes** : booster, display de 12, 24 ou 36 boosters, slab gradé, toploader, boîtiers à aimant ou à vis, blocs et vitrines en plexiglas, cadre, classeur, en 3D et aux cotes réelles (celles des displays sont estimées à partir de la taille des boosters). Neuf matières au choix (comme en vrai, plexiglas, verre, plastique injecté, givré, fumé, teinté, fluo, irisé), vue éclatée, neuf ambiances de lumière, flou d'arrière-plan, photo haute définition. L'étiquette de gradation LAYRIS porte un vrai code-barres et un vrai QR code, et s'exporte en PDF à la taille réelle pour l'imprimer.
+- **Studio** : 110 mouvements de présentation (une carte, chocs et rebonds, trois cartes, plusieurs cartes, deck) et un mouvement personnalisé par poses, dans la même scène 3D que les maquettes. Chacun se règle : rythme, sens, cadence, répétitions, pause, ampleur, tours en plus, hauteur, orientation, balancement, écart et décalage entre les cartes, ouverture des éventails, précision des piles, souplesse, courbure. Choix des cartes sur scène, enchaînements, focale et mouvement de caméra, composition, 19 fonds, huit sols, lumière réglable (direction, hauteur, chaleur, deux lumières de couleur), 31 effets dont un titre libre, presque tous avec leurs propres réglages (quantité, taille, vitesse, couleurs, moment) et tous calés sur le mouvement (poussière, onde, étincelles et secousse partent au moment exact d'un choc), teintes d'image, fondus de début et de fin, ambiances toutes faites ou enregistrées, image PNG et vidéo calculée image par image à 24, 30 ou 60 images par seconde (MP4 si le navigateur sait l'encoder, WebM sinon).
 
 Et aussi :
 
@@ -70,9 +70,9 @@ Garde-fous de fluidité, mesurés en rendu logiciel (plusieurs fois plus lent qu
 node tools/collide.js
 ```
 
-Contrôle des collisions : chaque mouvement du Studio et chaque ouverture (booster, coffret, deck box, display, boîte métal, classeur) est parcouru image par image, et aucune carte ne doit en traverser une autre, ni le sol, ni son emballage. Il signale aussi une image en miroir et un saut brusque d'une carte. Le contrôle commence par vérifier qu'il sait lui-même reconnaître une collision. `--card=59x86` change le format, `--mess=100` pousse l'imprécision des piles, `--gap=160` écarte les cartes.
+Contrôle des collisions : chaque mouvement du Studio et chaque ouverture (booster, coffret, deck box, display, boîte métal, classeur) est parcouru image par image, et aucune carte ne doit en traverser une autre, ni le sol, ni son emballage. Il signale aussi une image en miroir et un saut brusque d'une carte. Le contrôle commence par vérifier qu'il sait lui-même reconnaître une collision. `--card=59x86` change le format, `--mess=100` pousse l'imprécision des piles, `--gap=160` écarte les cartes, `--open=130` déploie les éventails, `--lag=160` décale les départs.
 
-`--part=1/3` ne contrôle qu'un tiers des cas, pour en lancer plusieurs en même temps.
+`--part=0/3` ne contrôle que le premier tiers des cas (puis `1/3` et `2/3`), pour en lancer plusieurs en même temps.
 
 ```bash
 node tools/hits.js
