@@ -475,7 +475,7 @@
     if (art) { const iw = art.naturalWidth || art.width, ih = art.naturalHeight || art.height, k = Math.max(W / iw, H / ih), sw = W / k, sh = H / k; x.imageSmoothingQuality = "high"; x.drawImage(art, (iw - sw) / 2, (ih - sh) * 0.2, sw, sh, 0, 0, W, H); }
     for (const [y0, y1, k] of [[0, wide ? 0.34 : 0.27, "f2"], [1, wide ? 0.6 : 0.68, "fa"]]) { const q = x.createLinearGradient(0, y0 * H, 0, y1 * H); q.addColorStop(0, p.c1 + k); q.addColorStop(0.45, p.c1 + "c0"); q.addColorStop(1, a0); x.fillStyle = q; x.fillRect(0, Math.min(y0, y1) * H, W, Math.abs(y1 - y0) * H); }
     x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 16;
-    x.font = `800 ${W * (wide ? 0.088 : 0.108)}px "Unbounded", "Arial Black", sans-serif`; x.fillText(p.title, W / 2, H * 0.132, W * 0.86); /* clear of the weld, and of the line along which the pack is torn */
+    x.font = `800 ${W * (wide ? 0.088 : 0.108)}px "Unbounded", "Arial Black", sans-serif`; x.fillText(p.title, W / 2, H * (wide ? 0.132 : 0.176), W * 0.86); /* clear of the weld, and of the line along which the pack is torn */
     x.font = `700 ${W * (wide ? 0.036 : 0.05)}px "Sora", "Figtree", sans-serif`; if ("letterSpacing" in x) x.letterSpacing = W * 0.006 + "px"; x.fillText(p.sub, W / 2, H * 0.845, W * 0.86); x.shadowBlur = 0; if ("letterSpacing" in x) x.letterSpacing = "0px";
     x.fillStyle = "rgba(255,255,255,0.82)"; x.font = `600 ${W * (wide ? 0.026 : 0.036)}px "Figtree", sans-serif`; x.fillText(p.note === undefined ? `${p.cards} cartes` : p.note, W / 2, H * (wide ? 0.9 : 0.886), W * 0.86);
     return c;
