@@ -354,7 +354,7 @@
   const artImages = new Map();
   /* one load per illustration: eight cards asking for the same picture at once get the same image, so it is decoded and analysed once */
   const artLoads = new Map();
-  function loadArt(art) { let p = artLoads.get(art.id); if (!p) { p = pictureOf(blobOf(art)).then(im => { artImages.set(art.id, im); return im; }, e => { artLoads.delete(art.id); throw e; }); artLoads.set(art.id, p); } return p; }
+  function loadArt(art) { let p = artLoads.get(art.id); if (!p) { p = fileOf(art).then(pictureOf).then(im => { artImages.set(art.id, im); return im; }, e => { artLoads.delete(art.id); throw e; }); artLoads.set(art.id, p); } return p; }
   function artTarget(doc) { const s = sel(); if (s && s.kind === "image" && !s.fx.clip && ui.selDoc === doc.id && doc.layers.includes(s)) return s; return doc.layers.find(l => l.kind === "image" && !l.fx.clip) || null; }
   function useArt(art) { loadArt(art).then(im => { const doc = curDoc(); const l = artTarget(doc); if (l) { ui.selDoc = doc.id; ui.selId = l.id; setSrc(l, im); l.assetId = art.id; l.name = art.name; fitLayer(l, "cover"); refreshLayers(); syncInspector(); invalidateThumbs(); ui.dirty = true; commit(); } else { const nl = addImageLayer(doc, im, art.name, "i-none"); nl.assetId = art.id; refreshLayers(); syncInspector(); commit(); } toast("Illustration : " + art.name); }).catch(() => toast("Illustration indisponible")); }
   function addArtLayer(art) { loadArt(art).then(im => { const nl = addImageLayer(curDoc(), im, art.name, "h-rainbow"); nl.assetId = art.id; refreshLayers(); syncInspector(); commit(); toast("Nouveau calque : " + art.name + ". Choisis sa finition et sa zone."); }).catch(() => toast("Illustration indisponible")); }
@@ -711,7 +711,7 @@
 
   /* ---- back of card ---- */
   function ensureBackLayer() { let l = project.back.layers.find(x => x.kind === "back"); if (!l) { l = newLayer("back", "Motif du dos"); applyPreset(l, project.backStyle.style === "official" ? "i-none" : "h-rainbow"); regen(l); project.back.layers.unshift(l); } return l; }
-  { const im = new Image(); im.onload = () => { backCanvas.img = im; for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back") regen(l); renderBacks(); ui.dirty = true; }; im.src = BACK_OFFICIAL_SRC; }
+  fileOf({ src: BACK_OFFICIAL_SRC }).then(pictureOf).then(im => { backCanvas.img = im; for (const doc of allDocs()) for (const l of doc.layers) if (l.kind === "back") regen(l); renderBacks(); ui.dirty = true; }).catch(() => toast("Le dos officiel n'a pas pu être chargé. Recharge la page."));
   /* size of the pattern, border, emblem, second line: kept with the back, and undone with the rest */
   function backOptUi() { const b = project.backStyle; $("#backScale").value = b.scale || 100; $("#o-backScale").value = (b.scale || 100) + " %"; $("#backFrame").value = b.frame || "single"; $("#backEmblem").value = b.emblem || "star"; if (document.activeElement !== $("#backSub")) $("#backSub").value = b.sub === undefined ? "TRADING CARD" : b.sub; $("#backSub").closest("label").hidden = !b.text; }
   for (const [id, l] of [["backFrame", BACK_FRAMES], ["backEmblem", BACK_EMBLEMS]]) for (const [v, t] of l) $("#" + id).add(new Option(t, v));
@@ -848,7 +848,7 @@
   $("#dlExportSvg").addEventListener("click", () => exportSvg());
   function exportSvg() { const r = currentDieline(false); saveFile(`plan-de-decoupe_${planSlug(project.dieline.kind)}.svg`, new Blob([r.svg], { type: "image/svg+xml" })); }
   $("#dlPrint").addEventListener("click", () => {
-    const r = currentDieline(project.dieline.showArt); const html = `<!doctype html><html><head><meta charset="utf-8"><title>Plan de découpe</title><style>@page{size:${r.wmm > r.hmm ? "landscape" : "portrait"};margin:8mm}body{margin:0}svg{width:${r.wmm}mm;height:${r.hmm}mm;display:block}</style></head><body>${r.svg}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+    const r = currentDieline(project.dieline.showArt); const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Plan de découpe</title><style>@page{size:${r.wmm > r.hmm ? "landscape" : "portrait"};margin:8mm}body{margin:0}svg{width:${r.wmm}mm;height:${r.hmm}mm;display:block}</style><body>${r.svg}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank"); if (!w) { toast("Fenêtre bloquée : télécharge le SVG et imprime-le à 100 %"); return; } w.document.write(html); w.document.close();
   });
   async function exportFlat() { await anReady([project.front, project.back]);

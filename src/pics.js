@@ -7,6 +7,11 @@
   function dataBlob(url) { const i = url.indexOf(","), head = url.slice(5, i), b64 = /;base64/i.test(head), bin = b64 ? atob(url.slice(i + 1)) : decodeURIComponent(url.slice(i + 1)), n = bin.length, a = new Uint8Array(n); for (let k = 0; k < n; k++) a[k] = bin.charCodeAt(k); return new Blob([a], { type: head.split(";")[0] || "image/png" }); }
   /* the file of a picture, whatever it came from: an import, a saved project, an example of the library. null for a picture drawn by the app */
   function blobOf(src) { let b = BLOBS.get(src); if (b) return b; const u = src && src.src; if (typeof u !== "string" || u.slice(0, 5) !== "data:") return null; try { b = dataBlob(u); BLOBS.set(src, b); } catch (e) { return null; } return b; }
+  /* the same, for an example of the library or the official back: their file is inside the page when the app is a single file, beside it when it is in several (build.py). Asked for twice before giving up */
+  function fileOf(o) {
+    const b = blobOf(o); if (b) return Promise.resolve(b); const get = () => fetch(o.src).then(r => { if (!r.ok) throw new Error("image absente"); return r.blob(); });
+    return get().catch(() => new Promise(res => setTimeout(res, 700)).then(get)).then(f => { BLOBS.set(o, f); return f; });
+  }
   /* a picture drawn by the app (card back, text, frame) is only drawn when something shows it: until then it is an empty sheet of the right size */
   function sheetLater(make, w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; c._make = make; return c; }
   function paint(src) { const f = src && src._make; if (!f) return; src._make = null; const c = f(); if (src.width !== c.width || src.height !== c.height) { src.width = c.width; src.height = c.height; } src.getContext("2d").drawImage(c, 0, 0); }
@@ -38,7 +43,7 @@
     const q = m[k] = done ? [done] : []; picBusy = picBusy.then(() => picMake(src, w, h)).catch(() => "").then(u => { m[k] = u; for (const f of q) try { f(u); } catch (e) { console.error(e); } }); return "";
   }
   async function picMake(src, w, h) {
-    let im = src; const file = blobOf(src); /* an entry of the library is { src }: its file is read from its address */
+    let im = src; const file = blobOf(src) || (src.tagName ? null : await fileOf(src)); /* an entry of the library is { src }: its file is read from its address */
     const nw = src.naturalWidth || src.width || src.w, nh = src.naturalHeight || src.height || src.h; if (!nw || !nh) im = await pictureOf(file);
     const W = nw || im.naturalWidth, H = nh || im.naturalHeight, s = Math.max(w / W, h / H), pw = Math.max(1, Math.round(W * s)), ph = Math.max(1, Math.round(H * s)); let b = null;
     if (canBitmap) try { b = await createImageBitmap(file || im, { resizeWidth: pw, resizeHeight: ph, resizeQuality: "high" }); } catch (e) { b = null; } if (!b && !im.tagName) im = await pictureOf(file);

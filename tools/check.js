@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm');
 const root = require('path').join(__dirname, '..', 'src') + '/';
 /* the list of modules is the one build.py assembles */
-const files = JSON.parse('[' + fs.readFileSync(require('path').join(__dirname, '..', 'build.py'), 'utf8').match(/for f in \[(.*?)\]\)/s)[1] + ']');
+const files = JSON.parse('[' + fs.readFileSync(require('path').join(__dirname, '..', 'build.py'), 'utf8').match(/for f in \[(.*?)\]/s)[1] + ']');
 const js = '(() => {\n"use strict";\n' + files.map(f => fs.readFileSync(root + f, 'utf8')).join('\n') + '\n})();';
 try { new vm.Script(js, { filename: 'all.js' }); console.log('syntax ok', js.length); } catch (e) { console.log(e.stack.split('\n').slice(0, 5).join('\n').slice(0, 900)); }
 const body = fs.readFileSync(root + 'body.html', 'utf8');

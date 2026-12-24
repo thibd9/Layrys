@@ -106,5 +106,5 @@
     delBtn.addEventListener("click", e => { e.stopPropagation(); const l = alive(picked); picked = null; show(null); if (l) crDelete(l); });
     document.addEventListener("keydown", e => { if (ui.page !== "creation" || !alive(picked) || /input|textarea|select/i.test((document.activeElement && document.activeElement.tagName) || "")) return; if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); const l = picked; picked = null; show(null); crDelete(l); } else if (e.key === "Escape") { picked = null; show(null); } });
     for (const b of $$("[data-go]")) b.addEventListener("click", () => { setPage(b.dataset.go); const m = $(".main .page:not([hidden])"); if (m) m.scrollTop = 0; });
-    setTimeout(() => { const h = (location.hash || "").slice(1); setPage(PAGE_TEXT[h] ? h : "accueil"); }, 0);
+    setTimeout(() => { const root = document.documentElement; if (!root.dataset.off) root.classList.remove("is-loading"); /* a file is missing (build.py): the page says so and stays closed */ const h = (location.hash || "").slice(1); setPage(PAGE_TEXT[h] ? h : "accueil"); }, 0);
   }

@@ -51,7 +51,10 @@ node tools/check.js
 ```
 
 - `tools/gen_body.py` génère `src/body.html` (structure de la page, icônes).
-- `build.py` assemble `src/head.html`, `src/body.html` et les modules JavaScript en `index.html` (autonome) et `page.html` (fragment).
+- `build.py` assemble `src/head.html`, `src/body.html` et les modules JavaScript sous deux formes :
+  - `index.html` : un seul fichier, images comprises, à ouvrir d'un double-clic ;
+  - `site/` : la même application en plusieurs fichiers (page, style, moteur, interface, images), à mettre en ligne. Elle a besoin d'un serveur : `python3 -m http.server -d site 8000`, puis `http://localhost:8000`.
+- `tools/scope.js` vérifie que les modules du moteur, séparés dans `site/`, ne dépendent que d'eux-mêmes et des fonctions déclarées dans `build.py`.
 - `tools/check.js` vérifie la syntaxe de l'ensemble et les identifiants utilisés.
 
 ## Tester

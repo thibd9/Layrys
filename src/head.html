@@ -1373,4 +1373,15 @@ input[type="search"], #fxSearch, #mkSearch { min-height: 34px; height: 34px; fon
 }
 /* phone: the logo, the next page, undo and export hold on one line */
 @media (max-width: 460px) { .top { gap: 6px; padding-inline: 10px; } .top .top__right { gap: 3px; } #pageNext:not([hidden]) { padding-inline: 7px; gap: 3px; } .top__right #exportBtn { padding-inline: 10px; gap: 5px; } .top__right > .btn.icon { width: 38px; } }
+/* until the scripts have arrived: the menu, and one line in place of a page that is not ready */
+.boot { display: none; }
+.is-loading body { pointer-events: none; }
+.is-loading .main, .is-loading .main * { visibility: hidden !important; }
+.is-loading .boot { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; margin: 0; padding: 24px; text-align: center; font-size: 15px; color: var(--muted); }
+.boot::after { content: ""; width: 160px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--sel), transparent) 0 0 / 60% 100% no-repeat, var(--line); animation: boot 1.2s ease-in-out infinite alternate; }
+.boot.is-off { pointer-events: auto; color: var(--ink); }
+.boot.is-off::after { display: none; }
+@keyframes boot { to { background-position: 100% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .boot::after { animation: none; } }
+@media (min-width: 900px) { .is-loading .boot { left: var(--rail-w); } }
 </style>
