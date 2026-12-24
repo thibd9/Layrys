@@ -58,7 +58,7 @@
     print: { bleed: 3, safe: 3, dpi: 300, core: "black core" },
     protect: { mode: "none", sleeveFinish: "clear", sleeveTint: "transparent", grade: "10", mention: "GEM MINT", title: "2026 LAYRIS", binderColor: "#1c1f29" },
     pack: { kind: "booster", title: "SÉRIE 01", sub: "BOOSTER", packs: 24, cards: PACK_CARDS, boxColor: "#1b1d2a", finish: "h-oil", boosterW: 67, boosterH: 117, crimp: 10, fin: 12 },
-    dieline: { kind: "card", boxW: 134, boxH: 121, boxD: 51, showArt: true },
+    dieline: { kind: "card", boxW: 140, boxH: 123, boxD: 55, showArt: true },
     backStyle: { style: "official", c1: "#1c2f6b", c2: "#e8b44a", text: "", v: 2, ...BACK_OPT },
     support: "booster", variants: { booster: "metal", display: "24", sleeve: "clair", onetouch: "cristal", single: "sombre", fan: "3", stack: "blanc", frame: "noir", table: "bois" },
   };
@@ -798,7 +798,13 @@
   /* the display of the cutting plan is the one of the mock-up: same boosters, same columns, same size. As long as nobody typed other sizes, it follows the number of boosters */
   function boxDims(packs) { const p = project.pack, D = MockScenes.displayDims({ w: p.boosterW, h: p.boosterH, packs }, ((project.mock.opts || {}).display || {}).cols); return [D.TW, D.hb, D.TD]; }
   const boxIs = a => { const k = project.dieline; return k.boxW === a[0] && k.boxH === a[1] && k.boxD === a[2]; };
-  function boxFollow(change) { const own = !boxIs(boxDims(project.pack.packs)) && !boxIs([135, 122, 74]); change(); if (own) return; const [w, h, d] = boxDims(project.pack.packs), k = project.dieline; k.boxW = w; k.boxH = h; k.boxD = d; packSync(); }
+  /* a project saved with the upright display of the earlier versions: its plan takes the sizes of the box that lies flat, and the picture given for its header goes on the new one. Sizes typed by hand stay */
+  function boxRenew() {
+    const p = project.pack, N = Math.max(1, Math.round(p.packs || 24)), cols = Math.min(N, +((project.mock.opts || {}).display || {}).cols || (N <= 12 ? 1 : N <= 24 || N === 36 ? 2 : 3)), k = project.dieline, a = project.mock.art;
+    if ([[Math.round(cols * (p.boosterW - 0.5) + 1), Math.round(p.boosterH + 4), Math.max(30, Math.round(Math.ceil(N / cols) * 4 + 3))], [135, 122, 74], [134, 121, 51]].some(boxIs)) [k.boxW, k.boxH, k.boxD] = boxDims(N);
+    if (a && a["display.lid"]) { if (!a["display.top"]) a["display.top"] = a["display.lid"]; delete a["display.lid"]; }
+  }
+  function boxFollow(change) { const own = !boxIs(boxDims(project.pack.packs)) && !boxIs([135, 122, 74]) && !boxIs([134, 121, 51]); change(); if (own) return; const [w, h, d] = boxDims(project.pack.packs), k = project.dieline; k.boxW = w; k.boxH = h; k.boxD = d; packSync(); }
   for (const [id, key, num] of [["packTitle", "title", 0], ["packSub", "sub", 0], ["packsPerBox", "packs", 1], ["boxColor", "boxColor", 0], ["packFinish", "finish", 0]]) $("#" + id).addEventListener("change", e => { if (key === "packs") boxFollow(() => { project.pack.packs = Math.max(1, +e.target.value || 1); }); else project.pack[key] = num ? Math.max(1, +e.target.value || 1) : e.target.value; autosave(); if (ui.page === "plans") { renderDieline(); renderPreflight(); } });
 
   /* ---- dielines ---- */
@@ -1060,7 +1066,7 @@
   function loadProjectData(d, keepPage) {
     d = projectCheck(d); if (!d) throw new Error("projet illisible"); const run = ++loadRun;
     history.muted = true;
-    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; project.grain = d.grain ?? 50; grainSet(d); project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; /* a save from before the switches had the texture on both faces */ glareSet(d.glare || glareLast()); Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}, { cards: PACK_CARDS }); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, BACK_OPT, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
+    project.formatId = FORMATS.some(f => f.id === d.formatId) ? d.formatId : (FORMAT_OLD[d.formatId] || "tcg"); Object.assign(project.custom, d.custom || {}); project.edge = d.edge || ""; project.coatKind = d.coatKind || "gloss"; project.coat = d.coat ?? 60; project.grain = d.grain ?? 50; grainSet(d); project.grainFront = d.grainFront !== false; project.grainBack = d.grainBack !== false; /* a save from before the switches had the texture on both faces */ glareSet(d.glare || glareLast()); Object.assign(project.print, d.print || {}); Object.assign(project.protect, d.protect || {}); Object.assign(project.pack, d.pack || {}, { cards: PACK_CARDS }); Object.assign(project.dieline, d.dieline || {}); Object.assign(project.backStyle, BACK_OPT, d.backStyle || {}); ui.backMigrate = !(d.backStyle && d.backStyle.v >= 2); if (ui.backMigrate) project.backStyle.style = "official"; project.backStyle.v = 2; Object.assign(project.impose, d.impose || {}); project.support = d.support || "booster"; project.title = d.title || "Ma série"; if (d.mock) { Object.assign(project.mock, d.mock); project.mock.opts = project.mock.opts || {}; project.mock.assign = project.mock.assign || {}; project.mock.light = project.mock.light || {}; } boxRenew(); project.hiddenArts = Array.isArray(d.hiddenArts) ? d.hiddenArts.filter(x => typeof x === "string") : [];
     for (const doc of allDocs()) for (const l of doc.layers) for (const g of [R, RB, T, PK]) if (g) g.drop(l.id);
     const cardsData = d.cards && d.cards.length ? d.cards : [{ name: "Carte 1", front: d.front, back: d.back }];
     const imgCache = new Map(); const getImg = url => { if (!imgCache.has(url)) imgCache.set(url, savedPicture(url)); return imgCache.get(url); };
